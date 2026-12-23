@@ -50,6 +50,7 @@ STORE_ERRORS = (PoolTimeoutError, OperationalError, RedisConnectionError, RedisT
 # Control characters around a match in a headline; they are turned into ranges, never sent.
 MARK_START, MARK_STOP = "\x02", "\x03"
 _HEADLINE = f'StartSel="{MARK_START}", StopSel="{MARK_STOP}", MaxWords=35, MinWords=15'
+WHOLE_BODY_CHARS = 300  # a text this short is its own snippet
 CONTEXT_PER_WINDOW = 80
 # Matches of a word that are ranked: its newest. See lexical_statement.
 RANK_WINDOW = 10_000
@@ -198,13 +199,10 @@ def _any_word(words: str) -> ColumnElement[Any]:
     return cast(func.replace(all_words, " & ", " | "), TSQUERY)
 
 
-def newest_statement(
-    words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
-) -> Query:
+def newest_statement(words: str, filters: SearchFilters, limit: int) -> Query:
     """Q-newest: the newest assets with an item that holds one of the words, one item of each.
 
-    Without words, the newest assets; ``external_prefix`` keeps those whose producer's identifier
-    starts with it. ``ix_asset_captured_at_id`` gives them in time order and
+    Without words, the newest assets. ``ix_asset_captured_at_id`` gives them in time order and
     ``ix_item_asset_id_start_s`` each one's items; for a rare word the planner may start from
     ``ix_item_search`` instead. Undated assets are never the newest.
     """
@@ -223,7 +221,6 @@ def newest_statement(
             Asset.captured_at.is_not(None),
             exists(select(Item.id).where(*matches).correlate(Asset)),
             *_asset_filters(filters),
-            *([Asset.external_id.startswith(external_prefix)] if external_prefix else []),
         )
         .order_by(Asset.captured_at.desc(), Asset.id.desc())
         .limit(limit)
@@ -294,10 +291,10 @@ def _item_ids(item_ids: Sequence[int]) -> ColumnElement[Any]:
 
 
 def snippets_statement(q: str, item_ids: Sequence[int]) -> Query:
-    """Headlines of one page's items: ``pk_item``."""
+    """Headlines of one page's items, each with the text it was cut from: ``pk_item``."""
     body = func.coalesce(func.nullif(Item.text, ""), Item.label, "")
     headline = func.ts_headline("english", body, _words(q), _HEADLINE)
-    return select(Item.id, headline.label("headline")).where(
+    return select(Item.id, body.label("body"), headline.label("headline")).where(
         Item.id == func.any(_item_ids(item_ids))
     )
 
@@ -441,6 +438,25 @@ def parse_headline(headline: str) -> Snippet:
     return Snippet("".join(text), tuple(marks))
 
 
+def whole_words(body: str, snippet: Snippet) -> Snippet:
+    """The snippet grown to whole words, or to all of a short text.
+
+    ``ts_headline`` cuts between its own tokens, so it can stop inside a time: "at 11" of 11:05.
+    """
+    at = body.find(snippet.text)
+    if at < 0:
+        return snippet
+    start, end = at, at + len(snippet.text)
+    if len(body) <= WHOLE_BODY_CHARS:
+        start, end = 0, len(body)
+    while start and not body[start - 1].isspace():
+        start -= 1
+    while end < len(body) and not body[end].isspace():
+        end += 1
+    shift = at - start
+    return Snippet(body[start:end], tuple((a + shift, b + shift) for a, b in snippet.marks))
+
+
 class SqlIndexReader:
     """:class:`IndexReader` on one request's session.
 
@@ -469,11 +485,9 @@ class SqlIndexReader:
         statement = nearest_statement(vector, model, filters, limit)
         return [_candidate(row) for row in await self._rows(statement)]
 
-    async def newest(
-        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
-    ) -> list[Candidate]:
+    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Candidate]:
         """The newest assets that hold one of the words, newest first."""
-        statement = newest_statement(words, filters, limit, external_prefix)
+        statement = newest_statement(words, filters, limit)
         return [_candidate(row) for row in await self._rows(statement)]
 
     async def by_external_ids(
@@ -490,7 +504,7 @@ class SqlIndexReader:
         if not item_ids:
             return {}
         rows = await self._rows(snippets_statement(q, item_ids))
-        return {row.id: parse_headline(row.headline) for row in rows}
+        return {row.id: whole_words(row.body, parse_headline(row.headline)) for row in rows}
 
     async def context(self, windows: Sequence[Window]) -> list[list[ItemRow]]:
         """The items of each window, in one query."""

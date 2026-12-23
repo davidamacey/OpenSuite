@@ -1,7 +1,7 @@
 """Cameras now: each camera's newest picture and the newest events, beside a question about them.
 
 The list and the pictures are read from the detector when asked (GETs only); the events are the
-indexed ones, so they are moments like any other.
+detector's newest indexed assets, visits among them: a visit holds the events of its subject.
 """
 
 from __future__ import annotations
@@ -23,8 +23,6 @@ log = logging.getLogger(__name__)
 
 CAMERAS_DEADLINE_S = 3.0
 RECENT_EVENTS = 5
-# The ring detector's identifiers of camera events; its visits are assets too.
-_EVENTS = "event:"
 
 
 async def live_cameras(
@@ -73,9 +71,7 @@ class Cameras:
         if not shows_cameras(q, app):
             return CamerasOut(cameras=[], events=[], partial=[])
         cameras, partial = await live_cameras(self._search.apps.adapters)
-        recent = await self._search.newest(
-            "", SearchFilters(app="ring-detector"), RECENT_EVENTS, external_prefix=_EVENTS
-        )
+        recent = await self._search.newest("", SearchFilters(app="ring-detector"), RECENT_EVENTS)
         place = self._settings.ring_place.strip()
         return CamerasOut(
             cameras=[_camera(camera, place) for camera in cameras],

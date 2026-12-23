@@ -5,3 +5,4 @@ tests/e2e/test_portal.py::test_the_status_page_lists_the_sources_and_signing_out
 frontend/src/lib/portal/ask.test.ts::says Glimmer is resting and keeps the moments	frontend/src/lib/portal/ask.test.ts::says the model is not available, without naming one, and keeps the moments (same checks, and the neutral wording)
 tests/unit/test_gate_overlay.py::test_the_web_page_and_the_api_join_the_gates_network	tests/unit/test_gate_overlay.py::test_only_the_web_page_joins_the_gates_network (the API now stays off that network)
 tests/unit/test_gate_overlay.py::test_the_web_page_reaches_its_own_api_on_a_shared_network	tests/unit/test_gate_overlay.py::test_the_web_page_reaches_its_own_api_by_a_name_no_other_project_has (same checks)
+tests/db/test_reader.py::test_the_newest_can_be_kept_to_one_kind_of_identifier	the identifier-prefix filter is gone: its one caller, the camera strip, now lists visits too (tests/unit/test_cameras.py::test_the_cameras_and_the_five_newest_events)

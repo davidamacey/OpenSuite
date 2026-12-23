@@ -52,6 +52,12 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- A ring detector moment is one result, not two. An event whose named people and vehicles were all
+  on a visit at its time is indexed as part of that visit, which says what each such event saw. The
+  old event entries go at the next full pass. The newest moments beside **Cameras now** include
+  visits.
+- A search result's short text no longer stops inside a time or a word; a short sentence is shown
+  whole.
 - A moment without a picture now has a compact card with no empty picture frame.
 - With sign-in turned off (`OPENSUITE_REQUIRE_SIGNIN=false`), the pages no longer show a "Sign out"
   button. The link to a gate's sign-out page stays.

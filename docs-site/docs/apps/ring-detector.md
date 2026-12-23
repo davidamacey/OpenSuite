@@ -5,9 +5,13 @@ sidebar_position: 4
 # Ring Detector
 
 OpenRingDetector is the household's camera event app. Indexed: every visit (a named person or
-vehicle, which camera, when it arrived and left, and the visit's note) and every event (camera,
-names, what was seen, alerts, the description and the time). That answers questions such as "when
-was the housekeeper at the cabin?".
+vehicle, which camera, when it arrived and left, and the visit's note) and every camera event
+(camera, names, what was seen, alerts, the description and the time). That answers questions such as
+"when was the housekeeper at the cabin?".
+
+One moment is one result. An event whose named people and vehicles were all on a visit at its time
+is part of that visit, not a result of its own: the visit carries its names, alerts, things seen and
+description. Events without a name, or outside every visit, are results of their own.
 
 ## One-time setup
 
@@ -35,7 +39,7 @@ affected.
 
 - **Open** goes to the visit's or event's page in the ring detector's web app, at the port of the
   `ring-detector` entry in the list of apps. That page must be reachable from your browser.
-- Thumbnails are the event's picture, or the arrival picture of a visit. There is no player in the
+- Thumbnails are the event's picture, or for a visit that of its arrival, departure or first clip. There is no player in the
   preview: clips need the token, which a browser's player cannot send.
 - Dates and times in the indexed words are on the ring detector's own clock (its time zone).
 - Changing `OPENSUITE_RING_PLACE` indexes everything from the ring detector again.

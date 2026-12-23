@@ -96,8 +96,11 @@ class IndexWriter(Protocol):
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
+        folded: Collection[str] = (),
     ) -> int:
         """Delete what a complete enumeration did not list.
+
+        ``folded``: those of them that now are part of another asset; the guard passes them over.
 
         Raises:
             DeleteGuardError: that would be more than ``max_fraction`` of the source's assets.
@@ -207,13 +210,10 @@ class IndexReader(Protocol):
         """The items whose vectors are closest, closest first."""
         ...
 
-    async def newest(
-        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
-    ) -> list[Candidate]:
+    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Candidate]:
         """One item of each of the newest assets that hold one of ``words``, newest first.
 
-        No words: the newest assets. ``external_prefix``: only the producer's identifiers that
-        start with it.
+        No words: the newest assets.
         """
         ...
 

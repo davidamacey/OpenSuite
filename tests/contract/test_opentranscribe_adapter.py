@@ -28,6 +28,7 @@ from opensuite.portal.producers.models import (
     AssetDoc,
     AssetLink,
     AssetRef,
+    FoldedRef,
     GroupRef,
     ItemDoc,
     PersonDoc,
@@ -81,7 +82,7 @@ def answering(response: Callable[[httpx.Request], httpx.Response]) -> httpx.Mock
     return httpx.MockTransport(handle)
 
 
-async def refs(adapter: ProducerAdapter) -> list[AssetRef | GroupRef]:
+async def refs(adapter: ProducerAdapter) -> list[AssetRef | GroupRef | FoldedRef]:
     return [ref async for ref in adapter.enumerate({})]
 
 

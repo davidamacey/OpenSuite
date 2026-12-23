@@ -289,6 +289,24 @@ async def assets(index: writer.PostgresIndexWriter, source_id: int, count: int) 
         await index.save_asset(source_id, ref(f"e{n}"), doc(f"e{n}"))
 
 
+async def test_folded_assets_are_deleted_without_tripping_the_guard(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    await assets(index, source_id, 10)
+
+    deleted = await index.delete_unseen(
+        source_id,
+        seen={"e0"},
+        skipped_groups=(),
+        max_fraction=0.2,
+        folded={f"e{n}" for n in range(1, 10)},
+    )
+
+    assert deleted == 9
+    assert await rows(engine, "SELECT external_id FROM asset") == [("e0",)]
+
+
 # 5: one past the floor. 100: a producer that suddenly lists nothing.
 @pytest.mark.parametrize(("stored", "listed"), [(5, {"e0"}), (100, set())])
 async def test_the_delete_guard_deletes_nothing(

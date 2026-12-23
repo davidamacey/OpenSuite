@@ -29,7 +29,7 @@ other moments that matched follow under **Also matched**.
 With the [ring detector](../apps/ring-detector.md) connected, a question about a camera, a picture,
 photo, video or snapshot, or about the latest (today, now, last, yesterday and the like) shows a
 **Cameras now** strip above the answer: each camera's newest picture with its name, place and time,
-and the five newest camera events. Tap a picture to see it in full. Search shows the same strip for
+and the five newest camera moments (events and visits). Tap a picture to see it in full. Search shows the same strip for
 such words. A filter on another app hides it.
 
 The model is told the cameras' names and the time of each latest picture, so it can point to them.

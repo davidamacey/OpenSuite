@@ -29,6 +29,7 @@ from opensuite.portal.producers.base import (
 from opensuite.portal.producers.models import (
     AssetDoc,
     AssetRef,
+    FoldedRef,
     GroupRef,
     PersonDoc,
     ProducerKey,
@@ -52,7 +53,7 @@ class FakeAdapter:
 
     def __init__(
         self,
-        listed: Sequence[AssetRef | GroupRef] = (),
+        listed: Sequence[AssetRef | GroupRef | FoldedRef] = (),
         *,
         failures: Mapping[str, Exception] | None = None,
         enumeration_error: Exception | None = None,
@@ -67,7 +68,7 @@ class FakeAdapter:
 
     async def enumerate(
         self, known_groups: Mapping[str, int]
-    ) -> AsyncIterator[AssetRef | GroupRef]:
+    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef]:
         self.known_groups = dict(known_groups)
         for entry in self.listed:
             yield entry
@@ -98,6 +99,7 @@ class FakeWriter:
     saved: list[str] = field(default_factory=list)
     finished: list[PassResult] = field(default_factory=list)
     deletes: list[tuple[set[str], set[str]]] = field(default_factory=list)
+    folded: list[set[str]] = field(default_factory=list)
     fingerprint_reads: list[int] = field(default_factory=list)
     people_batches: list[int] = field(default_factory=list)
     vectors: list[tuple[str, str, int, list[tuple[int, list[float]]]]] = field(default_factory=list)
@@ -137,7 +139,9 @@ class FakeWriter:
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
+        folded: Collection[str] = (),
     ) -> int:
+        self.folded.append(set(folded))
         self.deletes.append((set(seen), set(skipped_groups)))
         if self.guard:
             raise DeleteGuardError
@@ -246,6 +250,36 @@ async def test_deletes_get_everything_seen_and_the_skipped_groups() -> None:
     await run(FakeAdapter(listed), writer)
 
     assert writer.deletes == [({"a"}, {"2025"})]
+
+
+async def test_what_is_folded_into_a_saved_asset_is_deleted_as_folded() -> None:
+    writer = FakeWriter()
+
+    listed: list[AssetRef | GroupRef | FoldedRef] = [
+        ref("visit"),
+        FoldedRef(external_id="event", into=("visit",)),
+    ]
+
+    await run(FakeAdapter(listed), writer)
+
+    assert writer.deletes == [({"visit"}, set())]
+    assert writer.folded == [{"event"}]
+
+
+async def test_what_is_folded_into_an_asset_that_could_not_be_read_is_kept() -> None:
+    listed: list[AssetRef | GroupRef | FoldedRef] = [
+        ref("broken"),
+        ref("visit"),
+        FoldedRef(external_id="kept", into=("visit", "broken")),
+        FoldedRef(external_id="gone", into=("visit",)),
+    ]
+    writer = FakeWriter()
+
+    with pytest.raises(ProducerShapeError):
+        await run(FakeAdapter(listed, failures={"broken": ProducerShapeError("bad")}), writer)
+
+    assert writer.deletes == [({"broken", "visit", "kept"}, set())]
+    assert writer.folded == [{"gone"}]
 
 
 @pytest.mark.parametrize(

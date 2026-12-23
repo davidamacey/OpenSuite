@@ -264,11 +264,9 @@ class Search:
         )
         return build(fused, gap_s=self._settings.merge_gap_s), partial
 
-    async def newest(
-        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
-    ) -> list[Moment]:
+    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Moment]:
         """A moment of each of the newest assets that hold one of ``words``, newest first."""
-        rows = await self._reader.newest(words, filters, limit, external_prefix)
+        rows = await self._reader.newest(words, filters, limit)
         found = [Hit.indexed(c) for c in rows]
         # Fusing the one list scores by rank, so the moments keep the order of time.
         return build(fuse(found, k=self._settings.rrf_k), gap_s=self._settings.merge_gap_s)

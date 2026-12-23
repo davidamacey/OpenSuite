@@ -6,6 +6,10 @@ One adapter for the house, with the read-only token in the secret ``ring_read_to
 assets: a visit (a named person or vehicle was there, from when to when) and an event (one camera
 clip). Their identifiers are ``visit:<uuid>`` and ``event:<uuid>``.
 
+One moment is one asset: an event whose named subjects were all on a visit at its time (the
+detector's own rule for the visits of a clip) is not one itself. Each of those visits says what it
+saw. Events without a name, or outside every visit, stay.
+
 The words carry the place (``OPENSUITE_RING_PLACE``), the camera, the names and the time on the
 house's clock, which ``/api/system`` names. The detector's own search is not asked: for a question
 it answers with clips that only look alike. Pictures need the token, so a browser gets thumbnails
@@ -16,7 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import datetime
 from typing import Literal
 from urllib.parse import quote
@@ -37,6 +41,7 @@ from .models import (
     AssetLink,
     AssetRef,
     CameraDoc,
+    FoldedRef,
     GroupRef,
     ItemDoc,
     LiveHit,
@@ -45,6 +50,7 @@ from .models import (
     ProducerKey,
     Thumbnail,
     TrackDoc,
+    TrackKind,
 )
 from .openaudio import CursorPage, cursor_pages
 
@@ -102,8 +108,15 @@ class _VisitRow(_Visit):
     notes_preview: str
 
 
+class _VisitClip(_Wire):
+    uuid: UUID
+    has_poster: bool
+    shows_subject: bool
+
+
 class _VisitDetail(_Visit):
     notes: str
+    clips: list[_VisitClip]
 
 
 class _Page(CursorPage):
@@ -162,6 +175,47 @@ def _when(moment: datetime, zone: ZoneInfo) -> str:
     return f"{local:%A} {local.day} {local:%B %Y} at {local:%H:%M}"
 
 
+def _holding(event: _Event, visits: Mapping[str, Sequence[_Visit]]) -> tuple[str, ...]:
+    """The visits that hold the event; none unless everyone it names was on one."""
+    found: list[str] = []
+    for name in event.subjects:
+        during = [
+            f"visit:{visit.uuid}"
+            for visit in visits.get(name, ())
+            if visit.arrived_at <= event.occurred_at
+            and (visit.departed_at is None or event.occurred_at <= visit.departed_at)
+        ]
+        if not during:
+            return ()
+        found += during
+    return tuple(dict.fromkeys(found))
+
+
+def _marks(events: Sequence[_Event], ids: Mapping[str, str]) -> tuple[ItemDoc, ...]:
+    """The names, categories and alerts of these events, each once."""
+    names = dict.fromkeys(name for event in events for name in event.subjects)
+    words = dict.fromkeys(w for event in events for w in (event.category, *event.alerts))
+    return (
+        *(ItemDoc(label=name, person_external_id=ids.get(name)) for name in names),
+        *(ItemDoc(label=word) for word in words),
+    )
+
+
+def _things(events: Sequence[_Event]) -> tuple[ItemDoc, ...]:
+    return tuple(ItemDoc(label=t) for t in dict.fromkeys(t for e in events for t in e.labels))
+
+
+def _tracks(
+    said: Sequence[ItemDoc], marks: tuple[ItemDoc, ...], seen: tuple[ItemDoc, ...]
+) -> tuple[TrackDoc, ...]:
+    kinds: tuple[tuple[TrackKind, tuple[ItemDoc, ...]], ...] = (
+        ("caption", tuple(said)),
+        ("label", marks),
+        ("object", seen),
+    )
+    return tuple(TrackDoc(kind=kind, items=items) for kind, items in kinds if items)
+
+
 class RingAdapter:
     """The one reader of the ring detector."""
 
@@ -177,6 +231,7 @@ class RingAdapter:
     ) -> None:
         self._place = settings.ring_place.strip()
         self._zone: ZoneInfo | None = None
+        self._folded: dict[str, list[_Event]] = {}  # by visit, as the last listing showed
         self._http = ProducerHttp(
             str(settings.ring_url),
             Bounds(settings.ring_timeout_s, settings.ring_max_rps, settings.max_response_bytes),
@@ -186,20 +241,50 @@ class RingAdapter:
 
     async def enumerate(
         self, known_groups: Mapping[str, int]
-    ) -> AsyncIterator[AssetRef | GroupRef]:
-        """Every visit, then every event: a first pass that runs out of time has the visits."""
-        visits = cursor_pages(self._http, "/api/visits", _VisitPage, params={"limit": PAGE_SIZE})
-        async for visit_page in visits:
-            for visit in visit_page.items:
-                yield self._ref(f"visit:{visit.uuid}", "video", visit)
-        events = cursor_pages(self._http, "/api/events", _EventPage, params={"limit": PAGE_SIZE})
-        async for event_page in events:
-            for event in event_page.items:
-                yield self._ref(f"event:{event.uuid}", _event_kind(event.has_clip), event)
+    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef]:
+        """Every visit, then every event: a first pass that runs out of time has the visits.
 
-    def _ref(self, external_id: str, kind: AssetKind, row: _Wire) -> AssetRef:
+        Both lists are read before the first is given: a visit's words include its events.
+        """
+        visits: list[_VisitRow] = []
+        async for visit_page in cursor_pages(
+            self._http, "/api/visits", _VisitPage, params={"limit": PAGE_SIZE}
+        ):
+            visits += visit_page.items
+        by_subject: dict[str, list[_VisitRow]] = {}
+        for visit in visits:
+            by_subject.setdefault(visit.subject, []).append(visit)
+
+        self._folded = {}
+        alone: list[_Event] = []
+        folded: list[FoldedRef] = []
+        async for event_page in cursor_pages(
+            self._http, "/api/events", _EventPage, params={"limit": PAGE_SIZE}
+        ):
+            for event in event_page.items:
+                into = _holding(event, by_subject)
+                if not into:
+                    alone.append(event)
+                    continue
+                folded.append(FoldedRef(external_id=f"event:{event.uuid}", into=into))
+                for visit_id in into:
+                    self._folded.setdefault(visit_id, []).append(event)
+
+        for visit in visits:
+            external_id = f"visit:{visit.uuid}"
+            yield self._ref(external_id, "video", visit, *self._events_of(external_id))
+        for event in alone:
+            yield self._ref(f"event:{event.uuid}", _event_kind(event.has_clip), event)
+        for entry in folded:
+            yield entry
+
+    def _events_of(self, external_id: str) -> list[_Event]:
+        """The events folded into a visit, oldest first."""
+        return sorted(self._folded.get(external_id, ()), key=lambda e: (e.occurred_at, e.uuid))
+
+    def _ref(self, external_id: str, kind: AssetKind, *rows: _Wire) -> AssetRef:
         # The place is part of the words, so a new place name indexes everything again.
-        seen = f"{self._place}\n{row.model_dump_json()}"
+        seen = "\n".join([self._place, *(row.model_dump_json() for row in rows)])
         fingerprint = hashlib.sha256(seen.encode()).hexdigest()
         return AssetRef(external_id=external_id, kind=kind, fingerprint=fingerprint)
 
@@ -234,6 +319,14 @@ class RingAdapter:
                 raise ProducerShapeError("the detector's time zone is unknown") from None
         return self._zone
 
+    def _event_said(self, event: _Event, zone: ZoneInfo) -> str:
+        at = f" at {self._place}" if self._place else ""
+        sentence = (
+            f"{_who(event)}{at}, seen by the {event.camera} camera on "
+            f"{_when(event.occurred_at, zone)}."
+        )
+        return " ".join(filter(None, (sentence, event.summary)))
+
     def _visit_doc(self, visit: _VisitDetail, zone: ZoneInfo) -> AssetDoc:
         where = f"at {self._place}" if self._place else "there"
         if visit.departed_at:
@@ -247,9 +340,12 @@ class RingAdapter:
         if visit.notes.strip():
             at = f" at {self._place}" if self._place else ""
             said.append(f"Note on the visit of {visit.subject}{at}: {visit.notes.strip()}")
+        external_id = f"visit:{visit.uuid}"
+        events = self._events_of(external_id)
+        said += [self._event_said(event, zone) for event in events]
         person = str(visit.subject_uuid)
         return AssetDoc(
-            external_id=f"visit:{visit.uuid}",
+            external_id=external_id,
             kind="video",
             title=(
                 f"{visit.subject} {where}"
@@ -257,47 +353,33 @@ class RingAdapter:
                 else f"{visit.subject} ({visit.camera} camera)"
             ),
             captured_at=visit.arrived_at,
-            tracks=(
-                TrackDoc(
-                    kind="caption",
-                    items=tuple(ItemDoc(text=text, person_external_id=person) for text in said),
-                ),
+            tracks=_tracks(
+                [ItemDoc(text=text, person_external_id=person) for text in said],
+                _marks(events, {visit.subject: person}),
+                _things(events),
             ),
         )
 
     def _event_doc(self, event: _EventDetail, zone: ZoneInfo) -> AssetDoc:
         who = _who(event)
         at = f" at {self._place}" if self._place else ""
-        sentence = (
-            f"{who}{at}, seen by the {event.camera} camera on {_when(event.occurred_at, zone)}."
-        )
         ids = {
             found.subject: str(found.subject_uuid)
             for frame in event.frames
             for found in frame.detections
             if found.subject and found.subject_uuid
         }
-        marks = [
-            *(ItemDoc(label=name, person_external_id=ids.get(name)) for name in event.subjects),
-            *(ItemDoc(label=word) for word in (event.category, *event.alerts)),
-        ]
-        seen = tuple(ItemDoc(label=thing) for thing in event.labels)
-        tracks = [
-            TrackDoc(
-                kind="caption",
-                items=(ItemDoc(text=" ".join(filter(None, (sentence, event.summary)))),),
-            ),
-            TrackDoc(kind="label", items=tuple(marks)),
-        ]
-        if seen:
-            tracks.append(TrackDoc(kind="object", items=seen))
         return AssetDoc(
             external_id=f"event:{event.uuid}",
             kind=_event_kind(event.has_clip),
             title=f"{who}{at} ({event.camera} camera)",
             duration_s=event.duration_s,
             captured_at=event.occurred_at,
-            tracks=tuple(tracks),
+            tracks=_tracks(
+                [ItemDoc(text=self._event_said(event, zone))],
+                _marks([event], ids),
+                _things([event]),
+            ),
         )
 
     async def people(self) -> AsyncIterator[PersonDoc]:
@@ -312,11 +394,12 @@ class RingAdapter:
         return None
 
     async def thumbnail(self, external_id: str) -> Thumbnail:
-        """An event's poster; for a visit, the poster of its arrival (or else its departure)."""
+        """An event's poster; for a visit, that of its arrival, departure or first clip of it."""
         kind, _, uuid = external_id.partition(":")
         if kind == "visit":
             visit = await self._visit(uuid)
-            event = visit.arrival_event or visit.departure_event
+            shown = (c.uuid for c in visit.clips if c.shows_subject and c.has_poster)
+            event = visit.arrival_event or visit.departure_event or next(shown, None)
             if event is None:
                 raise ProducerNotFound("the visit has no picture")
             uuid = str(event)
