@@ -65,3 +65,9 @@ export function citeSegments(answer: string, count: number): CiteSegment[] {
   if (text) segments.push({ text });
   return segments;
 }
+
+/** The numbers the answer cites, each once, in the order it first names them. */
+export function citedOrder(answer: string, count: number): number[] {
+  const cites = citeSegments(answer, count).flatMap((part) => ('cite' in part ? [part.cite] : []));
+  return [...new Set(cites)];
+}

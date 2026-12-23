@@ -5,8 +5,12 @@ sidebar_position: 3
 # Ask
 
 Ask a question in plain words. OpenSuite searches, gives the best moments with their surroundings to
-the language model and streams the answer. Each claim carries a number such as `[1]`; tap it to open
-the moment it comes from. The moments are listed under the answer as cards.
+the language model and streams the answer. Each claim carries a number such as `[1]`; tap it to jump
+to the card with that number.
+
+Under the answer, the moments it cites come first, in the order it names them, each with its picture
+where there is one, the app, the title, and the date and time. Tap a card to open the moment. The
+other moments that matched follow under **Also matched**.
 
 - The model is told to answer only from those moments and to say when they do not answer.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.

@@ -7,7 +7,14 @@
   import MomentCard from '#lib/components/portal/MomentCard.svelte';
   import PortalShell from '#lib/components/portal/PortalShell.svelte';
   import QueryBar from '#lib/components/portal/QueryBar.svelte';
-  import { applyAskEvent, endAsk, failAsk, newAsk, type AskState } from '#lib/portal/ask.ts';
+  import {
+    applyAskEvent,
+    citedOrder,
+    endAsk,
+    failAsk,
+    newAsk,
+    type AskState
+  } from '#lib/portal/ask.ts';
   import { askBody, readQuery, type SearchState } from '#lib/portal/query.ts';
   import { readAskEvents } from '#lib/portal/sse.ts';
   import type { Refusal } from '#lib/portal/types.ts';
@@ -15,6 +22,15 @@
   const query = $derived(readQuery(page.url.searchParams));
   let answer = $state<AskState | null>(null);
   let running: AbortController | undefined;
+
+  // The cards of what the answer cites come first, in its order; the other matches follow.
+  const sources = $derived(answer?.moments.map((moment, i) => ({ moment, number: i + 1 })) ?? []);
+  const cited = $derived(
+    answer
+      ? citedOrder(answer.text, answer.moments.length).map((number) => sources[number - 1]!)
+      : []
+  );
+  const others = $derived(sources.filter((source) => !cited.includes(source)));
 
   async function ask(question: SearchState, signal: AbortSignal): Promise<void> {
     let current = newAsk();
@@ -65,11 +81,19 @@
 
   {#if answer}
     <AskAnswer {answer} />
-    {#if answer.moments.length}
+    {#if cited.length}
       <h2>Where this comes from</h2>
       <div class="grid">
-        {#each answer.moments as moment, index (moment.key)}
-          <MomentCard {moment} number={index + 1} />
+        {#each cited as { moment, number } (moment.key)}
+          <MomentCard {moment} {number} visual />
+        {/each}
+      </div>
+    {/if}
+    {#if others.length}
+      <h2>{cited.length ? 'Also matched' : 'What matches'}</h2>
+      <div class="grid">
+        {#each others as { moment, number } (moment.key)}
+          <MomentCard {moment} {number} />
         {/each}
       </div>
     {/if}

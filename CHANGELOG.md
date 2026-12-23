@@ -12,6 +12,8 @@ All notable changes to this project are written here. The format follows
   searchable and can be asked about. It needs the secret file `ring_read_token`;
   `OPENSUITE_RING_PLACE` names the place. A migration adds it to the database. An `.env` with its
   own `OPENSUITE_ENABLED_PRODUCERS` needs `ring-detector` added.
+- Ask shows the moments an answer cites first, as cards with their picture, date and time. A number
+  in the answer jumps to its card.
 
 ### Changed
 

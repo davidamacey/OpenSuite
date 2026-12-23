@@ -181,7 +181,11 @@ def test_an_answer_streams_and_its_numbers_open_moments(visitor: Page) -> None:
     assert_that(visitor.locator(".answer")).to_have_attribute("aria-busy", "false", timeout=60_000)
     keep(visitor, "ask")
     assert weak_text(visitor) == []
+    number = cite.inner_text()
+    card = visitor.locator(f"#source-{number}")
     cite.click()
+    assert_that(card.locator("a.preview")).to_be_focused()
+    card.locator("a.preview").click()
     assert_that(visitor.get_by_role("dialog").get_by_role("heading")).to_be_visible()
     assert fits(visitor)
 
