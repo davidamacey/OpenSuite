@@ -16,7 +16,7 @@ git-ignored `.env` and `config/apps.yaml`.
 | `tests/unit/` | Offline tests (`.venv/bin/pytest`) |
 | `tests/e2e/` | Browser tests with their own throw-away stack (`scripts/e2e.sh`) |
 
-Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `maintenance`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). `docker-compose.gate.yaml` (optional) puts `web` (only) on `homelab_gate` behind the home sign-in gate; `web` then requires the gate's `X-Gate-Secret`, and `api` the web server's token or the tool's. No GPU: embeddings run on the CPU, Ask uses Claude Haiku through the Anthropic API (`OPENSUITE_LLM_PROVIDER=openai` keeps a local model).
+Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `maintenance`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). `docker-compose.gate.yaml` (optional) puts `web` (only) on its own gate network `gate_opensuite` behind the home sign-in gate; `web` then requires the gate's `X-Gate-Secret`, and `api` the web server's token or the tool's. No GPU: embeddings run on the CPU, Ask uses Claude Haiku through the Anthropic API (`OPENSUITE_LLM_PROVIDER=openai` keeps a local model).
 
 ## Commands
 
