@@ -1,0 +1,31 @@
+{
+  "_provenance": "transcribe-app release/v0.7.0 faa65767ef: backend/app/schemas/summary.py (SummaryResponse), core/default_prompts.py (BLUF keys), services/summaries/summary_envelope.py (version 2 keys). Invented content.",
+  "body": {
+    "11111111-1111-4111-8111-111111111111": {
+      "file_id": "11111111-1111-4111-8111-111111111111",
+      "filename": "Budget meeting",
+      "summary_schema_version": 2,
+      "template_outdated": false,
+      "summary_data": {
+        "bluf": "The roof is repaired in spring.",
+        "brief_summary": "The family compared two roof quotes.",
+        "major_topics": [
+          {
+            "topic": "Roof quotes",
+            "key_points": ["The new quote is higher"],
+            "timestamp_range": "[00:00] - [05:30]"
+          }
+        ],
+        "key_decisions": [{"decision": "Wait for a third quote", "timestamp": "[00:12]"}],
+        "action_items": [
+          {"item": "Ask the roofer", "owner": "Alex", "due_date": "Not specified", "priority": "high"}
+        ],
+        "follow_up_items": [],
+        "speakers_analysis": [{"speaker": "Alex", "role": "lead", "talk_time_percentage": 70}],
+        "open_questions": ["Is the gutter included?"],
+        "content_type_detected": "meeting",
+        "metadata": {"provider": "vllm"}
+      }
+    }
+  }
+}
