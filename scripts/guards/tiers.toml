@@ -29,3 +29,10 @@ runs = "scripts/e2e.sh"
 needs = ["docker", "chromium"]
 paths = ["tests/e2e/**"]
 markers = ["e2e"]
+
+[tier.web]
+description = "Pure logic of the web pages (marks, the answer stream, query state)."
+runs = "cd frontend && npm test"
+needs = []
+paths = ["frontend/src/**/*.test.ts"]
+markers = []
