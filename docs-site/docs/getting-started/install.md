@@ -4,21 +4,7 @@ sidebar_position: 1
 
 # Install
 
-## What you need
-
-- A Linux server with Docker and the Compose plugin.
-- Python 3.12 on the host, for the helper scripts.
-- `curl`, `git` and `sha256sum` on the host, for fetching the embedding model.
-- A folder for the embedding model, readable by the containers: `/mnt/nas/ai/models/opensuite` by
-  default, or the one you name in `OPENSUITE_MODELS_DIR`. Create it yourself.
-- An existing Docker network on which the apps and the model server can be reached. The default
-  name is Hearth's, `run_openwebui_oi_net`; `OPENSUITE_HEARTH_NETWORK` changes it. Without Hearth,
-  create any network with `docker network create` and put its name there.
-- Disk space for the database. A large household library (about 2000 hours of recordings) comes to
-  roughly 1.2 million indexed items.
-
-No GPU is needed: embeddings run on the CPU. Ask needs a language model server with an
-OpenAI-compatible API, and search works without it.
+Check the [requirements](requirements.md) first.
 
 ## Get the code
 

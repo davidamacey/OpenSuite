@@ -6,6 +6,7 @@ const sidebars: SidebarsConfig = {
   docsSidebar: [
     'intro',
     category('Getting started', [
+      'getting-started/requirements',
       'getting-started/install',
       'getting-started/first-run',
       'getting-started/configuration',
@@ -30,6 +31,7 @@ const sidebars: SidebarsConfig = {
       'operations/monitoring',
       'operations/gpu-and-cpu',
       'operations/troubleshooting',
+      'operations/uninstall',
     ]),
     category('Architecture', [
       'architecture/overview',

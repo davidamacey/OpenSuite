@@ -43,7 +43,8 @@ Search and Ask (sample data from the browser tests):
 ## Run it
 
 Needs Docker with Compose, Python 3.12, `curl` and `git`, and a Docker network shared with the apps.
-[Install](docs-site/docs/getting-started/install.md) and
+[Requirements](docs-site/docs/getting-started/requirements.md),
+[install](docs-site/docs/getting-started/install.md) and
 [first run](docs-site/docs/getting-started/first-run.md) have the details.
 
 ```bash
