@@ -6,6 +6,8 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 
 - Ask tells its model the camera names and the time of each latest picture, when the page shows
@@ -28,47 +30,6 @@ All notable changes to this project are written here. The format follows
   answers only requests with the gate's secret (`OPENSUITE_GATE_SECRET_FILE`), and the API only
   the web server (secret `web_api_token`: run `scripts/make_secrets.sh` again) and the Open WebUI
   tool. The tool now sends its token when it lists the apps, so update it in Hearth.
-
-### Changed
-
-- A question to Ask about the latest, today, yesterday or this week gets the newest matching
-  moments, not only the best matching ones.
-- Behind the home gate, the web container joins this app's own network, `gate_opensuite`, not one
-  shared by all apps.
-- Every ring moment given to Ask names the place (`OPENSUITE_RING_PLACE`), and so does the note on a
-  visit.
-- Ask's model is told that the page shows what it cites, so it no longer says it cannot show images.
-- Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`
-  keeps it on a local model server. It needs the secret file `llm_api_key`, and questions and the
-  matching moments are sent to Anthropic. Remove an `OPENSUITE_LLM_MODEL` line that names a local
-  model from `.env` when you use Claude.
-
-### Security
-
-- The web app runs on SvelteKit 3.7 and adapter-node 6, which closes GHSA-pfhg-q3qv-9q6r,
-  GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j and GHSA-6cf5-gc4q-fm3x.
-- The docs site builds with domutils 4.1.2 and parse5 8.1.1 (GHSA-42h4-gpjh-8xhf,
-  GHSA-67qx-9g9r-35qr, GHSA-wp8c-jm64-5g84).
-
-### Fixed
-
-- A ring detector moment is one result, not two. An event whose named people and vehicles were all
-  on a visit at its time is indexed as part of that visit, which says what each such event saw. The
-  old event entries go at the next full pass. The newest moments beside **Cameras now** include
-  visits.
-- A search result's short text no longer stops inside a time or a word; a short sentence is shown
-  whole.
-- A moment without a picture now has a compact card with no empty picture frame.
-- With sign-in turned off (`OPENSUITE_REQUIRE_SIGNIN=false`), the pages no longer show a "Sign out"
-  button. The link to a gate's sign-out page stays.
-- A photo, or a moment at the very start of a file such as a camera clip, no longer says "at 0:00".
-- An answer from Ask shows its bold, italic and lists, not the Markdown marks. HTML, links and
-  images in an answer stay plain words.
-
-## [0.1.0] - 2026-12-23
-
-### Added
-
 - Home: one page for every app, with live status, an Open link for the visitor's host, painted
   backgrounds for each part of the day and a phone layout.
 - Search across OpenTranscribe, OpenAudio and OpenProcessor: read-only synchronisation into a local
@@ -87,9 +48,42 @@ All notable changes to this project are written here. The format follows
 
 ### Security
 
+- The web app runs on SvelteKit 3.7 and adapter-node 6, which closes GHSA-pfhg-q3qv-9q6r,
+  GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j and GHSA-6cf5-gc4q-fm3x.
+- The docs site builds with domutils 4.1.2 and parse5 8.1.1 (GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr, GHSA-wp8c-jm64-5g84).
 - Only the web server can listen beyond the server itself; containers are read-only, drop their
   capabilities and serve as ordinary users.
 - Requests to the apps are limited to reads by the client itself.
+
+### Changed
+
+- A question to Ask about the latest, today, yesterday or this week gets the newest matching
+  moments, not only the best matching ones.
+- Behind the home gate, the web container joins this app's own network, `gate_opensuite`, not one
+  shared by all apps.
+- Every ring moment given to Ask names the place (`OPENSUITE_RING_PLACE`), and so does the note on a
+  visit.
+- Ask's model is told that the page shows what it cites, so it no longer says it cannot show images.
+- Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`
+  keeps it on a local model server. It needs the secret file `llm_api_key`, and questions and the
+  matching moments are sent to Anthropic. Remove an `OPENSUITE_LLM_MODEL` line that names a local
+  model from `.env` when you use Claude.
+
+### Fixed
+
+- A ring detector moment is one result, not two. An event whose named people and vehicles were all
+  on a visit at its time is indexed as part of that visit, which says what each such event saw. The
+  old event entries go at the next full pass. The newest moments beside **Cameras now** include
+  visits.
+- A search result's short text no longer stops inside a time or a word; a short sentence is shown
+  whole.
+- A moment without a picture now has a compact card with no empty picture frame.
+- With sign-in turned off (`OPENSUITE_REQUIRE_SIGNIN=false`), the pages no longer show a "Sign out"
+  button. The link to a gate's sign-out page stays.
+- A photo, or a moment at the very start of a file such as a camera clip, no longer says "at 0:00".
+- An answer from Ask shows its bold, italic and lists, not the Markdown marks. HTML, links and
+  images in an answer stay plain words.
 
 [Unreleased]: https://github.com/davidamacey/OpenSuite/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/davidamacey/OpenSuite/releases/tag/v0.1.0
