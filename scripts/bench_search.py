@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Time search over a large synthetic index, through the service layer.
 
-usage: bench_search.py [--items 1000000] [--queries 200] [--url postgresql+psycopg://...]
+usage: bench_search.py [--items 1000000] [--queries 200] [--keep NAME] [--url postgresql+psycopg://...]
 
 Makes a database of its own on the server of ``--url`` (default ``MIGRATION_TEST_URL``: the
 test stack), migrates and fills it, runs the queries with no live producers and drops it.
-Fails when the 95th percentile is above the target. The db tests use the same seed.
+``--keep NAME`` fills a database of that name once and keeps it: a later run with the same name
+migrates it to head and measures again without seeding (1 M items take about six minutes).
+Drop it when done. Fails when the 95th percentile is above the target. The db tests use the
+same seed.
 """
 
 from __future__ import annotations
@@ -94,6 +97,12 @@ FROM item
 """
 
 
+def _migrate(url: str) -> None:
+    config = Config(str(BACKEND / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+    command.upgrade(config, "head")
+
+
 @contextmanager
 def scratch_database(server_url: str) -> Iterator[str]:
     """A migrated database of its own, dropped afterwards."""
@@ -104,14 +113,42 @@ def scratch_database(server_url: str) -> Iterator[str]:
         connection.execute(text(f'CREATE DATABASE "{name}"'))
     try:
         url = server.set(database=name).render_as_string(hide_password=False)
-        config = Config(str(BACKEND / "alembic.ini"))
-        config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-        command.upgrade(config, "head")
+        _migrate(url)
         yield url
     finally:
         with admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
         admin.dispose()
+
+
+def kept_database(server_url: str, name: str, items: int) -> str:
+    """The database ``name``, migrated to head and holding ``items`` items; seeded only once."""
+    server = make_url(server_url)
+    admin = create_engine(server, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    with admin.connect() as connection:
+        found = connection.execute(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": name}
+        ).first()
+        if not found:
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
+    admin.dispose()
+    url = server.set(database=name).render_as_string(hide_password=False)
+    _migrate(url)
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        held = connection.execute(text("SELECT count(*) FROM item")).scalar_one()
+        if not held:
+            _timed_seed(connection, items)
+        elif held != items:
+            raise SystemExit(f"{name} holds {held} items, not {items}: drop it or give --items")
+    engine.dispose()
+    return url
+
+
+def _timed_seed(connection: Connection, items: int) -> None:
+    started = time.perf_counter()
+    seed(connection, items)
+    print(f"seeded {items} items in {time.perf_counter() - started:.0f} s")
 
 
 def seed(connection: Connection, items: int) -> None:
@@ -190,17 +227,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Time search on a synthetic index.")
     parser.add_argument("--items", type=int, default=1_000_000)
     parser.add_argument("--queries", type=int, default=200)
+    parser.add_argument("--keep", metavar="NAME", help="seed this database once and keep it")
     parser.add_argument("--url", default=os.environ.get("MIGRATION_TEST_URL"))
     args = parser.parse_args()
     if not args.url:
         parser.error("give --url or set MIGRATION_TEST_URL")
-    with scratch_database(args.url) as url:
-        engine = create_engine(url, poolclass=NullPool)
-        started = time.perf_counter()
-        with engine.begin() as connection:
-            seed(connection, args.items)
-        print(f"seeded {args.items} items in {time.perf_counter() - started:.0f} s")
-        spent = asyncio.run(_time_queries(url, args.queries))
+    if args.keep:
+        spent = asyncio.run(
+            _time_queries(kept_database(args.url, args.keep, args.items), args.queries)
+        )
+    else:
+        with scratch_database(args.url) as url:
+            engine = create_engine(url, poolclass=NullPool)
+            with engine.begin() as connection:
+                _timed_seed(connection, args.items)
+            engine.dispose()
+            spent = asyncio.run(_time_queries(url, args.queries))
     p95 = statistics.quantiles(spent, n=20)[-1]
     print(
         f"{len(spent)} queries: median {statistics.median(spent):.0f} ms, p95 {p95:.0f} ms, "
