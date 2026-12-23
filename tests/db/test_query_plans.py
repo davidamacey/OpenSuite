@@ -27,6 +27,8 @@ LARGE = {"item", "item_embedding", "asset"}
 ANY = SearchFilters()
 # Word 1999 is the rarest of the seed: a few hundred of the items.
 RARE = "w1999"
+# Word 0 is the commonest: about half of the items.
+COMMON = "w0"
 
 
 @pytest.fixture(scope="module")
@@ -79,6 +81,31 @@ def test_the_words_are_found_through_the_gin_index(engine: Engine) -> None:
     # Only the best matches are joined to their assets, each by its key.
     assert_served_by(nodes, "ix_item_search")
     assert_served_by(nodes, "pk_asset")
+
+
+def test_a_common_word_ranks_only_its_newest_matches_read_backwards_by_key(engine: Engine) -> None:
+    nodes = explain(engine, reader.lexical_statement(COMMON, ANY, 200))
+
+    # Reading the newest items backwards stops after RANK_WINDOW matches; items are never
+    # read whole.
+    assert_served_by(nodes, "pk_item")
+
+
+def test_a_common_word_is_ranked_within_its_newest_matches(engine: Engine) -> None:
+    with engine.connect() as connection:
+        newest = connection.execute(
+            text(
+                "SELECT id FROM item WHERE search @@ websearch_to_tsquery('english', :q) "
+                "ORDER BY id DESC LIMIT 1000"
+            ),
+            {"q": COMMON},
+        ).scalars()
+        window = set(newest)
+        found = connection.execute(reader.lexical_statement(COMMON, ANY, 200, window=1000))
+        ids = [row.item_id for row in found]
+
+    assert len(ids) == 200
+    assert set(ids) <= window
 
 
 def test_filtered_words_are_found_through_the_gin_index(engine: Engine) -> None:

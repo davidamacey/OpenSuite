@@ -21,6 +21,7 @@ Start with `docker compose ps` and `docker compose logs --tail 100 SERVICE`.
 | An app is missing from Status | OpenTranscribe needs `OPENSUITE_OT_USERNAME`; an OpenProcessor library needs its key file. The worker's log names a library whose key is not set. |
 | Search finds nothing new | Look at the Status page and `docker compose logs worker beat`. |
 | "The index is busy" | The database is overloaded or down: check `docker compose ps postgres`. |
+| A search for one very common word misses an old line | Only the newest 10 000 lines with a word are ranked by it (see [Search and ranking](../architecture/search-and-ranking.md#very-common-words)). Add a rarer word. |
 | Ask says the model is resting | The model server is off. Start it where you normally do. |
 | No preview for OpenAudio sounds | Expected while `secrets/oa_token` is set; see [OpenAudio](../apps/openaudio.md#a-read-token-later). |
 | A result has no Open link | The app is not in `config/apps.yaml` under the expected `id`. |

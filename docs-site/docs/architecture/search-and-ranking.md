@@ -15,6 +15,15 @@ The lists are combined by reciprocal rank fusion: each hit scores `1 / (k + rank
 `k` set by `OPENSUITE_RRF_K`. Hits of one asset within `OPENSUITE_MERGE_GAP_S` seconds become one
 moment, scored as its best hit plus a quarter of the rest, capped at twice the best.
 
+## Very common words
+
+Ranking a match means reading it, and a word found in a large share of the library has a great many
+matches: at 1 million items a word in half of them took 1.5 s to rank. So only the newest 10 000
+matches of a word are ranked (the newest indexed). A word with fewer matches is ranked in full. The
+subset is the same each time, so paging stays consistent; an older line with a very common word is
+still found by the other words of the search and by meaning. Measured at 1 million items, the word
+search then takes at most about 180 ms.
+
 ## The vector index
 
 The text vectors live in a VectorChord `vchordrq` index that splits them into lists and searches

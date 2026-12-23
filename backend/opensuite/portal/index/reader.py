@@ -48,6 +48,8 @@ STORE_ERRORS = (PoolTimeoutError, OperationalError, RedisConnectionError, RedisT
 MARK_START, MARK_STOP = "\x02", "\x03"
 _HEADLINE = f'StartSel="{MARK_START}", StopSel="{MARK_STOP}", MaxWords=35, MinWords=15'
 CONTEXT_PER_WINDOW = 80
+# Matches of a word that are ranked: its newest. See lexical_statement.
+RANK_WINDOW = 10_000
 
 # A select of any number of columns.
 Query = Select[*tuple[Any, ...]]
@@ -154,22 +156,33 @@ def _words(q: str) -> ColumnElement[Any]:
     return func.websearch_to_tsquery("english", q)
 
 
-def lexical_statement(q: str, filters: SearchFilters, limit: int) -> Query:
-    """Q-lex: ``ix_item_search``.
+def lexical_statement(
+    q: str, filters: SearchFilters, limit: int, *, window: int = RANK_WINDOW
+) -> Query:
+    """Q-lex: ``ix_item_search`` for most words, ``pk_item`` backwards for a very common one.
 
-    A common word matches a large share of the items, and each match is ranked. They are ranked
-    on the item alone, joined to their assets only where a filter needs it, and only the best
-    ``limit`` are described: joining every match first doubled the time at 1 M items.
+    Each match is ranked by reading its ``search`` vector, which PostgreSQL's documentation
+    calls unavoidable and slow for a large set of matches (12.3.3, Ranking Search Results). A
+    word in half of 1 M items took 1.5 s. So only the newest ``window`` matches are ranked: in
+    the range PostgreSQL suggests for ``gin_fuzzy_search_limit`` (12.9, GIN Tips), but the same
+    subset every time, so a page and the next agree. A word with fewer matches ranks them all.
+    Measured at 1 M with 10 000: at most about 180 ms for any word (5 000 and 20 000 had worse
+    cases, as the planner picks between this index and ``ix_item_search``). They are ranked on
+    the item alone, joined to their assets only where a filter needs it, and only the best
+    ``limit`` are described.
     """
-    rank = func.ts_rank_cd(Item.search, _words(q), 32).label("rank")
-    matches = select(Item.id, rank).select_from(Item)
+    matches = select(Item.id, Item.search).select_from(Item)
     if _reads_asset(filters):
         matches = _with_source(matches.join(Asset, Asset.id == Item.asset_id))
-    best = (
+    newest = (
         matches.where(Item.search.bool_op("@@")(_words(q)), *_item_filters(filters))
-        .order_by(rank.desc(), Item.id)
-        .limit(limit)
-        .subquery("best")
+        .order_by(Item.id.desc())
+        .limit(window)
+        .subquery("newest")
+    )
+    rank = func.ts_rank_cd(newest.c.search, _words(q), 32).label("rank")
+    best = (
+        select(newest.c.id, rank).order_by(rank.desc(), newest.c.id).limit(limit).subquery("best")
     )
     return _described(
         _candidate_columns().select_from(best).join(Item, Item.id == best.c.id)
