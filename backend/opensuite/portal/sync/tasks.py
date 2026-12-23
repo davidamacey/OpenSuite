@@ -6,6 +6,10 @@ ones, deletes what is gone, then refetches the assets fetched longest ago. It st
 
 The time a failed source is closed to beat (``source.next_attempt_at``) equals the countdown of
 the task's retry, so the retry finds it open; jitter would wake it too early.
+
+When the configured embedding model or revision changes, the embedding task marks the items whose
+vectors another model made; they are then embedded like any pending item, and the old vectors stay
+until replaced.
 """
 
 from __future__ import annotations
@@ -18,7 +22,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import cache
-from typing import Any
+from typing import Any, Protocol
 from uuid import uuid4
 
 from celery import Task
@@ -27,6 +31,7 @@ from redis.lock import Lock
 
 from ..db.session import create_engine, session_factory
 from ..embed import Embedder, load_embedder
+from ..embed.fastembed_embedder import configured_revision
 from ..index import DeleteGuardError, IndexWriter, PassResult, SourceCursor, SyncErrorCode
 from ..index.writer import PostgresIndexWriter
 from ..producers.base import (
@@ -60,6 +65,7 @@ MAX_CONSECUTIVE_FAILURES = 3
 MAX_RETRIES = 8
 PASS_BUDGET_S = 1500
 EMBED_BUDGET_S = 600
+MARK_BATCH = 5000  # vectors read per transaction after a change of model
 LEASE_TTL_S = TIME_LIMIT_S + 60  # frees a source whose worker was killed
 RUNS_KEPT_DAYS = 30
 STATEMENT_TIMEOUT_MS = 60_000
@@ -68,6 +74,14 @@ REDIS_TIMEOUT_S = 5
 
 log = logging.getLogger(__name__)
 Clock = Callable[[], float]
+
+
+class EmbedStore(IndexWriter, Protocol):
+    """The writer as the embedding task needs it: it also finds vectors of another model."""
+
+    async def has_outdated_vectors(self, *, model: str, revision: str) -> bool: ...
+
+    async def mark_outdated_vectors(self, *, model: str, revision: str, batch: int) -> int: ...
 
 
 @dataclass
@@ -280,14 +294,23 @@ async def run_pass(
 
 
 async def run_embed(
-    writer: IndexWriter,
+    writer: EmbedStore,
     load: Callable[[], Embedder],
+    settings: PortalSettings,
     *,
-    batch: int,
     clock: Clock = time.monotonic,
 ) -> int:
     """Embed pending items batch by batch within the time budget; returns how many."""
     deadline = clock() + EMBED_BUDGET_S
+    model, revision = settings.embed_model, configured_revision(settings)
+    batch = settings.embed_batch
+    if await writer.has_outdated_vectors(model=model, revision=revision):
+        load()  # nothing is marked unless the new model is there to redo it
+        marked = await writer.mark_outdated_vectors(
+            model=model, revision=revision, batch=MARK_BATCH
+        )
+        if marked:
+            log.info("%d vectors of another model marked for embedding", marked)
     pending = await writer.pending_embeddings(batch)
     if not pending:
         return 0
@@ -354,7 +377,7 @@ def _embedder() -> Embedder:
 
 async def _embed_pending() -> None:
     async with _index() as writer:
-        await run_embed(writer, _embedder, batch=settings.embed_batch)
+        await run_embed(writer, _embedder, settings)
 
 
 async def _prune() -> None:

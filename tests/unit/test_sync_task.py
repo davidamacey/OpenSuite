@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import AsyncIterator, Collection, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Collection, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -92,6 +93,8 @@ class FakeWriter:
     stale: Sequence[AssetRef] = ()
     guard: bool = False
     pending: Sequence[PendingText] = ()
+    outdated: Sequence[PendingText] = ()  # embedded by another model; pending once marked
+    marked_for: list[tuple[str, str, int]] = field(default_factory=list)
     saved: list[str] = field(default_factory=list)
     finished: list[PassResult] = field(default_factory=list)
     deletes: list[tuple[set[str], set[str]]] = field(default_factory=list)
@@ -152,6 +155,16 @@ class FakeWriter:
 
     async def prune_runs(self, older_than_days: int) -> int:
         return 0
+
+    async def has_outdated_vectors(self, *, model: str, revision: str) -> bool:
+        return bool(self.outdated)
+
+    async def mark_outdated_vectors(self, *, model: str, revision: str, batch: int) -> int:
+        self.marked_for.append((model, revision, batch))
+        marked = len(self.outdated)
+        self.pending = [*self.pending, *self.outdated]
+        self.outdated = ()
+        return marked
 
 
 class Clock:
@@ -430,11 +443,22 @@ class FakeEmbedder:
         return [0.0, 0.0]
 
 
+async def embed(
+    writer: FakeWriter,
+    load: Callable[[], FakeEmbedder],
+    *,
+    batch: int,
+    clock: Clock | None = None,
+) -> int:
+    settings = PortalSettings(embed_model="test/model", embed_revision="abc", embed_batch=batch)
+    return await tasks.run_embed(writer, load, settings, clock=clock or Clock())
+
+
 async def test_pending_items_are_embedded_in_batches_until_none_is_left() -> None:
     writer = FakeWriter(pending=[PendingText(n, "x" * n) for n in (1, 2, 3)])
     embedder = FakeEmbedder()
 
-    done = await tasks.run_embed(writer, lambda: embedder, batch=2, clock=Clock())
+    done = await embed(writer, lambda: embedder, batch=2)
 
     assert done == 3
     assert embedder.batches == [["x", "xx"], ["xxx"]]
@@ -448,18 +472,59 @@ async def test_the_model_is_not_loaded_when_nothing_is_pending() -> None:
         loaded.append(1)
         return FakeEmbedder()
 
-    assert await tasks.run_embed(FakeWriter(), load, batch=2, clock=Clock()) == 0
+    assert await embed(FakeWriter(), load, batch=2) == 0
     assert loaded == []
 
 
 async def test_embedding_stops_at_its_time_budget() -> None:
     writer = FakeWriter(pending=[PendingText(n, "x") for n in range(10)])
 
-    done = await tasks.run_embed(
-        writer, FakeEmbedder, batch=1, clock=Clock(step=tasks.EMBED_BUDGET_S / 3)
-    )
+    done = await embed(writer, FakeEmbedder, batch=1, clock=Clock(step=tasks.EMBED_BUDGET_S / 3))
 
     assert 0 < done < 10
+
+
+async def test_vectors_of_another_model_are_marked_and_embedded_again() -> None:
+    writer = FakeWriter(outdated=[PendingText(n, "x") for n in (1, 2, 3)])
+
+    done = await embed(writer, FakeEmbedder, batch=2)
+
+    assert writer.marked_for == [("test/model", "abc", tasks.MARK_BATCH)]
+    assert done == 3
+    assert [[item for item, _ in vectors] for *_, vectors in writer.vectors] == [[1, 2], [3]]
+
+
+async def test_nothing_is_marked_when_the_new_model_cannot_be_loaded() -> None:
+    writer = FakeWriter(outdated=[PendingText(1, "x")])
+
+    def load() -> FakeEmbedder:
+        raise FileNotFoundError("no weights")
+
+    with pytest.raises(FileNotFoundError):
+        await embed(writer, load, batch=2)
+
+    assert writer.marked_for == []
+
+
+@pytest.mark.parametrize(
+    ("configured", "revision"), [("", fastembed_embedder.PINNED_REVISION), ("abc123", "abc123")]
+)
+async def test_the_task_compares_vectors_with_the_configured_model(
+    monkeypatch: pytest.MonkeyPatch, configured: str, revision: str
+) -> None:
+    writer = FakeWriter(outdated=[PendingText(1, "x")])
+
+    @asynccontextmanager
+    async def index() -> AsyncIterator[FakeWriter]:
+        yield writer
+
+    monkeypatch.setattr(tasks, "settings", PortalSettings(embed_revision=configured))
+    monkeypatch.setattr(tasks, "_index", index)
+    monkeypatch.setattr(tasks, "_embedder", FakeEmbedder)
+
+    await tasks._embed_pending()
+
+    assert writer.marked_for == [("BAAI/bge-small-en-v1.5", revision, tasks.MARK_BATCH)]
 
 
 class FakeTextEmbedding:

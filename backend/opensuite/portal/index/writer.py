@@ -3,6 +3,9 @@
 Every method is one transaction (deletes: one per batch). Rows are read and written by set. A
 statement that a query-plan test explains is built by a ``*_statement`` function.
 
+Each ``name@revision`` of an embedding model is a row of ``embed_model``, and each vector points at
+the row of the model that made it.
+
 ``source.id`` and ``embed_model.id`` are ``smallint``: an ``INSERT ... ON CONFLICT`` uses up an
 identity value even when it inserts nothing, so those two rows are read first and inserted only
 when missing.
@@ -38,6 +41,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.sql.dml import ReturningUpdate
 from sqlalchemy.sql.elements import BindParameter, ColumnElement
 
 from ..db.models import Asset, EmbedModel, Item, ItemEmbedding, Person, Producer, Source, SyncRun
@@ -156,6 +160,37 @@ def prune_statement(older_than_days: int) -> Delete:
             SyncRun.source_id == Source.id,
             SyncRun.started_at < func.now() - timedelta(days=older_than_days),
         )
+        .execution_options(synchronize_session=False)
+    )
+
+
+def _model_name(model: str, revision: str) -> str:
+    """``embed_model.name`` is unique, so a new revision is a new row."""
+    return f"{model}@{revision}"
+
+
+def other_models_statement(model: str, revision: str) -> Select[int]:
+    """The other models that may still own vectors; ``embed_model`` holds a few rows."""
+    return select(EmbedModel.id).where(EmbedModel.name != _model_name(model, revision))
+
+
+def vector_page_statement(after: int, limit: int) -> Select[int, int]:
+    """``pk_item_embedding``, walked by key."""
+    return (
+        select(ItemEmbedding.item_id, ItemEmbedding.model_id)
+        .where(ItemEmbedding.item_id > after)
+        .order_by(ItemEmbedding.item_id)
+        .limit(limit)
+    )
+
+
+def remark_statement(item_ids: Sequence[int]) -> ReturningUpdate[int]:
+    """``pk_item``."""
+    return (
+        update(Item)
+        .where(_in(Item.id, item_ids), ~Item.needs_embedding)
+        .values(needs_embedding=True)
+        .returning(Item.id)
         .execution_options(synchronize_session=False)
     )
 
@@ -300,23 +335,17 @@ def _count(source_id: int, *, assets: int, items: int) -> Update:
     )
 
 
-async def _model_key(session: AsyncSession, name: str, revision: str, dim: int) -> int:
-    found = select(EmbedModel.id, EmbedModel.revision, EmbedModel.dim).where(
-        EmbedModel.name == name
-    )
-    row = (await session.execute(found)).one_or_none()
-    if row is None:
+async def _model_key(session: AsyncSession, model: str, revision: str, dim: int) -> int:
+    name = _model_name(model, revision)
+    found = select(EmbedModel.id).where(EmbedModel.name == name)
+    key = (await session.execute(found)).scalar_one_or_none()
+    if key is None:
         await session.execute(
             upsert(EmbedModel)
             .values(name=name, revision=revision, dim=dim)
             .on_conflict_do_nothing(index_elements=[EmbedModel.name])
         )
-        row = (await session.execute(found)).one()
-    if (row.revision, row.dim) != (revision, dim):
-        await session.execute(
-            update(EmbedModel).where(EmbedModel.id == row.id).values(revision=revision, dim=dim)
-        )
-    key: int = row.id
+        key = (await session.execute(found)).scalar_one()
     return key
 
 
@@ -535,6 +564,41 @@ class PostgresIndexWriter:
                 .values(needs_embedding=False)
                 .execution_options(synchronize_session=False)
             )
+
+    async def has_outdated_vectors(self, *, model: str, revision: str) -> bool:
+        """Whether another model may still own vectors."""
+        async with self._sessions() as session:
+            found = await session.execute(other_models_statement(model, revision).limit(1))
+            return found.first() is not None
+
+    async def mark_outdated_vectors(self, *, model: str, revision: str, batch: int) -> int:
+        """Mark the items with another model's vector for embedding; returns how many were new.
+
+        ``batch`` vectors are read per transaction. The old vectors stay until they are replaced.
+        The other models' rows go once none of their vectors is left; until then they show that
+        there is work, so a run that was cut short is taken up again.
+        """
+        async with self._sessions() as session:
+            others = set(await session.scalars(other_models_statement(model, revision)))
+        if not others:
+            return 0
+        marked = after = 0
+        left = False
+        while True:
+            async with self._sessions.begin() as session:
+                page = (await session.execute(vector_page_statement(after, batch))).all()
+                stale = [item_id for item_id, model_id in page if model_id in others]
+                if stale:
+                    marked += len((await session.execute(remark_statement(stale))).all())
+            if not page:
+                break
+            left = left or bool(stale)
+            after = page[-1][0]
+        if not left:
+            gone = delete(EmbedModel).where(_in(EmbedModel.id, others))
+            async with self._sessions.begin() as session:
+                await session.execute(gone.execution_options(synchronize_session=False))
+        return marked
 
     async def prune_runs(self, older_than_days: int) -> int:
         """Delete old run records."""

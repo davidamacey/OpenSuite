@@ -53,13 +53,18 @@ def model_folder(settings: PortalSettings, revision: str) -> Path:
     return settings.models_dir / settings.embed_model.rsplit("/", 1)[-1] / revision
 
 
+def configured_revision(settings: PortalSettings) -> str:
+    """The revision the settings ask for, else the pinned one."""
+    return settings.embed_revision or PINNED_REVISION
+
+
 def create_embedder(settings: PortalSettings) -> FastEmbedder:
     """Load the model from the local weights; blocks, so call it off the event loop.
 
     Raises:
         FileNotFoundError: the weights have not been fetched.
     """
-    revision = settings.embed_revision or PINNED_REVISION
+    revision = configured_revision(settings)
     folder = model_folder(settings, revision)
     if not folder.is_dir():
         raise FileNotFoundError(

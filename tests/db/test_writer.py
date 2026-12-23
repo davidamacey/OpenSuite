@@ -336,6 +336,32 @@ async def test_vectors_clear_the_mark_and_survive_a_vanished_item(
     assert await rows(engine, "SELECT last_value FROM embed_model_id_seq") == [(1,)]
 
 
+async def embed_all(index: writer.PostgresIndexWriter, revision: str) -> int:
+    pending = await index.pending_embeddings(100)
+    vectors = [(p.item_id, [1.0] + [0.0] * 383) for p in pending]
+    await index.save_embeddings(model="m", revision=revision, dim=384, vectors=vectors)
+    return len(pending)
+
+
+async def test_a_new_revision_marks_old_vectors_which_stay_until_replaced(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    await index.save_asset(source_id, ref("a"), doc("a", track("transcript", "x", "y", "z")))
+    assert await embed_all(index, "r1") == 4
+    assert not await index.has_outdated_vectors(model="m", revision="r1")
+    assert await index.has_outdated_vectors(model="m", revision="r2")
+
+    assert await index.mark_outdated_vectors(model="m", revision="r2", batch=3) == 4
+    assert await index.mark_outdated_vectors(model="m", revision="r2", batch=3) == 0
+
+    assert len(await rows(engine, "SELECT 1 FROM item_embedding")) == 4
+    assert await embed_all(index, "r2") == 4
+    assert await index.mark_outdated_vectors(model="m", revision="r2", batch=3) == 0
+    assert await rows(engine, "SELECT name, revision FROM embed_model") == [("m@r2", "r2")]
+    assert not await index.has_outdated_vectors(model="m", revision="r2")
+
+
 # --- query plans --------------------------------------------------------------------------------
 
 SEED = f"""
@@ -354,7 +380,11 @@ SELECT t.id, t.asset_id, 'transcript', n, n + 1, 'words ' || t.id || ' ' || n,
             THEN (SELECT min(id) FROM person) + t.id % 2000 END,
        t.id % 200 = 0
 FROM track t, generate_series(1, {ITEMS_PER_ASSET}) n;
-ANALYZE source, person, asset, track, item;
+INSERT INTO embed_model (name, revision, dim) VALUES ('m@r', 'r', 384);
+INSERT INTO item_embedding (item_id, model_id, embedding)
+SELECT i.id, m.id, ('[1' || repeat(',0', 383) || ']')::vector
+FROM item i, embed_model m WHERE i.id % 10 = 0;
+ANALYZE source, person, asset, track, item, embed_model, item_embedding;
 """
 
 LARGE_TABLES = {"asset", "item", "item_embedding"}
@@ -388,6 +418,8 @@ async def test_each_query_names_its_index_and_scans_no_large_table(engine: Async
         "ix_item_needs_embedding": writer.pending_statement(256),
         "ix_item_asset_id_start_s": writer.item_count_statement([asset_id, asset_id + 1]),
         "ix_item_person_id": writer.relabel_statement(source_id, [person_external]),
+        "pk_item_embedding": writer.vector_page_statement(100_000, 500),
+        "pk_item": writer.remark_statement([10, 20, 30]),
     }
     whole_source = [
         writer.doomed_statement(source_id, ["e10"], []),
