@@ -155,7 +155,8 @@ def test_a_facet_narrows_the_results(visitor: Page) -> None:
 
 def test_a_preview_opens_at_the_second_and_links_into_the_app(visitor: Page) -> None:
     search(visitor, "&app=opentranscribe&kind=said")
-    card = moments(visitor).first
+    # A moment at the very start of its file names no place (placeIn), so take one past it.
+    card = moments(visitor).filter(has_text=re.compile(r"\bat \d")).first
     at = card.get_by_text(re.compile(r"^at \d")).inner_text()
     card.locator("a.preview").click()
     dialog = visitor.get_by_role("dialog")
