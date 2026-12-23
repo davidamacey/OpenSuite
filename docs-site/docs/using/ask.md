@@ -32,6 +32,9 @@ photo, video or snapshot, or about the latest (today, now, last, yesterday and t
 and the five newest camera events. Tap a picture to see it in full. Search shows the same strip for
 such words. A filter on another app hides it.
 
+The model is told the cameras' names and the time of each latest picture, so it can point to them.
+It does not see the pictures.
+
 ## Who answers
 
 Ask uses Claude Haiku by default: put an Anthropic API key in `secrets/llm_api_key` (create it in

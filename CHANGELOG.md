@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Ask tells its model the camera names and the time of each latest picture, when the page shows
+  them.
 - Ask and Search show a **Cameras now** strip for words about cameras or the latest: each camera's
   newest picture, and the newest camera events.
 - The API lists the ring detector's cameras with their newest pictures and the five newest events,

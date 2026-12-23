@@ -12,7 +12,8 @@ from uuid import UUID
 import httpx2
 import pytest
 from sqlalchemy.exc import OperationalError
-from test_fusion import MemoryReader, asset, candidate, search_service, settings
+from test_cameras import FakeCameras
+from test_fusion import FakeAdapter, MemoryReader, asset, candidate, search_service, settings
 
 from opensuite.portal.ask import LlmRefusedError, LlmUnavailableError, Message
 from opensuite.portal.ask.llm import OpenAiLlm
@@ -49,8 +50,10 @@ def reader_with_a_line() -> MemoryReader:
     return MemoryReader(lexical=found, items=[line])
 
 
-def ask_service(reader: MemoryReader, llm: FakeLlm, **values: object) -> Ask:
-    search = search_service(reader, **values)
+def ask_service(
+    reader: MemoryReader, llm: FakeLlm, *adapters: FakeAdapter, **values: object
+) -> Ask:
+    search = search_service(reader, *adapters, **values)
     service = Ask(search, reader, llm, AskGate(2), settings(**values))
     service.clock = lambda: NOW
     return service
@@ -203,6 +206,21 @@ async def test_other_questions_keep_the_order_of_the_search() -> None:
 
     assert cited_assets(got) == [1, 2]
     assert reader.recent_asked == []
+
+
+@pytest.mark.parametrize(
+    ("q", "told"), [("latest at the cabin", True), ("who boiled the kettle", False)]
+)
+async def test_the_model_is_told_of_the_cameras_when_the_page_shows_them(
+    q: str, told: bool
+) -> None:
+    cameras, llm = FakeCameras(), FakeLlm("ok")
+
+    await events(ask_service(reader_with_a_line(), llm, cameras, ring_place="the cabin"), q)
+
+    sent = llm.asked[0][1].content
+    assert ("- Porch camera: latest picture Tue 2026-12-15 18:40" in sent) is told
+    assert ("cameras" in cameras.asked) is told
 
 
 async def test_with_nothing_found_the_model_is_not_asked() -> None:

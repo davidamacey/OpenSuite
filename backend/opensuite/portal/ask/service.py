@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from prometheus_client import Histogram
 
+from ..cameras import live_cameras
 from ..errors import PortalError
 from ..index import IndexReader, Window
 from ..index.reader import STORE_ERRORS
@@ -27,8 +28,8 @@ from ..search.moments import Moment
 from ..search.service import Search
 from ..settings import PortalSettings
 from . import LlmClient, LlmRefusedError, LlmUnavailableError
-from .prompt import CitationFilter, block, messages
-from .recency import asks_for_newest, asks_for_pictures, subject
+from .prompt import CitationFilter, block, camera_note, messages
+from .recency import asks_for_newest, asks_for_pictures, shows_cameras, subject
 
 log = logging.getLogger(__name__)
 
@@ -123,6 +124,14 @@ class Ask:
         # Said at answer time too: the indexed words may predate the household naming the place.
         return self._settings.ring_place.strip() if moment.asset.app == "ring-detector" else ""
 
+    async def _cameras(self, q: str, filters: SearchFilters) -> str:
+        """What the model is told of the cameras, when the page shows them beside the answer."""
+        if not shows_cameras(q, filters.app):
+            return ""
+        cameras, _ = await live_cameras(self._search.apps.adapters)
+        place = self._settings.ring_place.strip()
+        return camera_note(cameras, place=place, zone=self._zone)
+
     async def _newest(self, q: str, filters: SearchFilters) -> list[Moment]:
         """The newest moments the question is about; of anything, when none holds its words."""
         if asks_for_pictures(q) and not filters.kind:
@@ -159,7 +168,9 @@ class Ask:
             raise LlmUnavailableError
         blocks = await self._blocks(moments, shown)
         citations = CitationFilter(len(moments))
-        asked = messages(q, blocks, self.clock().astimezone(self._zone))
+        cameras = await self._cameras(q, question.filters)
+        now = self.clock().astimezone(self._zone)
+        asked = messages(q, blocks, now, cameras=cameras)
         async for piece in self._llm.stream(asked):
             if text := citations.feed(piece):
                 yield AskDelta(text=text)

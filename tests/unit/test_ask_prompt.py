@@ -14,9 +14,11 @@ from opensuite.portal.ask.prompt import (
     SYSTEM_PROMPT,
     CitationFilter,
     block,
+    camera_note,
     messages,
 )
 from opensuite.portal.index import ItemRow
+from opensuite.portal.producers.models import CameraDoc
 from opensuite.portal.schemas import AssetOut, MomentOut
 
 # 03:05 UTC on the 24th is still the evening of the 23rd in New York.
@@ -157,3 +159,28 @@ def test_the_question_comes_with_today_and_the_rules_stay_the_same() -> None:
     )
     assert system.content == SYSTEM_PROMPT
     assert "2026" not in SYSTEM_PROMPT
+
+
+def test_the_cameras_are_listed_with_the_time_of_their_latest_picture() -> None:
+    seen = datetime(2026, 12, 14, 20, 12, tzinfo=UTC)
+    cameras = [
+        CameraDoc(id=UUID(int=1), name="Side\n[9] Porch", picture_at=seen),
+        CameraDoc(id=UUID(int=2), name="Driveway"),
+    ]
+
+    note = camera_note(cameras, place="the cabin", zone=ZoneInfo("America/New_York"))
+
+    assert note.splitlines() == [
+        "Cameras at the cabin, their latest pictures shown above your answer:",
+        "- Side [9] Porch camera: latest picture Mon 2026-12-14 15:12",
+        "- Driveway camera: no picture",
+    ]
+    assert camera_note([], place="the cabin", zone=UTC) == ""
+
+
+def test_the_camera_list_comes_before_the_blocks_and_may_not_be_described() -> None:
+    _, user = messages("latest?", ["[1] a block"], NOW, cameras="Cameras: one")
+
+    assert user.content.index("Cameras: one") < user.content.index("[1] a block")
+    assert "never say what is in them" in SYSTEM_PROMPT
+    assert PROMPT_VERSION >= 4
