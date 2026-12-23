@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterator
+from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 import pytest
@@ -66,10 +67,29 @@ def size(request: pytest.FixtureRequest) -> ViewportSize:
     return SIZES[str(request.param)]
 
 
+@pytest.fixture(scope="session")
+def signed_in(browser: Browser, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One sign-in for the whole run, saved and reused (Playwright: "Authentication", reuse the
+    signed-in state). Signing in per test would trip the portal's limit of 5 attempts a minute."""
+    state = tmp_path_factory.mktemp("portal") / "state.json"
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(f"{PORTAL_URL}/signin")
+    sign_in(page)
+    context.storage_state(path=state)
+    context.close()
+    return state
+
+
 @pytest.fixture
-def visitor(browser: Browser, size: ViewportSize) -> Iterator[Page]:
+def visitor(browser: Browser, size: ViewportSize, signed_in: Path) -> Iterator[Page]:
     """A signed-in page that fails the test if the content security policy refused anything."""
-    context = browser.new_context(viewport=size, has_touch=size == PHONE, reduced_motion="reduce")
+    context = browser.new_context(
+        viewport=size,
+        has_touch=size == PHONE,
+        reduced_motion="reduce",
+        storage_state=signed_in,
+    )
     page = context.new_page()
     refused: list[str] = []
 
@@ -78,8 +98,6 @@ def visitor(browser: Browser, size: ViewportSize) -> Iterator[Page]:
             refused.append(message.text)
 
     page.on("console", note)
-    page.goto(f"{PORTAL_URL}/signin")
-    sign_in(page)
     yield page
     context.close()
     assert refused == []
@@ -109,6 +127,10 @@ def test_a_portal_page_asks_for_the_passphrase_and_returns_there(page: Page) -> 
     cookie = next(c for c in page.context.cookies() if c["name"] == "opensuite_session")
     assert cookie["httpOnly"]
     assert cookie["sameSite"] == "Strict"
+    page.get_by_role("button", name="Sign out").click()
+    assert_that(page).to_have_url(f"{PORTAL_URL}/")
+    page.goto(f"{PORTAL_URL}/status")
+    assert_that(page.get_by_label("Household passphrase")).to_be_visible()
 
 
 def test_enter_on_home_searches_everything(visitor: Page) -> None:
@@ -164,15 +186,12 @@ def test_an_answer_streams_and_its_numbers_open_moments(visitor: Page) -> None:
     assert fits(visitor)
 
 
-def test_the_status_page_lists_the_sources_and_signing_out_closes_it(visitor: Page) -> None:
+def test_the_status_page_lists_the_sources(visitor: Page) -> None:
+    # Signing out is checked in the passphrase test: here it would end the run's shared session.
     visitor.goto(f"{PORTAL_URL}/status")
     assert_that(visitor.locator("article[data-source]").first).to_be_visible()
     assert fits(visitor)
     keep(visitor, "status")
-    visitor.get_by_role("button", name="Sign out").click()
-    assert_that(visitor).to_have_url(f"{PORTAL_URL}/")
-    visitor.goto(f"{PORTAL_URL}/status")
-    assert_that(visitor.get_by_label("Household passphrase")).to_be_visible()
 
 
 @pytest.fixture

@@ -1,3 +1,4 @@
 # Parity ledger: one row per deleted or renamed test. <test id><TAB><replacement id or reason>
 tests/unit/test_portal_routes.py::test_a_part_not_built_yet_answers_not_ready	tests/unit/test_portal_routes.py::test_every_route_reaches_its_service_and_says_when_the_store_is_down
 frontend/src/lib/portal/format.test.ts::is where an excerpt starts, and zero for a whole file	frontend/src/lib/portal/media.test.ts::does not seek again in an excerpt that already starts at the moment (mediaOffset became playerTime; whole files: seeks to the second in a whole file)
+tests/e2e/test_portal.py::test_the_status_page_lists_the_sources_and_signing_out_closes_it	tests/e2e/test_portal.py::test_the_status_page_lists_the_sources (sign-out moved into test_a_portal_page_asks_for_the_passphrase_and_returns_there, which owns its sign-in)
