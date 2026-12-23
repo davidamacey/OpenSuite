@@ -219,6 +219,12 @@ repos:
         language: system
         pass_filenames: false
         files: ^frontend/
+      - id: openapi-current
+        name: The OpenAPI contract matches the code
+        entry: bash -c 'PYTHONPATH=backend exec .venv/bin/python -m opensuite.export_openapi --check'
+        language: system
+        pass_filenames: false
+        files: ^(backend/opensuite/.*\.py|contracts/openapi\.json)$
       - id: api-types
         name: Frontend types match the OpenAPI contract
         entry: bash -c 'cd frontend && exec npm run -s types:check'
