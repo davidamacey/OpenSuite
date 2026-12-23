@@ -4,6 +4,8 @@ One home page, one search and one place to ask across the media apps on your own
 
 Documentation: <https://davidamacey.github.io/OpenSuite/> (source in [`docs-site/`](docs-site/)).
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
+
 - **Home**: every app, what it is for, whether it answers right now and a button that opens it, also
   from a phone.
 - **Search**: find a moment across recordings, sounds, photos and videos, and open the right app at
