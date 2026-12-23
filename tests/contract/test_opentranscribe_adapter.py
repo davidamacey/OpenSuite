@@ -32,6 +32,7 @@ from opensuite.portal.producers.models import (
     GroupRef,
     ItemDoc,
     PersonDoc,
+    RemovedRef,
 )
 from opensuite.portal.settings import MissingSecretError, PortalSettings
 from tests.fakes.opentranscribe import THUMBNAIL, build_app
@@ -82,7 +83,7 @@ def answering(response: Callable[[httpx.Request], httpx.Response]) -> httpx.Mock
     return httpx.MockTransport(handle)
 
 
-async def refs(adapter: ProducerAdapter) -> list[AssetRef | GroupRef | FoldedRef]:
+async def refs(adapter: ProducerAdapter) -> list[AssetRef | GroupRef | FoldedRef | RemovedRef]:
     return [ref async for ref in adapter.enumerate({})]
 
 

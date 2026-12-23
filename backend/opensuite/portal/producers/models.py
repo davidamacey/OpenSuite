@@ -59,6 +59,16 @@ class FoldedRef(_Model):
     into: tuple[str, ...] = Field(min_length=1)
 
 
+class RemovedRef(_Model):
+    """A record the producer says it removed, or no longer lets out.
+
+    Its stored asset goes with the other unlisted ones, and is not counted as a lost one: the
+    delete guard is against a listing that is wrong, not against what the producer names.
+    """
+
+    external_id: str = Field(min_length=1, max_length=200)
+
+
 class ItemDoc(_Model):
     """One searchable thing in an asset. Untimed items have neither start nor end."""
 

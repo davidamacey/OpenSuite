@@ -593,12 +593,13 @@ class PostgresIndexWriter:
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
-        folded: Collection[str] = (),
+        accounted: Collection[str] = (),
     ) -> int:
         """Delete what a complete enumeration did not list.
 
-        ``folded`` assets are part of another one now: nothing of theirs is lost, so the guard
-        leaves them out of both sides of its share.
+        ``accounted`` assets are part of another one now, or the producer says it removed them:
+        nothing of theirs is lost by mistake, so the guard leaves them out of both sides of its
+        share.
 
         Raises:
             DeleteGuardError: that would be more than ``max_fraction`` of the source's assets
@@ -609,7 +610,7 @@ class PostgresIndexWriter:
             found = await session.execute(doomed_statement(source_id, seen, skipped_groups))
             unseen = found.all()
         doomed = [asset_id for asset_id, _ in unseen]
-        lost = sum(external_id not in folded for _, external_id in unseen)
+        lost = sum(external_id not in accounted for _, external_id in unseen)
         held = total - (len(doomed) - lost)
         if trips_delete_guard(lost, held, max_fraction=max_fraction, floor=self.delete_floor):
             raise DeleteGuardError(f"{lost} of {held} assets are no longer listed")
