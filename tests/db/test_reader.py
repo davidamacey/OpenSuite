@@ -213,3 +213,9 @@ async def test_the_newest_keeps_to_the_filters(reader: SqlIndexReader) -> None:
 
     assert [c.asset.external_id for c in older] == ["talk"]
     assert [c.asset.external_id for c in photos] == ["photo"]
+
+
+async def test_the_newest_can_be_kept_to_one_kind_of_identifier(reader: SqlIndexReader) -> None:
+    found = await reader.newest("", ANY, 5, external_prefix="ta")
+
+    assert [c.asset.external_id for c in found] == ["talk"]

@@ -116,6 +116,14 @@ def test_the_newest_matches_are_read_in_time_order(engine: Engine, words: str) -
     assert_served_by(nodes, "ix_item_asset_id_start_s")
 
 
+def test_the_newest_events_of_one_app_read_no_items_whole(engine: Engine) -> None:
+    only = SearchFilters(app="openaudio")
+
+    nodes = explain(engine, reader.newest_statement("", only, 5, "ext-"))
+
+    assert_served_by(nodes, "ix_item_asset_id_start_s", large={"item", "item_embedding"})
+
+
 def test_the_newest_matches_of_a_rare_word_read_no_table_whole(engine: Engine) -> None:
     nodes = explain(engine, reader.newest_statement(RARE, ANY, 6))
 
