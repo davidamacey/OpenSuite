@@ -7,13 +7,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import cast
 from uuid import UUID
 
+import pytest
 from redis.asyncio import Redis
 
 from opensuite.portal.embed import Embedder
+from opensuite.portal.errors import PortalError
 from opensuite.portal.index import AssetRow, Candidate, ItemRow, Snippet, SourceRow, Window
 from opensuite.portal.producers.base import ProducerAdapter, ProducerUnavailable
 from opensuite.portal.producers.models import (
@@ -21,11 +24,13 @@ from opensuite.portal.producers.models import (
     AssetKind,
     AssetLink,
     LiveHit,
+    MediaLink,
     ProducerKey,
+    Thumbnail,
 )
 from opensuite.portal.schemas import ItemKind, SearchFilters, SearchParams
 from opensuite.portal.search.fusion import Hit, fuse
-from opensuite.portal.search.service import Apps, QueryVectors, Search
+from opensuite.portal.search.service import Apps, Library, QueryVectors, Search
 from opensuite.portal.settings import PortalSettings
 from opensuite.registry import AppEntry
 
@@ -159,9 +164,11 @@ class FakeAdapter:
         *,
         error: Exception | None = None,
         delay_s: float = 0,
+        account: str = "reader",
     ) -> None:
         self.key: ProducerKey = key
-        self.account = "reader"
+        self.account = account
+        self.pictured: list[str] = []
         self.hits = hits
         self.error = error
         self.delay_s = delay_s
@@ -176,7 +183,14 @@ class FakeAdapter:
 
     def open_link(self, asset: AssetLink, t: float | None) -> AppPath:
         at = "" if t is None else f"?t={t:g}"
-        return AppPath(app_id=self.key, path=f"/files/{asset.external_id}{at}")
+        return AppPath(app_id=self.key, path=f"/{self.account}/{asset.external_id}{at}")
+
+    async def media(self, asset: AssetLink, t: float | None) -> MediaLink | None:
+        return None  # as OpenProcessor: a picture, no player
+
+    async def thumbnail(self, external_id: str) -> Thumbnail:
+        self.pictured.append(external_id)
+        return Thumbnail(content=b"picture", content_type="image/jpeg")
 
 
 def app_entry(key: ProducerKey = "opentranscribe", port: int = 5173) -> AppEntry:
@@ -243,7 +257,7 @@ async def test_a_live_hit_finds_what_has_no_text() -> None:
     page = await search_service(reader, live).search(SearchParams(q="birds"), host="nas.test")
 
     assert [(m.reasons, m.start_s, m.snippet) for m in page.moments] == [(["sound"], 3.0, "Garden")]
-    assert page.moments[0].open == "http://nas.test:5473/files/ext-7?t=3"
+    assert page.moments[0].open == "http://nas.test:5473/reader/ext-7?t=3"
     assert page.partial == []
 
 
@@ -277,3 +291,35 @@ async def test_live_search_is_not_asked_when_the_filters_rule_it_out() -> None:
         await service.search(params, host="nas.test")
 
     assert (audio.asked, photos.asked) == (["d"], ["e"])
+
+
+def library_of(owner: AssetRow, *adapters: FakeAdapter) -> Library:
+    apps = Apps(cast("Sequence[ProducerAdapter]", adapters), (app_entry("openprocessor", 5284),))
+    return Library(MemoryReader(assets=[owner]), apps)
+
+
+async def test_preview_and_link_come_from_the_account_that_has_the_asset() -> None:
+    photo = replace(asset(producer="openprocessor", kind="photo"), account="second")
+    first = FakeAdapter("openprocessor", account="first")
+    second = FakeAdapter("openprocessor", account="second")
+    library = library_of(photo, first, second)
+
+    context = await library.context(photo.public_id, t=0, span_s=60, host="nas.test")
+    picture = await library.thumbnail(photo.public_id)
+
+    assert context.open == "http://nas.test:5284/second/ext-1?t=0"
+    assert context.media is None
+    assert picture.content == b"picture"
+    assert (first.pictured, second.pictured) == ([], ["ext-1"])
+
+
+async def test_an_asset_of_an_account_that_is_gone_has_no_link_and_no_picture() -> None:
+    photo = replace(asset(producer="openprocessor", kind="photo"), account="removed")
+    library = library_of(photo, FakeAdapter("openprocessor", account="first"))
+
+    context = await library.context(photo.public_id, t=0, span_s=60, host="nas.test")
+    with pytest.raises(PortalError) as refused:
+        await library.thumbnail(photo.public_id)
+
+    assert context.open is None
+    assert refused.value.code == "not_found"

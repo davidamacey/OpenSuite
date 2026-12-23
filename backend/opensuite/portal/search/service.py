@@ -105,7 +105,10 @@ class Apps:
     entries: Sequence[AppEntry]
 
     def adapter(self, asset: AssetRow) -> ProducerAdapter | None:
-        """The adapter of the account that has the asset."""
+        """The adapter of the account that has the asset.
+
+        Never another account's: each reads with its own key and sees its own library.
+        """
         return next(
             (a for a in self.adapters if (a.key, a.account) == (asset.producer, asset.account)),
             None,
@@ -120,10 +123,7 @@ class Apps:
 
     def open_url(self, asset: AssetRow, t: float | None, host: str) -> str | None:
         """Where the asset opens in its app."""
-        # Any account's adapter of the producer builds the same path.
-        adapter = self.adapter(asset) or next(
-            (a for a in self.adapters if a.key == asset.producer), None
-        )
+        adapter = self.adapter(asset)
         if adapter is None:
             return None
         return self.url(adapter.open_link(asset_link(asset), t), host)
