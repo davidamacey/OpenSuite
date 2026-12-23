@@ -246,6 +246,16 @@ repos:
         files: ^frontend/
         stages: [pre-push]
 
+  # Two revisions that both follow the same one would stop `alembic upgrade head`.
+  - repo: local
+    hooks:
+      - id: alembic-heads
+        name: The migrations have exactly one head
+        entry: bash -c 'heads=$(.venv/bin/alembic -c backend/alembic.ini heads) || exit 1; [ "$(grep -c "(head)" <<< "$heads")" -eq 1 ] || { echo "$heads"; exit 1; }'
+        language: system
+        pass_filenames: false
+        files: ^backend/(alembic\.ini|opensuite/portal/db/)
+
   # hadolint uses the binary on PATH. Pin the same version in CI and put it first on PATH locally.
   - repo: local
     hooks:
