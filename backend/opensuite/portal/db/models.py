@@ -29,7 +29,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     text as sql,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 EMBEDDING_DIM = 384
@@ -45,11 +45,11 @@ SEARCH_EXPRESSION = (
     " || setweight(to_tsvector('english', text), 'B')"
 )
 
-_PRODUCER_KEYS = "'opentranscribe', 'openaudio', 'openprocessor', 'ring-detector'"
-_ASSET_KINDS = "'recording', 'audio', 'photo', 'video'"
+_PRODUCER_KEYS = "'opentranscribe', 'openaudio', 'openprocessor', 'ring-detector', 'openpapers'"
+_ASSET_KINDS = "'recording', 'audio', 'photo', 'video', 'document'"
 _TRACK_KINDS = (
     "'title', 'transcript', 'summary', 'event', 'emotion', 'label', 'caption', 'ocr', "
-    "'object', 'face'"
+    "'object', 'face', 'text', 'table', 'email'"
 )
 
 
@@ -179,6 +179,12 @@ class Item(Base):
             "(start_s IS NOT NULL AND end_s IS NOT NULL AND end_s >= start_s)",
             name="times",
         ),
+        CheckConstraint(
+            "region IS NULL OR (array_ndims(region) = 1 AND cardinality(region) = 4 "
+            "AND array_position(region, NULL) IS NULL "
+            "AND 0 <= ALL (region) AND 1 >= ALL (region))",
+            name="region",
+        ),
         Index("ix_item_search", "search", postgresql_using="gin"),
         Index("ix_item_asset_id_start_s", "asset_id", "start_s"),
         Index("ix_item_track_id", "track_id"),
@@ -193,6 +199,9 @@ class Item(Base):
     kind: Mapped[str]
     start_s: Mapped[float | None]
     end_s: Mapped[float | None]
+    # A passage of a document: its page, and left, top, right, bottom on it (0 to 1).
+    page: Mapped[int | None] = mapped_column(SmallInteger)
+    region: Mapped[list[float] | None] = mapped_column(ARRAY(REAL))
     text: Mapped[str] = mapped_column(server_default=sql("''"))
     label: Mapped[str | None]
     speaker: Mapped[str | None]
