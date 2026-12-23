@@ -15,12 +15,26 @@
 
 <svelte:window onkeydown={focusOnSlash} />
 
-<label class="search">
-  <Search size={20} aria-hidden="true" />
-  <span class="visually-hidden">Search apps</span>
-  <input bind:this={input} bind:value type="search" placeholder="Search apps" autocomplete="off" />
-  <kbd aria-hidden="true">/</kbd>
-</label>
+<!-- Typing filters the apps; Enter searches what is in them, with or without script. -->
+<form action="/search" role="search">
+  <label class="search">
+    <Search size={20} aria-hidden="true" />
+    <span class="visually-hidden">Search apps</span>
+    <input
+      bind:this={input}
+      bind:value
+      type="search"
+      name="q"
+      placeholder="Search apps"
+      autocomplete="off"
+    />
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <div class="actions">
+    <button>Search everything</button>
+    <button formaction="/ask">Ask</button>
+  </div>
+</form>
 
 <style>
   .search {
@@ -57,6 +71,33 @@
 
   input::placeholder {
     color: var(--soft);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 1.15rem;
+    background: var(--glass-strong);
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    backdrop-filter: blur(16px);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-shadow: none;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--accent);
   }
 
   kbd {
