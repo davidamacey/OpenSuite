@@ -1,4 +1,4 @@
-import type { MomentData } from '$lib/portal/types';
+import type { MomentData } from '#lib/portal/types.ts';
 
 declare global {
   namespace App {

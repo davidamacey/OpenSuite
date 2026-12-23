@@ -1,8 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { citeSegments, type AskState } from '$lib/portal/ask';
-  import { momentHref } from '$lib/portal/results';
-  import type { Moment } from '$lib/portal/types';
+  import { citeSegments, type AskState } from '#lib/portal/ask.ts';
+  import { momentHref } from '#lib/portal/results.ts';
+  import type { Moment } from '#lib/portal/types.ts';
   import { openPreview } from './preview';
 
   let { answer }: { answer: AskState } = $props();

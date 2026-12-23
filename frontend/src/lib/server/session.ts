@@ -1,6 +1,6 @@
-import { json, type Cookies, type RequestEvent } from '@sveltejs/kit';
-import type { components } from '$lib/api/schema';
-import type { Refusal } from '$lib/portal/types';
+import type { Cookies, RequestEvent } from '@sveltejs/kit';
+import type { components } from '#lib/api/schema.d.ts';
+import type { Refusal } from '#lib/portal/types.ts';
 import { callApi } from './api';
 
 const COOKIE = 'opensuite_session';
@@ -20,7 +20,10 @@ export function clearSession(cookies: Cookies): void {
 export function refuseUnlessJson(request: Request): Response | null {
   const type = request.headers.get('content-type')?.split(';')[0]?.trim();
   if (type === 'application/json') return null;
-  return json({ code: 'bad_request', message: 'The request is not valid.' }, { status: 415 });
+  return Response.json(
+    { code: 'bad_request', message: 'The request is not valid.' },
+    { status: 415 }
+  );
 }
 
 export type SignIn =

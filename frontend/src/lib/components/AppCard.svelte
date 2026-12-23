@@ -1,6 +1,6 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-  import type { AppCardData } from '$lib/api/types';
+  import type { AppCardData } from '#lib/api/types.ts';
   import AppIcon from './AppIcon.svelte';
   import StatusPill from './StatusPill.svelte';
 

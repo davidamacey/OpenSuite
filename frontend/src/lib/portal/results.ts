@@ -9,7 +9,7 @@ export function appendMoments(shown: Moment[], next: Moment[]): Moment[] {
   return [...shown, ...next.filter((moment) => !seen.has(moment.key))];
 }
 
-/** A moment's own page. */
-export function momentHref(moment: Moment): `/moment/${string}?t=${number}` {
-  return `/moment/${moment.asset.id}?t=${moment.start_s}`;
+/** A moment's own page, as a pathname for `resolve`: no leading slash. */
+export function momentHref(moment: Moment): `moment/${string}?t=${number}` {
+  return `moment/${moment.asset.id}?t=${moment.start_s}`;
 }

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { isAssetId } from '$lib/portal/access';
-import { callApi, passOn } from '$lib/server/api';
+import { isAssetId } from '#lib/portal/access.ts';
+import { callApi, passOn } from '#lib/server/api.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async (event) => {

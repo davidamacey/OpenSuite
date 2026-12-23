@@ -1,5 +1,5 @@
-import type { IndexStatus } from '$lib/portal/types';
-import { readApi } from '$lib/server/api';
+import type { IndexStatus } from '#lib/portal/types.ts';
+import { readApi } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

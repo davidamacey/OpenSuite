@@ -1,7 +1,7 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade } from 'svelte/transition';
-  import type { Period } from '$lib/words';
+  import type { Period } from '#lib/words.ts';
 
   let { period }: { period: Period | null } = $props();
 

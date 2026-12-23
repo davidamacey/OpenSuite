@@ -1,9 +1,9 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-  import { shortDate, timecode } from '$lib/portal/format';
-  import { APP_NAMES } from '$lib/portal/labels';
-  import { assetTime, canPlayAt, playerTime } from '$lib/portal/media';
-  import type { ContextItem, MomentData } from '$lib/portal/types';
+  import { shortDate, timecode } from '#lib/portal/format.ts';
+  import { APP_NAMES } from '#lib/portal/labels.ts';
+  import { assetTime, canPlayAt, playerTime } from '#lib/portal/media.ts';
+  import type { ContextItem, MomentData } from '#lib/portal/types.ts';
   import { brokenImage, startingAt } from './elements';
 
   let { data }: { data: MomentData } = $props();

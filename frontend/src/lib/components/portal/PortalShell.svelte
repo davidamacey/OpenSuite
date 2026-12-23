@@ -4,8 +4,8 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import Backdrop from '$lib/components/Backdrop.svelte';
-  import { periodOf, type Period } from '$lib/words';
+  import Backdrop from '#lib/components/Backdrop.svelte';
+  import { periodOf, type Period } from '#lib/words.ts';
   import MomentDialog from './MomentDialog.svelte';
 
   let {
@@ -32,8 +32,12 @@
 
   async function signOut(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    await fetch('/v1/session', { method: 'DELETE' }).catch(() => null);
-    await goto(resolve('/'), { invalidateAll: true });
+    // SvelteKit refuses a change with no content type from any origin but ORIGIN.
+    await fetch('/v1/session', {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' }
+    }).catch(() => null);
+    await goto(resolve('/'), { refreshAll: true });
   }
 </script>
 

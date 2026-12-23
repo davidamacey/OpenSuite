@@ -1,11 +1,11 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import { resolve } from '$app/paths';
-  import { shortDate, timecode } from '$lib/portal/format';
-  import { APP_NAMES, REASON_LABELS } from '$lib/portal/labels';
-  import { markedSegments } from '$lib/portal/marks';
-  import { momentHref } from '$lib/portal/results';
-  import type { Moment } from '$lib/portal/types';
+  import { shortDate, timecode } from '#lib/portal/format.ts';
+  import { APP_NAMES, REASON_LABELS } from '#lib/portal/labels.ts';
+  import { markedSegments } from '#lib/portal/marks.ts';
+  import { momentHref } from '#lib/portal/results.ts';
+  import type { Moment } from '#lib/portal/types.ts';
   import { openPreview } from './preview';
   import Thumb from './Thumb.svelte';
 

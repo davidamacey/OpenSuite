@@ -1,6 +1,6 @@
 <script lang="ts">
-  import MomentView from '$lib/components/portal/MomentView.svelte';
-  import PortalShell from '$lib/components/portal/PortalShell.svelte';
+  import MomentView from '#lib/components/portal/MomentView.svelte';
+  import PortalShell from '#lib/components/portal/PortalShell.svelte';
 
   let { data } = $props();
 </script>

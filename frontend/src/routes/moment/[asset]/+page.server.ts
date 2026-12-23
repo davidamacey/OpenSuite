@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { isAssetId } from '$lib/portal/access';
-import type { Context, MomentData } from '$lib/portal/types';
-import { readApi } from '$lib/server/api';
+import { isAssetId } from '#lib/portal/access.ts';
+import type { Context, MomentData } from '#lib/portal/types.ts';
+import { readApi } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event): Promise<MomentData> => {

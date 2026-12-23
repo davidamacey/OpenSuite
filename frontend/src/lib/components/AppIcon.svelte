@@ -10,7 +10,7 @@
   import Mic from '@lucide/svelte/icons/mic';
   import Scissors from '@lucide/svelte/icons/scissors';
   import Smartphone from '@lucide/svelte/icons/smartphone';
-  import type { IconName } from '$lib/api/types';
+  import type { IconName } from '#lib/api/types.ts';
 
   let { name }: { name: IconName } = $props();
 

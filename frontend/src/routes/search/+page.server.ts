@@ -1,6 +1,6 @@
-import { readQuery, toParams } from '$lib/portal/query';
-import type { SearchResult } from '$lib/portal/types';
-import { readApi } from '$lib/server/api';
+import { readQuery, toParams } from '#lib/portal/query.ts';
+import type { SearchResult } from '#lib/portal/types.ts';
+import { readApi } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

@@ -6,6 +6,11 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The web app runs on SvelteKit 3.7 and adapter-node 6, which closes GHSA-pfhg-q3qv-9q6r,
+  GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j and GHSA-6cf5-gc4q-fm3x.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

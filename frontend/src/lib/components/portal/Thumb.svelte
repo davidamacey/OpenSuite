@@ -2,7 +2,7 @@
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import Clapperboard from '@lucide/svelte/icons/clapperboard';
   import Image from '@lucide/svelte/icons/image';
-  import type { Asset } from '$lib/portal/types';
+  import type { Asset } from '#lib/portal/types.ts';
   import { brokenImage } from './elements';
 
   let { asset, picture }: { asset: Asset; picture: boolean } = $props();
