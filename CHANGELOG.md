@@ -17,6 +17,8 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- Every ring moment given to Ask names the place (`OPENSUITE_RING_PLACE`), and so does the note on a
+  visit.
 - Ask's model is told that the page shows what it cites, so it no longer says it cannot show images.
 - Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`
   keeps it on a local model server. It needs the secret file `llm_api_key`, and questions and the

@@ -155,8 +155,19 @@ async def test_a_visit_answers_who_was_where_and_when_in_one_line() -> None:
         "15 December 2026 at 10:05, left Tuesday 15 December 2026 at 13:40."
     )
     assert said[0].person_external_id == HOUSEKEEPER
-    assert said[1].text == "Note on the visit of housekeeper: Did the windows as well."
+    assert said[1].text == "Note on the visit of housekeeper at the cabin: Did the windows as well."
     assert doc.link == {}
+
+
+async def test_every_sentence_of_every_asset_names_the_place() -> None:
+    async with adapter() as ring:
+        docs = [await ring.fetch(ref) for ref in await listed(ring)]
+
+    assert docs
+    for doc in docs:
+        assert "at the cabin" in doc.title, doc.external_id
+        for said in items(doc, "caption"):
+            assert "at the cabin" in (said.text or ""), doc.external_id
 
 
 async def test_a_visit_that_goes_on_has_no_departure() -> None:

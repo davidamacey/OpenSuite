@@ -49,9 +49,11 @@ def _clock(seconds: float) -> str:
     return f"{hours}:{minute:02d}:{second:02d}" if hours else f"{minute}:{second:02d}"
 
 
-def _header(number: int, moment: MomentOut) -> str:
+def _header(number: int, moment: MomentOut, place: str) -> str:
     asset = moment.asset
     fields = [_APP_NAMES[asset.app], _one_line(asset.title, _HEADER_FIELD_CHARS)]
+    if place:
+        fields.append(f"place: {_one_line(place, _HEADER_FIELD_CHARS)}")
     if asset.captured_at:
         fields.append(asset.captured_at.date().isoformat())
     fields.append(f"at {_clock(moment.start_s)}")
@@ -70,8 +72,11 @@ def _spoken(item: ItemRow) -> str:
     return _one_line(text, BLOCK_CHARS // 2)
 
 
-def block(number: int, moment: MomentOut, lines: Sequence[ItemRow]) -> str:
-    """One numbered block of at most ``BLOCK_CHARS``; the lines nearest the moment go in."""
+def block(number: int, moment: MomentOut, lines: Sequence[ItemRow], *, place: str = "") -> str:
+    """One numbered block of at most ``BLOCK_CHARS``; the lines nearest the moment go in.
+
+    ``place`` is where the moment's camera is, when the household has named it.
+    """
 
     def distance(position: int) -> float:
         item = lines[position]
@@ -79,7 +84,7 @@ def block(number: int, moment: MomentOut, lines: Sequence[ItemRow]) -> str:
             return float("inf")
         return max(moment.start_s - item.end_s, item.start_s - moment.end_s, 0.0)
 
-    header = _header(number, moment)
+    header = _header(number, moment, place)
     room = BLOCK_CHARS - len(header)
     chosen: dict[int, str] = {}
     for position in sorted(range(len(lines)), key=distance):

@@ -114,6 +114,19 @@ async def test_a_refused_question_is_told_and_the_moments_stay() -> None:
     assert got[-1].code == "llm_refused"
 
 
+async def test_a_ring_moment_names_the_place_even_when_its_words_do_not() -> None:
+    camera = asset(1, producer="ring-detector", kind="video", title="motion (Side camera)")
+    reader = MemoryReader(
+        lexical=[candidate(1, camera, None, kind="caption"), candidate(2, asset(2), 10)]
+    )
+    llm = FakeLlm("ok")
+
+    await events(ask_service(reader, llm, ring_place="the cabin"))
+
+    blocks = llm.asked[0][1].content.split("\n\n")
+    assert [("place: the cabin" in b) for b in blocks[:2]] == [True, False]
+
+
 async def test_with_nothing_found_the_model_is_not_asked() -> None:
     llm = FakeLlm("made up")
 

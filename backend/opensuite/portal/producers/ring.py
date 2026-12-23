@@ -227,7 +227,8 @@ class RingAdapter:
             f"arrived {_when(visit.arrived_at, zone)}, {end}."
         ]
         if visit.notes.strip():
-            said.append(f"Note on the visit of {visit.subject}: {visit.notes.strip()}")
+            at = f" at {self._place}" if self._place else ""
+            said.append(f"Note on the visit of {visit.subject}{at}: {visit.notes.strip()}")
         person = str(visit.subject_uuid)
         return AssetDoc(
             external_id=f"visit:{visit.uuid}",

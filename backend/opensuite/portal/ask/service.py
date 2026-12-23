@@ -104,7 +104,14 @@ class Ask:
         ]
         lines = await self._reader.context(windows)
         pairs = zip(shown, lines, strict=True)
-        return [block(number, moment, around) for number, (moment, around) in enumerate(pairs, 1)]
+        return [
+            block(number, moment, around, place=self._place(moment))
+            for number, (moment, around) in enumerate(pairs, 1)
+        ]
+
+    def _place(self, moment: MomentOut) -> str:
+        # Said at answer time too: the indexed words may predate the household naming the place.
+        return self._settings.ring_place.strip() if moment.asset.app == "ring-detector" else ""
 
     async def _events(self, question: AskIn, host: str) -> AsyncIterator[AskEvent]:
         q = question.q.replace("\0", "")

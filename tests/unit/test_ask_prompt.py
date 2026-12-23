@@ -131,3 +131,9 @@ def test_the_model_knows_the_page_shows_what_it_cites() -> None:
     assert "shows the pictures, clips and recordings of the moments you cite" in SYSTEM_PROMPT
     assert "Never say you cannot show images" in SYSTEM_PROMPT
     assert PROMPT_VERSION >= 3
+
+
+def test_a_block_says_where_the_camera_is() -> None:
+    header = block(1, moment(title="motion (Side camera)"), [], place="the cabin").splitlines()[0]
+
+    assert "| place: the cabin |" in header
