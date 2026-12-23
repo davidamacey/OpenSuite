@@ -50,6 +50,10 @@ All notable changes to this project are written here. The format follows
 - The docs site builds with domutils 4.1.2 and parse5 8.1.1 (GHSA-42h4-gpjh-8xhf,
   GHSA-67qx-9g9r-35qr, GHSA-wp8c-jm64-5g84).
 
+### Fixed
+
+- A moment without a picture now has a compact card with no empty picture frame.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added
