@@ -1,6 +1,6 @@
-# Minimal CI that runs the same hooks as a developer's machine, on all files, both stages.
-# Actions are pinned by full commit SHA with the tag in a comment (resolved with `gh api` on 2026-12-17).
-# Add a test job (offline suite, coverage floor) and a changelog job beside this one as the repo needs them.
+# The same hooks as a developer's machine on all files (both stages), then the tests and the build.
+# Actions are pinned by full commit SHA with the tag in a comment.
+# The browser tests are not run here: they need the apps' stacks (scripts/e2e.sh).
 name: ci
 
 on:
@@ -19,26 +19,42 @@ defaults:
     shell: bash
 
 jobs:
-  hooks:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # the history secret scan reads every commit
+          fetch-depth: 0 # the history secret scan reads every commit
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
-      - name: Install pre-commit and the project tools the hooks run from the venv
+      - name: Install the project tools the hooks run from the venv and node_modules
         run: |
           python -m venv .venv
-          .venv/bin/pip install pre-commit ruff
-          if [ -f requirements-test.txt ]; then .venv/bin/pip install -r requirements-test.txt; fi
+          .venv/bin/pip install -r requirements-dev.txt
+          (cd frontend && npm ci --no-fund)
+      - name: Install hadolint
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/hadolint" \
+            https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64
+          chmod +x "$HOME/.local/bin/hadolint"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Commit-stage hooks on all files
         run: .venv/bin/pre-commit run --all-files --show-diff-on-failure
       - name: Push-stage hooks on all files
         run: .venv/bin/pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure
+      - name: Tests
+        run: .venv/bin/pytest -v
+      - name: Build the web app
+        run: cd frontend && npm run build

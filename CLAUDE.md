@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+OpenSuite Home: one page that lists the self-hosted apps on a home server, with a live status and an
+Open link. This repo will be public: no LAN addresses, host names, e-mails or credentials in any
+tracked file (`scripts/hooks/public_repo_scan.py` checks). The owner's values live in the
+git-ignored `.env` and `config/apps.yaml`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `backend/opensuite/` | FastAPI API: `registry` (YAML), `prober` (health checks), `links`, `service`, `routes` |
+| `frontend/` | SvelteKit 2 + Svelte 5, adapter-node; `src/routes/v1/apps` passes the API on to the browser |
+| `config/apps.example.yaml` | The committed app list: ports and paths only |
+| `contracts/openapi.json` | Generated contract; `frontend/src/lib/api/schema.d.ts` is generated from it |
+| `tests/unit/` | Offline tests (`.venv/bin/pytest`) |
+| `tests/e2e/` | Browser tests with their own throw-away stack (`scripts/e2e.sh`) |
+
+Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574. No database, no GPU.
+
+## Commands
+
+```bash
+docker compose up -d --build
+.venv/bin/pytest
+.venv/bin/pre-commit run --all-files && .venv/bin/pre-commit run --all-files --hook-stage pre-push
+scripts/e2e.sh
+scripts/scan_images.sh
+```
+
+## Rules
+
+- Labels, status words and links are served by the API; the frontend renders them.
+- A wire change: edit the Pydantic models, then export the contract and `npm run types` in the same
+  commit.
+- `scripts/guards/` come from the claude-setup kit. One local change:
+  `check_parity_ledger.py` passes before the first commit (the kit copy crashes without a `HEAD`).
+- Conventional commits; hooks are never skipped.
