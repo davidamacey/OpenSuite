@@ -1,7 +1,7 @@
 """What synchronisation and embedding write. Implements :class:`~.IndexWriter`.
 
 Every method is one transaction (deletes: one per batch). Rows are read and written by set. A
-statement that a query-plan test explains is built by a ``*_statement`` function.
+query with a condition is built by a ``*_statement`` function, which a query-plan test explains.
 
 Each ``name@revision`` of an embedding model is a row of ``embed_model``, and each vector points at
 the row of the model that made it.
@@ -17,7 +17,7 @@ import hashlib
 import json
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from itertools import batched
 from typing import Any
 
@@ -37,7 +37,7 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, Insert
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
@@ -90,6 +90,90 @@ def fingerprints_statement(source_id: int, external_ids: Sequence[str]) -> Selec
     )
 
 
+def source_statement(
+    producer: ProducerKey, account: str
+) -> Select[int, datetime | None, dict[str, Any]]:
+    """``uq_source_producer_id_account``, by the producer's row."""
+    return (
+        select(Source.id, Source.last_full_at, Source.groups)
+        .join(Producer, Producer.id == Source.producer_id)
+        .where(Producer.key == producer, Source.account == account)
+    )
+
+
+def new_source_statement(producer: ProducerKey, account: str) -> Insert:
+    """Insert the source unless it is there; reads the producer through ``uq_producer_key``."""
+    of_producer = select(Producer.id, literal(account, Text)).where(Producer.key == producer)
+    return (
+        upsert(Source)
+        .from_select(["producer_id", "account"], of_producer)
+        .on_conflict_do_nothing(index_elements=[Source.producer_id, Source.account])
+    )
+
+
+def take_lease_statement(source_id: int, owner: str, ttl_s: int) -> ReturningUpdate[int]:
+    """``pk_source``."""
+    return (
+        update(Source)
+        .where(
+            Source.id == source_id,
+            or_(Source.lease_until.is_(None), Source.lease_until < func.now()),
+            or_(Source.next_attempt_at.is_(None), Source.next_attempt_at <= func.now()),
+        )
+        .values(
+            lease_owner=owner,
+            lease_until=func.now() + timedelta(seconds=ttl_s),
+            last_attempt_at=func.now(),
+        )
+        .returning(Source.id)
+    )
+
+
+def run_state_statement(source_id: int) -> Select[int, str | None]:
+    """``pk_source``; the row stays locked until the transaction ends."""
+    return (
+        select(Source.failures, Source.lease_owner).where(Source.id == source_id).with_for_update()
+    )
+
+
+def source_update_statement(source_id: int, values: dict[str, Any]) -> Update:
+    """``pk_source``."""
+    return update(Source).where(Source.id == source_id).values(values)
+
+
+def people_statement(source_id: int, external_ids: Sequence[str]) -> Select[str, int, str]:
+    """Q-people: ``uq_person_source_id_external_id``."""
+    return select(Person.external_id, Person.id, Person.name).where(
+        Person.source_id == source_id, _in(Person.external_id, external_ids)
+    )
+
+
+def asset_id_statement(source_id: int, external_id: str) -> Select[int]:
+    """``uq_asset_source_id_external_id``."""
+    return select(Asset.id).where(Asset.source_id == source_id, Asset.external_id == external_id)
+
+
+def tracks_statement(asset_id: int) -> Select[int, str, str, str]:
+    """Q-replace-track: ``uq_track_asset_id_kind_model``."""
+    return select(TrackRow.id, TrackRow.kind, TrackRow.model, TrackRow.fingerprint).where(
+        TrackRow.asset_id == asset_id
+    )
+
+
+def track_item_count_statement(track_ids: Sequence[int]) -> Select[int]:
+    """``ix_item_track_id``."""
+    return select(func.count()).select_from(Item).where(_in(Item.track_id, track_ids))
+
+
+def delete_tracks_statement(track_ids: Sequence[int]) -> Delete:
+    """``pk_track``; the items go by cascade."""
+    return (
+        delete(TrackRow)
+        .where(_in(TrackRow.id, track_ids))
+        .execution_options(synchronize_session=False)
+    )
+
+
 def stalest_statement(source_id: int, limit: int) -> Select[str, str, str, str]:
     """Q-refresh: ``ix_asset_source_id_synced_at``."""
     return (
@@ -119,6 +203,13 @@ def doomed_statement(
 def item_count_statement(asset_ids: Sequence[int]) -> Select[int]:
     """``ix_item_asset_id_start_s``."""
     return select(func.count()).select_from(Item).where(_in(Item.asset_id, asset_ids))
+
+
+def delete_assets_statement(asset_ids: Sequence[int]) -> Delete:
+    """``pk_asset``."""
+    return (
+        delete(Asset).where(_in(Asset.id, asset_ids)).execution_options(synchronize_session=False)
+    )
 
 
 def relabel_statement(source_id: int, external_ids: Sequence[str]) -> Update:
@@ -173,6 +264,40 @@ def prune_statement(older_than_days: int) -> Delete:
 def _model_name(model: str, revision: str) -> str:
     """``embed_model.name`` is unique, so a new revision is a new row."""
     return f"{model}@{revision}"
+
+
+def model_key_statement(name: str) -> Select[int]:
+    """``uq_embed_model_name``."""
+    return select(EmbedModel.id).where(EmbedModel.name == name)
+
+
+def delete_models_statement(model_ids: Collection[int]) -> Delete:
+    """``pk_embed_model``."""
+    return (
+        delete(EmbedModel)
+        .where(_in(EmbedModel.id, model_ids))
+        .execution_options(synchronize_session=False)
+    )
+
+
+def lock_items_statement(item_ids: Sequence[int]) -> Select[int]:
+    """``pk_item``; no item can be deleted before the transaction ends."""
+    return (
+        select(Item.id)
+        .where(_in(Item.id, item_ids))
+        .order_by(Item.id)
+        .with_for_update(key_share=True)
+    )
+
+
+def clear_marks_statement(item_ids: Sequence[int]) -> Update:
+    """``pk_item``."""
+    return (
+        update(Item)
+        .where(_in(Item.id, item_ids))
+        .values(needs_embedding=False)
+        .execution_options(synchronize_session=False)
+    )
 
 
 def other_models_statement(model: str, revision: str) -> Select[int]:
@@ -256,11 +381,7 @@ async def _people_of(
     }
     if not mentioned:
         return {}
-    rows = await session.execute(
-        select(Person.external_id, Person.id, Person.name).where(
-            Person.source_id == source_id, _in(Person.external_id, sorted(mentioned))
-        )
-    )
+    rows = await session.execute(people_statement(source_id, sorted(mentioned)))
     return {external_id: (key, name) for external_id, key, name in rows}
 
 
@@ -288,11 +409,7 @@ async def _replace_tracks(
     session: AsyncSession, asset_id: int, wanted: dict[tuple[str, str], _Track]
 ) -> tuple[int, int]:
     """Replace the tracks whose content differs; returns items added and removed."""
-    stored = await session.execute(
-        select(TrackRow.id, TrackRow.kind, TrackRow.model, TrackRow.fingerprint).where(
-            TrackRow.asset_id == asset_id
-        )
-    )
+    stored = await session.execute(tracks_statement(asset_id))
     kept: set[tuple[str, str]] = set()
     stale: list[int] = []
     for key, kind, model, fingerprint in stored:
@@ -304,10 +421,8 @@ async def _replace_tracks(
 
     removed = 0
     if stale:
-        counted = select(func.count()).select_from(Item).where(_in(Item.track_id, stale))
-        removed = (await session.execute(counted)).scalar_one()
-        gone = delete(TrackRow).where(_in(TrackRow.id, stale))
-        await session.execute(gone.execution_options(synchronize_session=False))
+        removed = (await session.execute(track_item_count_statement(stale))).scalar_one()
+        await session.execute(delete_tracks_statement(stale))
 
     fresh = {name: track for name, track in wanted.items() if name not in kept}
     if not fresh:
@@ -334,16 +449,15 @@ async def _replace_tracks(
 
 
 def _count(source_id: int, *, assets: int, items: int) -> Update:
-    return (
-        update(Source)
-        .where(Source.id == source_id)
-        .values(asset_count=Source.asset_count + assets, item_count=Source.item_count + items)
+    return source_update_statement(
+        source_id,
+        {"asset_count": Source.asset_count + assets, "item_count": Source.item_count + items},
     )
 
 
 async def _model_key(session: AsyncSession, model: str, revision: str, dim: int) -> int:
     name = _model_name(model, revision)
-    found = select(EmbedModel.id).where(EmbedModel.name == name)
+    found = model_key_statement(name)
     key = (await session.execute(found)).scalar_one_or_none()
     if key is None:
         await session.execute(
@@ -364,41 +478,17 @@ class PostgresIndexWriter:
 
     async def ensure_source(self, producer: ProducerKey, account: str) -> SourceCursor:
         """The source's row, created when it is new."""
-        found = (
-            select(Source.id, Source.last_full_at, Source.groups)
-            .join(Producer, Producer.id == Source.producer_id)
-            .where(Producer.key == producer, Source.account == account)
-        )
+        found = source_statement(producer, account)
         async with self._sessions.begin() as session:
             row = (await session.execute(found)).one_or_none()
             if row is None:
-                of_producer = select(Producer.id, literal(account, Text)).where(
-                    Producer.key == producer
-                )
-                await session.execute(
-                    upsert(Source)
-                    .from_select(["producer_id", "account"], of_producer)
-                    .on_conflict_do_nothing(index_elements=[Source.producer_id, Source.account])
-                )
+                await session.execute(new_source_statement(producer, account))
                 row = (await session.execute(found)).one()
         return SourceCursor(source_id=row.id, last_full_at=row.last_full_at, groups=row.groups)
 
     async def take_lease(self, source_id: int, owner: str, ttl_s: int) -> bool:
         """Claim the source; False when another has it or it is backing off."""
-        statement = (
-            update(Source)
-            .where(
-                Source.id == source_id,
-                or_(Source.lease_until.is_(None), Source.lease_until < func.now()),
-                or_(Source.next_attempt_at.is_(None), Source.next_attempt_at <= func.now()),
-            )
-            .values(
-                lease_owner=owner,
-                lease_until=func.now() + timedelta(seconds=ttl_s),
-                last_attempt_at=func.now(),
-            )
-            .returning(Source.id)
-        )
+        statement = take_lease_statement(source_id, owner, ttl_s)
         async with self._sessions.begin() as session:
             return (await session.execute(statement)).one_or_none() is not None
 
@@ -407,8 +497,7 @@ class PostgresIndexWriter:
     ) -> None:
         """Record the run; if the lease is still ours, set the next attempt and release it."""
         async with self._sessions.begin() as session:
-            locked = select(Source.failures, Source.lease_owner).where(Source.id == source_id)
-            row = (await session.execute(locked.with_for_update())).one()
+            row = (await session.execute(run_state_statement(source_id))).one()
             await session.execute(
                 insert(SyncRun).values(
                     source_id=source_id,
@@ -442,7 +531,7 @@ class PostgresIndexWriter:
                     "failures": row.failures + 1,
                     "next_attempt_at": func.now() + timedelta(seconds=wait),
                 }
-            await session.execute(update(Source).where(Source.id == source_id).values(values))
+            await session.execute(source_update_statement(source_id, values))
 
     async def upsert_people(self, source_id: int, people: Sequence[PersonDoc]) -> int:
         """Store new and renamed people; returns how many were renamed."""
@@ -450,12 +539,8 @@ class PostgresIndexWriter:
         if not names:
             return 0
         async with self._sessions.begin() as session:
-            found = await session.execute(
-                select(Person.external_id, Person.name).where(
-                    Person.source_id == source_id, _in(Person.external_id, list(names))
-                )
-            )
-            stored = {external_id: name for external_id, name in found}
+            found = await session.execute(people_statement(source_id, list(names)))
+            stored = {external_id: name for external_id, _, name in found}
             differing = [
                 {"source_id": source_id, "external_id": external_id, "name": name}
                 for external_id, name in names.items()
@@ -482,9 +567,7 @@ class PostgresIndexWriter:
 
     async def save_asset(self, source_id: int, ref: AssetRef, doc: AssetDoc) -> None:
         """One transaction: the asset, its title item and every track that changed."""
-        known = select(Asset.id).where(
-            Asset.source_id == source_id, Asset.external_id == ref.external_id
-        )
+        known = asset_id_statement(source_id, ref.external_id)
         async with self._sessions.begin() as session:
             existed = (await session.execute(known)).one_or_none() is not None
             asset_id = await _upsert_asset(session, source_id, ref, doc)
@@ -527,8 +610,7 @@ class PostgresIndexWriter:
         for batch in batched(doomed, DELETE_BATCH):
             async with self._sessions.begin() as session:
                 items = (await session.execute(item_count_statement(batch))).scalar_one()
-                gone = delete(Asset).where(_in(Asset.id, batch))
-                await session.execute(gone.execution_options(synchronize_session=False))
+                await session.execute(delete_assets_statement(batch))
                 await session.execute(_count(source_id, assets=-len(batch), items=-items))
         return len(doomed)
 
@@ -548,8 +630,7 @@ class PostgresIndexWriter:
         async with self._sessions.begin() as session:
             model_id = await _model_key(session, model, revision, dim)
             # Locked so that none can be deleted before its vector is in.
-            locked = select(Item.id).where(_in(Item.id, sorted(by_item))).order_by(Item.id)
-            alive = list(await session.scalars(locked.with_for_update(key_share=True)))
+            alive = list(await session.scalars(lock_items_statement(sorted(by_item))))
             if not alive:
                 return
             statement = upsert(ItemEmbedding).values(
@@ -564,12 +645,7 @@ class PostgresIndexWriter:
                     },
                 )
             )
-            await session.execute(
-                update(Item)
-                .where(_in(Item.id, alive))
-                .values(needs_embedding=False)
-                .execution_options(synchronize_session=False)
-            )
+            await session.execute(clear_marks_statement(alive))
 
     async def has_outdated_vectors(self, *, model: str, revision: str) -> bool:
         """Whether another model may still own vectors."""
@@ -601,9 +677,8 @@ class PostgresIndexWriter:
             left = left or bool(stale)
             after = page[-1][0]
         if not left:
-            gone = delete(EmbedModel).where(_in(EmbedModel.id, others))
             async with self._sessions.begin() as session:
-                await session.execute(gone.execution_options(synchronize_session=False))
+                await session.execute(delete_models_statement(others))
         return marked
 
     async def prune_runs(self, older_than_days: int) -> int:

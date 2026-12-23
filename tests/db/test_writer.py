@@ -33,6 +33,8 @@ pytestmark = [pytest.mark.db, pytest.mark.timeout(300)]
 SEEDED_SOURCES = 10
 SEEDED_ASSETS = 20_000
 ITEMS_PER_ASSET = 10
+# One run a minute: 140 of them are older than the 69 days the plan test prunes.
+SEEDED_RUNS = 99_500
 
 # The migration tests' fixtures: a fresh database each, and its Alembic config.
 database = test_migrations.database
@@ -384,19 +386,29 @@ INSERT INTO embed_model (name, revision, dim) VALUES ('m@r', 'r', 384);
 INSERT INTO item_embedding (item_id, model_id, embedding)
 SELECT i.id, m.id, ('[1' || repeat(',0', 383) || ']')::vector
 FROM item i, embed_model m WHERE i.id % 10 = 0;
-ANALYZE source, person, asset, track, item, embed_model, item_embedding;
+INSERT INTO embed_model (name, revision, dim)
+SELECT 'old@' || n, 'r', 384 FROM generate_series(1, 20) n;
+INSERT INTO sync_run (source_id, started_at, finished_at, status)
+SELECT (SELECT min(id) FROM source) + n % {SEEDED_SOURCES}, now() - make_interval(mins => n),
+       now(), 'ok'
+FROM generate_series(1, {SEEDED_RUNS}) n;
+ANALYZE producer, source, person, asset, track, item, embed_model, item_embedding, sync_run;
 """
 
-LARGE_TABLES = {"asset", "item", "item_embedding"}
+LARGE_TABLES = {"asset", "track", "item", "item_embedding", "sync_run"}
 
 
 def nodes(plan: dict[str, Any]) -> list[dict[str, Any]]:
     return [plan] + [node for child in plan.get("Plans", []) for node in nodes(child)]
 
 
-async def explain(engine: AsyncEngine, statement: Any) -> list[dict[str, Any]]:
+async def explain(
+    engine: AsyncEngine, statement: Any, *, seqscan: bool = True
+) -> list[dict[str, Any]]:
     compiled = statement.compile(dialect=engine.dialect)
     async with engine.connect() as connection:
+        if not seqscan:
+            await connection.exec_driver_sql("SET LOCAL enable_seqscan = off")
         result = await connection.exec_driver_sql(
             f"EXPLAIN (FORMAT JSON) {compiled}", compiled.construct_params()
         )
@@ -412,24 +424,49 @@ async def test_each_query_names_its_index_and_scans_no_large_table(engine: Async
         engine, "SELECT min(source_id), min(external_id) FROM person"
     )
     ((asset_id,),) = await rows(engine, "SELECT min(id) FROM asset")
-    expected = {
-        "uq_asset_source_id_external_id": writer.fingerprints_statement(source_id, ["e10", "e20"]),
-        "ix_asset_source_id_synced_at": writer.stalest_statement(source_id, 25),
-        "ix_item_needs_embedding": writer.pending_statement(256),
-        "ix_item_asset_id_start_s": writer.item_count_statement([asset_id, asset_id + 1]),
-        "ix_item_person_id": writer.relabel_statement(source_id, [person_external]),
-        "pk_item_embedding": writer.vector_page_statement(100_000, 500),
-        "pk_item": writer.remark_statement([10, 20, 30]),
-    }
+    expected = [
+        (
+            "uq_asset_source_id_external_id",
+            writer.fingerprints_statement(source_id, ["e10", "e20"]),
+        ),
+        ("uq_asset_source_id_external_id", writer.asset_id_statement(source_id, "e10")),
+        ("uq_person_source_id_external_id", writer.people_statement(source_id, [person_external])),
+        ("uq_track_asset_id_kind_model", writer.tracks_statement(asset_id)),
+        ("pk_track", writer.delete_tracks_statement([10, 20])),
+        ("ix_item_track_id", writer.track_item_count_statement([10, 20])),
+        ("ix_asset_source_id_synced_at", writer.stalest_statement(source_id, 25)),
+        ("pk_asset", writer.delete_assets_statement([asset_id, asset_id + 1])),
+        ("ix_item_needs_embedding", writer.pending_statement(256)),
+        ("ix_item_asset_id_start_s", writer.item_count_statement([asset_id, asset_id + 1])),
+        ("ix_item_person_id", writer.relabel_statement(source_id, [person_external])),
+        ("pk_item_embedding", writer.vector_page_statement(100_000, 500)),
+        ("pk_item", writer.remark_statement([10, 20, 30])),
+        ("pk_item", writer.lock_items_statement([10, 20, 30])),
+        ("pk_item", writer.clear_marks_statement([10, 20, 30])),
+        ("ix_sync_run_source_id_started_at", writer.prune_statement(69)),
+    ]
+    # Tables of a few rows, which the planner rightly reads whole. With sequential scans off the
+    # plan shows the index that serves the query
+    # (https://www.postgresql.org/docs/18/indexes-examine.html).
+    few_rows = [
+        ("uq_source_producer_id_account", writer.source_statement("opentranscribe", "s1")),
+        ("uq_producer_key", writer.new_source_statement("openaudio", "new")),
+        ("pk_source", writer.take_lease_statement(source_id, "a", 60)),
+        ("pk_source", writer.run_state_statement(source_id)),
+        ("pk_source", writer.source_update_statement(source_id, {"failures": 1})),
+        ("uq_embed_model_name", writer.model_key_statement("m@r")),
+        ("pk_embed_model", writer.delete_models_statement([2, 3])),
+    ]
     whole_source = [
         writer.doomed_statement(source_id, ["e10"], []),
         writer.asset_count_statement(source_id),
     ]
 
-    for name, statement in expected.items():
-        plan = await explain(engine, statement)
-        assert name in {node.get("Index Name") for node in plan}, f"{name}: {plan}"
-        assert_no_large_seq_scan(plan)
+    for seqscan, cases in ((True, expected), (False, few_rows)):
+        for name, statement in cases:
+            plan = await explain(engine, statement, seqscan=seqscan)
+            assert name in {node.get("Index Name") for node in plan}, f"{name}: {plan}"
+            assert_no_large_seq_scan(plan)
     for statement in whole_source:
         assert_no_large_seq_scan(await explain(engine, statement))
 
