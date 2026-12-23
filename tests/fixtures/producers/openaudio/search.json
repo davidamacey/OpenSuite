@@ -1,0 +1,45 @@
+{
+  "provenance": {
+    "producer": "OpenAudio main a4f4be0d415d; read from source, nothing run.",
+    "schema": "backend/app/schemas/understanding.py::SearchResults; recordings best first, ranges best first (backend/app/analysis/scoring.py::group_hits)"
+  },
+  "body": {
+    "items": [
+      {
+        "recording": {
+          "id": "00000000-0000-7000-8000-000000000001",
+          "name": "Sunday kitchen",
+          "duration_s": 182.5
+        },
+        "score": 0.41,
+        "ranges": [
+          {
+            "start_s": 2.0,
+            "end_s": 12.0,
+            "score": 0.41
+          },
+          {
+            "start_s": 60.0,
+            "end_s": 70.0,
+            "score": 0.12
+          }
+        ]
+      },
+      {
+        "recording": {
+          "id": "00000000-0000-7000-8000-000000000002",
+          "name": "Garden birds",
+          "duration_s": 20.0
+        },
+        "score": 0.3,
+        "ranges": [
+          {
+            "start_s": 0.0,
+            "end_s": 10.0,
+            "score": 0.3
+          }
+        ]
+      }
+    ]
+  }
+}

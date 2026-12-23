@@ -1,0 +1,49 @@
+{
+  "provenance": {
+    "producer": "OpenAudio main a4f4be0d415d; read from source, nothing run.",
+    "schema": "backend/app/schemas/speakers.py::Speaker (GET /api/v1/recordings/{id}/speakers)"
+  },
+  "body": {
+    "00000000-0000-7000-8000-000000000001": [
+      {
+        "id": "00000000-0000-7000-8000-000000000011",
+        "recording_id": "00000000-0000-7000-8000-000000000001",
+        "local_label": "SPEAKER_00",
+        "display_name": null,
+        "identity": {
+          "id": "00000000-0000-7000-8000-000000000021",
+          "name": "Ana"
+        },
+        "speech_s": 3.5,
+        "segment_count": 1,
+        "has_embedding": true,
+        "voice_stats": null,
+        "synthetic_score": null
+      },
+      {
+        "id": "00000000-0000-7000-8000-000000000012",
+        "recording_id": "00000000-0000-7000-8000-000000000001",
+        "local_label": "SPEAKER_01",
+        "display_name": "Guest",
+        "identity": null,
+        "speech_s": 3.5,
+        "segment_count": 1,
+        "has_embedding": true,
+        "voice_stats": null,
+        "synthetic_score": null
+      },
+      {
+        "id": "00000000-0000-7000-8000-000000000013",
+        "recording_id": "00000000-0000-7000-8000-000000000001",
+        "local_label": "SPEAKER_02",
+        "display_name": null,
+        "identity": null,
+        "speech_s": 3.5,
+        "segment_count": 1,
+        "has_embedding": true,
+        "voice_stats": null,
+        "synthetic_score": null
+      }
+    ]
+  }
+}
