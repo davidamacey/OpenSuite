@@ -1,34 +1,15 @@
 <script lang="ts">
-  import { citeSegments, type AskState } from '#lib/portal/ask.ts';
-  import type { Moment } from '#lib/portal/types.ts';
-  import { showSource } from './elements';
+  import type { AskState } from '#lib/portal/ask.ts';
+  import AnswerText from './AnswerText.svelte';
 
   let { answer }: { answer: AskState } = $props();
 
-  const segments = $derived(citeSegments(answer.text, answer.moments.length));
   const writing = $derived(answer.phase === 'waiting' || answer.phase === 'answering');
 </script>
 
-{#snippet citation(number: number, moment: Moment)}
-  <a
-    class="cite"
-    href="#source-{number}"
-    aria-label="Source {number}: {moment.asset.title}"
-    onclick={(event) => showSource(event, `source-${number}`)}
-  >
-    {number}
-  </a>
-{/snippet}
-
 <section class="answer panel" aria-label="Answer" aria-live="polite" aria-busy={writing}>
   {#if answer.text}
-    <p class="text">
-      {#each segments as segment, index (index)}
-        {#if 'text' in segment}{segment.text}{:else}
-          {@render citation(segment.cite, answer.moments[segment.cite - 1]!)}
-        {/if}
-      {/each}
-    </p>
+    <AnswerText text={answer.text} moments={answer.moments} />
   {:else if writing}
     <p class="waiting">
       {answer.moments.length ? 'Writing the answer' : 'Looking through your archive'}
@@ -51,32 +32,12 @@
     margin: 0;
   }
 
-  .text {
-    font-size: 1.08rem;
-    line-height: 1.7;
-    white-space: pre-wrap;
-  }
-
-  .cite {
-    display: inline-block;
-    min-width: 1.75rem;
-    margin: 0 0.1rem;
-    border-radius: 0.45rem;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 0.85rem;
-    font-weight: 700;
-    line-height: 1.75rem;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .text + .failure {
-    margin-top: 0.75rem;
-  }
-
   .failure {
     color: var(--slow);
+  }
+
+  .failure:not(:first-child) {
+    margin-top: 0.75rem;
   }
 
   .waiting {
