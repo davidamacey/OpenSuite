@@ -13,5 +13,5 @@ markers = []
 description = "The page in a real browser against the running containers."
 runs = "scripts/e2e.sh"
 needs = ["docker", "chromium"]
-paths = []
+paths = ["tests/e2e/**"]
 markers = ["e2e"]

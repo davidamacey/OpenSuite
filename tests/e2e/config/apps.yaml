@@ -1,0 +1,26 @@
+# Registry of the browser tests. The checks go to the stub service, which listens on 8001 only.
+title: OpenSuite
+groups:
+  - { id: media_ai, name: Media and AI }
+  - { id: house, name: House }
+  - { id: docs_tools, name: Docs and tools }
+apps:
+  - id: alive
+    name: Alive App
+    group: media_ai
+    icon: audio
+    description: An app that answers.
+    port: 8001
+  - id: stopped
+    name: Stopped App
+    group: house
+    icon: doorbell
+    description: An app that should be running and is not.
+    port: 8002
+  - id: planned
+    name: Planned App
+    group: docs_tools
+    icon: scissors
+    description: An app that is not set up yet.
+    port: 8003
+    expected: false

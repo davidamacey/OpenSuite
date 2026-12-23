@@ -1,0 +1,33 @@
+# A separate, throw-away stack for the browser tests. It reuses the images of docker-compose.yaml
+# and never touches the real stack or any other project.
+name: opensuite-e2e
+
+services:
+  stub:
+    image: opensuite-api:dev
+    command: ["python", "-m", "http.server", "8001", "--directory", "/tmp"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/', timeout=3)"
+      interval: 2s
+
+  api:
+    image: opensuite-api:dev
+    environment:
+      OPENSUITE_CONFIG_DIR: /config
+      OPENSUITE_PROBE_HOST: stub
+      OPENSUITE_PROBE_INTERVAL_S: "2"
+    volumes: ["./config:/config:ro"]
+    depends_on:
+      stub: { condition: service_healthy }
+
+  web:
+    image: opensuite-web:dev
+    ports: ["127.0.0.1:5593:3000"]
+    environment:
+      OPENSUITE_API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
