@@ -138,6 +138,12 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_ASK_MAX_MOMENTS` | `12` | whole number | Moments given to the model for one question. |
 | `OPENSUITE_ASK_CONCURRENCY` | `2` | whole number | Questions answered at the same time. |
 
+## Published images
+
+| Variable | Default | Type | Meaning |
+| --- | --- | --- | --- |
+| `IMAGE_TAG` | `latest` | text | Release of the Docker Hub images that docker-compose.prod.yml runs, such as 0.1.0. Not used by the local build. |
+
 ## Secret files
 
 Each is a file `secrets/<name>`, read by the containers as `/run/secrets/<name>`. Outside

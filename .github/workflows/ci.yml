@@ -1,4 +1,5 @@
-# The same hooks as a developer's machine on all files (both stages), then the tests and the build.
+# The same hooks as a developer's machine on all files (both stages), the tests and the web build;
+# then, each in its own job, the database tier, the images, the compose files and the npm audit.
 # Actions are pinned by full commit SHA with the tag in a comment.
 # The browser tests are not run here: they need the apps' stacks (scripts/e2e.sh).
 name: ci
@@ -48,6 +49,8 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           curl -fsSL -o "$HOME/.local/bin/hadolint" \
             https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64
+          echo "f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3  $HOME/.local/bin/hadolint" \
+            | sha256sum -c -
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Commit-stage hooks on all files
@@ -60,3 +63,90 @@ jobs:
         run: cd frontend && npm test
       - name: Build the web app
         run: cd frontend && npm run build
+
+  # Each image is built and put through the Trivy gate (scripts/release/trivy_gate.sh and its
+  # reasoned allowlist), one per runner.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [postgres, api, web]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Trivy (the archive checked against its release checksum)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" \
+            | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: docker compose --env-file /dev/null build "${{ matrix.service }}"
+      - name: Scan
+        run: scripts/release/trivy_gate.sh image "opensuite-${{ matrix.service }}:dev"
+
+  # The database tier on the stack's own PostgreSQL image, which a service container cannot build.
+  # The 1,000,000 item search benchmark of `scripts/wave.sh db` stays on the development machine.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the project tools
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+      - name: Database tests
+        run: |
+          OPENSUITE_TEST_DB_CPUS="$(nproc)"
+          export OPENSUITE_TEST_DB_CPUS
+          trap 'scripts/db_stack.sh down' EXIT
+          scripts/db_stack.sh up > /dev/null
+          eval "$(scripts/db_stack.sh env)"
+          .venv/bin/pytest tests/db -v -m db
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Placeholders for interpolation only; nothing is started and no file is read from them.
+      OPENSUITE_SECRETS_DIR: ./ci-placeholder
+      OPENSUITE_HEARTH_NETWORK: ci-placeholder
+      OPENSUITE_E2E_CONFIG_DIR: ./ci-placeholder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every compose file and overlay parses
+        run: |
+          for files in docker-compose.yaml \
+            docker-compose.yaml:docker-compose.prod.yml \
+            docker-compose.yaml:docker-compose.e2e.yaml \
+            docker-compose.test.yaml \
+            tests/e2e/compose.yaml; do
+            echo "$files"
+            COMPOSE_FILE="$files" docker compose --env-file /dev/null config -q
+          done
+
+  # Reads the lock files; nothing is installed.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [frontend, docs-site]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm audit --audit-level=high

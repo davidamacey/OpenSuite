@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from . import __version__
 from .portal.resources import portal_resources
 from .portal.routes import router as portal_router
 from .portal.settings import PortalSettings
@@ -75,7 +76,7 @@ def create_app(
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     # httpx logs every probe at INFO.
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    app = FastAPI(title="OpenSuite Home", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="OpenSuite Home", version=__version__, lifespan=lifespan)
     app.include_router(router)
     app.include_router(portal_router)
     return app

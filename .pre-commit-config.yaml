@@ -265,7 +265,7 @@ repos:
         entry: .venv/bin/python -B scripts/docs_reference.py --check
         language: system
         pass_filenames: false
-        files: ^(contracts/openapi\.json|backend/opensuite/(portal/)?settings\.py|\.env\.example|docker-compose\.yaml|scripts/docs_reference\.py|docs-site/docs/reference/)
+        files: ^(contracts/openapi\.json|backend/opensuite/(portal/)?settings\.py|\.env\.example|docker-compose(\.prod)?\.y(a)?ml|scripts/docs_reference\.py|docs-site/docs/reference/)
       - id: alembic-heads
         name: The migrations have exactly one head
         entry: bash -c 'heads=$(.venv/bin/alembic -c backend/alembic.ini heads) || exit 1; [ "$(grep -c "(head)" <<< "$heads")" -eq 1 ] || { echo "$heads"; exit 1; }'

@@ -21,9 +21,16 @@ All notable changes to this project are written here. The format follows
   scheduler; secrets as files.
 - Throw-away stacks for database and browser tests, and a script that runs the test wave.
 - Documentation site, with reference pages generated from the code.
+- Docker Hub images and `docker-compose.prod.yml`, pinned with `IMAGE_TAG`, and a script that
+  builds, scans and publishes them.
+- CI: the hooks, tests, database tier, image builds with a Trivy gate, compose parsing and npm
+  audit.
 
 ### Security
 
 - Only the web server can listen beyond the server itself; containers are read-only, drop their
   capabilities and serve as ordinary users.
 - Requests to the apps are limited to reads by the client itself.
+
+[Unreleased]: https://github.com/davidamacey/OpenSuite/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/davidamacey/OpenSuite/releases/tag/v0.1.0

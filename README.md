@@ -4,6 +4,8 @@ One home page, one search and one place to ask across the media apps on your own
 
 Documentation: <https://davidamacey.github.io/OpenSuite/> (source in [`docs-site/`](docs-site/)).
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
+
 - **Home**: every app, what it is for, whether it answers right now and a button that opens it, also
   from a phone.
 - **Search**: find a moment across recordings, sounds, photos and videos, and open the right app at
@@ -43,7 +45,8 @@ Search and Ask (sample data from the browser tests):
 ## Run it
 
 Needs Docker with Compose, Python 3.12, `curl` and `git`, and a Docker network shared with the apps.
-[Install](docs-site/docs/getting-started/install.md) and
+[Requirements](docs-site/docs/getting-started/requirements.md),
+[install](docs-site/docs/getting-started/install.md) and
 [first run](docs-site/docs/getting-started/first-run.md) have the details.
 
 ```bash
