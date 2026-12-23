@@ -305,7 +305,7 @@ export interface components {
              * App
              * @enum {string}
              */
-            app: "opentranscribe" | "openaudio" | "openprocessor";
+            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector";
             /** Captured At */
             captured_at: string | null;
             /** Duration S */
@@ -480,7 +480,7 @@ export interface components {
          */
         SearchFilters: {
             /** App */
-            app?: ("opentranscribe" | "openaudio" | "openprocessor") | null;
+            app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
             /** From */
             from?: string | null;
             /** Kind */
@@ -503,7 +503,7 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             /** Partial */
-            partial: ("opentranscribe" | "openaudio" | "openprocessor")[];
+            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector")[];
         };
         /**
          * SessionIn
@@ -540,7 +540,7 @@ export interface components {
              * App
              * @enum {string}
              */
-            app: "opentranscribe" | "openaudio" | "openprocessor";
+            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector";
             /** Asset Count */
             asset_count: number;
             /** Item Count */
@@ -866,7 +866,7 @@ export interface operations {
         parameters: {
             query: {
                 kind?: ("said" | "sound" | "photo" | "video" | "face" | "text")[];
-                app?: ("opentranscribe" | "openaudio" | "openprocessor") | null;
+                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
                 from?: string | null;
                 to?: string | null;
                 speaker?: string | null;

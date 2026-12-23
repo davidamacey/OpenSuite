@@ -230,7 +230,8 @@
             "enum": [
               "opentranscribe",
               "openaudio",
-              "openprocessor"
+              "openprocessor",
+              "ring-detector"
             ],
             "title": "App",
             "type": "string"
@@ -737,7 +738,8 @@
                 "enum": [
                   "opentranscribe",
                   "openaudio",
-                  "openprocessor"
+                  "openprocessor",
+                  "ring-detector"
                 ],
                 "type": "string"
               },
@@ -844,7 +846,8 @@
               "enum": [
                 "opentranscribe",
                 "openaudio",
-                "openprocessor"
+                "openprocessor",
+                "ring-detector"
               ],
               "type": "string"
             },
@@ -911,7 +914,8 @@
             "enum": [
               "opentranscribe",
               "openaudio",
-              "openprocessor"
+              "openprocessor",
+              "ring-detector"
             ],
             "title": "App",
             "type": "string"
@@ -1557,7 +1561,8 @@
                   "enum": [
                     "opentranscribe",
                     "openaudio",
-                    "openprocessor"
+                    "openprocessor",
+                    "ring-detector"
                   ],
                   "type": "string"
                 },

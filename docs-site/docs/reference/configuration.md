@@ -77,7 +77,7 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 
 | Variable | Default | Type | Meaning |
 | --- | --- | --- | --- |
-| `OPENSUITE_ENABLED_PRODUCERS` | `opentranscribe,openaudio,openprocessor` | comma-separated list | Apps to index, comma separated: opentranscribe, openaudio, openprocessor. |
+| `OPENSUITE_ENABLED_PRODUCERS` | `opentranscribe,openaudio,openprocessor,ring-detector` | comma-separated list | Apps to index, comma separated: opentranscribe, openaudio, openprocessor, ring-detector. |
 | `OPENSUITE_SYNC_INTERVAL_S` | `120` | whole number | Seconds between two passes over an account. |
 | `OPENSUITE_SYNC_REFRESH_PER_PASS` | `25` | whole number | Assets fetched again per pass, oldest first, to catch edits that no listing shows. |
 | `OPENSUITE_SYNC_FULL_EVERY_S` | `86400` | whole number | Seconds between two full passes over OpenProcessor's timeline. |
@@ -115,6 +115,15 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_OP_LIBRARIES` | empty | comma-separated list | Libraries to index, comma separated, each "slug:secretname" (the file secrets/&#60;secretname&#62;). |
 | `OPENSUITE_OP_TIMEOUT_S` | `15` | number | Seconds to wait for an answer. |
 | `OPENSUITE_OP_MAX_RPS` | `10` | number | Most requests per second. |
+
+## Ring Detector
+
+| Variable | Default | Type | Meaning |
+| --- | --- | --- | --- |
+| `OPENSUITE_RING_URL` | `http://ring-detector-api:8000/` | URL | Address of its API. It is read only while the secret file ring_read_token is there. |
+| `OPENSUITE_RING_PLACE` | empty | text | What the household calls the place the cameras watch, such as "the cabin". It goes into the indexed words, so that a question can name it. Empty: only the camera's name does. |
+| `OPENSUITE_RING_TIMEOUT_S` | `15` | number | Seconds to wait for an answer. |
+| `OPENSUITE_RING_MAX_RPS` | `5` | number | Most requests per second. |
 
 ## Search
 
@@ -161,3 +170,4 @@ Docker, `OPENSUITE_<NAME>_FILE` names the file.
 | `llm_api_key` | You | Anthropic API key for Ask. With the provider `openai`, the model server's key, if it asks for one. |
 | `op_key_<slug>` | You | Reader key of one OpenProcessor library, named in `OPENSUITE_OP_LIBRARIES`. |
 | `oa_token` | You, only if needed | OpenAudio read token, once that app issues one. While it is set, previews are off. |
+| `ring_read_token` | You | Ring Detector's read-only token (its `READ_TOKEN`). Without it, it is not read. |

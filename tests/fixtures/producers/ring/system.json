@@ -1,0 +1,21 @@
+{
+  "provenance": {
+    "producer": "OpenRingDetector main 7930d76; read from source, nothing run.",
+    "schema": "ring_detector/api/schemas.py::SystemOut"
+  },
+  "body": {
+    "version": "1.0.0",
+    "ring": "connected",
+    "checks": [],
+    "clip_bytes": 0,
+    "clip_limit_bytes": 1,
+    "disk_free_bytes": 1,
+    "waiting": 0,
+    "backlog": null,
+    "keep_routine_days": 30,
+    "keep_important_days": 365,
+    "describer": "",
+    "timezone": "America/New_York",
+    "public_url": "http://localhost:9554"
+  }
+}

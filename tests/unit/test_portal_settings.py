@@ -31,7 +31,12 @@ def test_defaults_match_the_plan() -> None:
 
     assert (settings.db_host, settings.db_port, settings.db_pool_size) == ("postgres", 5432, 10)
     assert settings.require_signin is True
-    assert settings.enabled_producers == ("opentranscribe", "openaudio", "openprocessor")
+    assert settings.enabled_producers == (
+        "opentranscribe",
+        "openaudio",
+        "openprocessor",
+        "ring-detector",
+    )
     assert settings.sync_max_delete_fraction == 0.2
     assert settings.db_password is None
 

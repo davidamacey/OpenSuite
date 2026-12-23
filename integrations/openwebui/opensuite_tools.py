@@ -26,6 +26,7 @@ APPS = {
     "opentranscribe": "OpenTranscribe",
     "openaudio": "OpenAudio",
     "openprocessor": "OpenProcessor",
+    "ring-detector": "Ring Detector",
 }
 STATES = {
     "up": "is up",
@@ -171,11 +172,12 @@ class Tools:
     ) -> str:
         """
         Search everything we recorded or photographed: what was said, sounds, photos, videos, faces
-        and text in pictures, across OpenTranscribe, OpenAudio and OpenProcessor. Each result is a
-        numbered moment with a link that opens it.
+        and text in pictures, across OpenTranscribe, OpenAudio and OpenProcessor, and who came to
+        the house and when (Ring Detector cameras). Each result is a numbered moment with a link
+        that opens it.
         :param query: What to look for, in plain words.
         :param kind: Optional, one of: said, sound, photo, video, face, text.
-        :param app: Optional, one of: opentranscribe, openaudio, openprocessor.
+        :param app: Optional, one of: opentranscribe, openaudio, openprocessor, ring-detector.
         :param date_from: Optional first day, as YYYY-MM-DD.
         :param date_to: Optional last day, as YYYY-MM-DD.
         :param limit: How many moments to show.

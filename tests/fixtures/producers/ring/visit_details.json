@@ -1,0 +1,62 @@
+{
+  "provenance": {
+    "producer": "OpenRingDetector main 7930d76; read from source, nothing run.",
+    "schema": "ring_detector/api/schemas.py::VisitDetail"
+  },
+  "body": {
+    "00000000-0000-7000-8000-000000000012": {
+      "uuid": "00000000-0000-7000-8000-000000000012",
+      "subject": "cleaner van",
+      "subject_uuid": "00000000-0000-7000-8000-000000000022",
+      "camera": "Driveway",
+      "arrived_at": "2026-12-16T02:30:00Z",
+      "last_seen_at": "2026-12-16T02:45:00Z",
+      "departed_at": null,
+      "departure_reason": null,
+      "minutes": 215,
+      "payment_due": true,
+      "amount": "120.00",
+      "paid_at": null,
+      "pay_url": "",
+      "pay_per_visit": true,
+      "from_history": false,
+      "arrival_event": null,
+      "departure_event": null,
+      "notes_preview": "",
+      "notes": "",
+      "arrival_frame": null,
+      "departure_frame": null,
+      "clips": [],
+      "clips_more": false,
+      "previous": null,
+      "next": null
+    },
+    "00000000-0000-7000-8000-000000000011": {
+      "uuid": "00000000-0000-7000-8000-000000000011",
+      "subject": "housekeeper",
+      "subject_uuid": "00000000-0000-7000-8000-000000000021",
+      "camera": "Driveway",
+      "arrived_at": "2026-12-15T15:05:00Z",
+      "last_seen_at": "2026-12-15T18:38:00Z",
+      "departed_at": "2026-12-15T18:40:00Z",
+      "departure_reason": "seen_leaving",
+      "minutes": 215,
+      "payment_due": true,
+      "amount": "120.00",
+      "paid_at": null,
+      "pay_url": "",
+      "pay_per_visit": true,
+      "from_history": false,
+      "arrival_event": "00000000-0000-7000-8000-000000000002",
+      "departure_event": "00000000-0000-7000-8000-000000000003",
+      "notes_preview": "Did the windows as well.",
+      "notes": "Did the windows as well.",
+      "arrival_frame": null,
+      "departure_frame": null,
+      "clips": [],
+      "clips_more": false,
+      "previous": null,
+      "next": null
+    }
+  }
+}

@@ -10,7 +10,7 @@ from typing import Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-ProducerKey = Literal["opentranscribe", "openaudio", "openprocessor"]
+ProducerKey = Literal["opentranscribe", "openaudio", "openprocessor", "ring-detector"]
 AssetKind = Literal["recording", "audio", "photo", "video"]
 TrackKind = Literal[
     "transcript", "summary", "event", "emotion", "label", "caption", "ocr", "object", "face"
