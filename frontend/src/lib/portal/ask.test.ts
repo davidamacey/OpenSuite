@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAskEvent, citeSegments, endAsk, newAsk, REFUSED, RESTING } from './ask';
+import { applyAskEvent, citedOrder, citeSegments, endAsk, newAsk, REFUSED, RESTING } from './ask';
 import type { Moment } from './types';
 
 const moment = { key: 'a@0-1' } as Moment;
@@ -57,5 +57,16 @@ describe('citeSegments', () => {
     expect(citeSegments('In [2024] and [0] or [3]', 2)).toEqual([
       { text: 'In [2024] and [0] or [3]' }
     ]);
+  });
+});
+
+describe('citedOrder', () => {
+  it('lists the cited moments once each, in the order the answer first names them', () => {
+    expect(citedOrder('Latest [10], before that [2, 10] and [1].', 12)).toEqual([10, 2, 1]);
+  });
+
+  it('is empty while the answer cites nothing that was given', () => {
+    expect(citedOrder('Writing [1', 2)).toEqual([]);
+    expect(citedOrder('In [2024]', 2)).toEqual([]);
   });
 });

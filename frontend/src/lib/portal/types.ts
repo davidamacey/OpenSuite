@@ -3,6 +3,7 @@ import type { components } from '#lib/api/schema.d.ts';
 type Schema = components['schemas'];
 
 export type Moment = Schema['MomentOut'];
+export type Cameras = Schema['CamerasOut'];
 export type SearchResult = Schema['SearchOut'];
 export type Context = Schema['ContextOut'];
 export type ContextItem = Schema['ContextItemOut'];

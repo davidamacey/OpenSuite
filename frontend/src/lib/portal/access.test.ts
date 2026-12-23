@@ -7,6 +7,8 @@ describe('needsSession', () => {
       expect(needsSession(path), path).toBe(true);
     }
     expect(needsSession('/v1/assets/abc/thumbnail')).toBe(true);
+    expect(needsSession('/v1/cameras')).toBe(true);
+    expect(needsSession('/v1/cameras/abc/picture')).toBe(true);
   });
 
   it('leaves Home, sign-in and health open', () => {

@@ -147,6 +147,7 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_LLM_FIRST_TOKEN_TIMEOUT_S` | `30` | number | Longest wait for the first word, in seconds. |
 | `OPENSUITE_ASK_MAX_MOMENTS` | `12` | whole number | Moments given to the model for one question. |
 | `OPENSUITE_ASK_CONCURRENCY` | `2` | whole number | Questions answered at the same time. |
+| `OPENSUITE_TIMEZONE` | empty | text | The household's time zone, such as America/New_York: Ask reads "today" and "yesterday" by it. Empty: the containers' TZ, else UTC. |
 
 ## Published images
 

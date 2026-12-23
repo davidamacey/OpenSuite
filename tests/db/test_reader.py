@@ -194,3 +194,28 @@ async def test_every_source_is_listed(reader: SqlIndexReader) -> None:
         ("opentranscribe", "reader", 1, 0),
         ("openprocessor", "reader", 1, 0),
     ]
+
+
+async def test_the_newest_matching_assets_come_first(reader: SqlIndexReader) -> None:
+    anything = await reader.newest("", ANY, 5)
+    kettle = await reader.newest("kettle photo", ANY, 5)
+    nothing = await reader.newest("zeppelin", ANY, 5)
+
+    assert [c.asset.external_id for c in anything] == ["photo", "talk"]
+    # Any one of the words is enough.
+    assert [c.asset.external_id for c in kettle] == ["talk"]
+    assert nothing == []
+
+
+async def test_the_newest_keeps_to_the_filters(reader: SqlIndexReader) -> None:
+    older = await reader.newest("", SearchFilters(to=date(2025, 12, 31)), 5)
+    photos = await reader.newest("", SearchFilters(kind=["photo"]), 5)
+
+    assert [c.asset.external_id for c in older] == ["talk"]
+    assert [c.asset.external_id for c in photos] == ["photo"]
+
+
+async def test_the_newest_can_be_kept_to_one_kind_of_identifier(reader: SqlIndexReader) -> None:
+    found = await reader.newest("", ANY, 5, external_prefix="ta")
+
+    assert [c.asset.external_id for c in found] == ["talk"]

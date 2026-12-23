@@ -26,3 +26,15 @@ export function startingAt(position: number, failed: () => void): Attachment<HTM
     };
   };
 }
+
+/** Bring a cited moment's card into view and focus it, without leaving the answer's address. */
+export function showSource(event: MouseEvent, id: string): void {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const card = document.getElementById(id);
+  if (!card) return;
+  event.preventDefault();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  card.querySelector('a')?.focus({ preventScroll: true });
+}

@@ -191,7 +191,7 @@ class Search:
         self, reader: IndexReader, apps: Apps, vectors: QueryVectors, settings: PortalSettings
     ) -> None:
         self._reader = reader
-        self._apps = apps
+        self.apps = apps
         self._vectors = vectors
         self._settings = settings
 
@@ -214,7 +214,7 @@ class Search:
             if hits:
                 answers.append((adapter.key, hits))
 
-        asked = [a for a in self._apps.adapters if _wants_live(a.key, filters)]
+        asked = [a for a in self.apps.adapters if _wants_live(a.key, filters)]
         async with asyncio.TaskGroup() as group:
             for adapter in asked:
                 group.create_task(ask(adapter))
@@ -265,6 +265,15 @@ class Search:
         )
         return build(fused, gap_s=self._settings.merge_gap_s), partial
 
+    async def newest(
+        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+    ) -> list[Moment]:
+        """A moment of each of the newest assets that hold one of ``words``, newest first."""
+        rows = await self._reader.newest(words, filters, limit, external_prefix)
+        found = [Hit.indexed(c) for c in rows]
+        # Fusing the one list scores by rank, so the moments keep the order of time.
+        return build(fuse(found, k=self._settings.rrf_k), gap_s=self._settings.merge_gap_s)
+
     async def describe(self, q: str, moments: Sequence[Moment], host: str) -> list[MomentOut]:
         """The wire form of the moments that are shown, with their snippets."""
         ids = [m.snippet_item for m in moments if m.snippet_item is not None]
@@ -289,7 +298,7 @@ class Search:
                     person=moment.person,
                     has_thumbnail=asset.kind in ("photo", "video")
                     and asset.producer != "openaudio",
-                    open=self._apps.open_url(asset, start, host),
+                    open=self.apps.open_url(asset, start, host),
                 )
             )
         return out

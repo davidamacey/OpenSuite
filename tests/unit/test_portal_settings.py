@@ -172,3 +172,31 @@ def test_the_engine_keeps_statement_parameters_out_of_logs_and_errors(
     (clean_environment / "db_password").write_text("x")
     engine = create_engine(PortalSettings())
     assert engine.sync_engine.hide_parameters is True
+
+
+@pytest.mark.parametrize(
+    ("named", "tz", "zone"),
+    [
+        (None, None, "UTC"),
+        (None, "Europe/Berlin", "Europe/Berlin"),
+        (None, ":/etc/localtime", "UTC"),
+        ("America/New_York", "Europe/Berlin", "America/New_York"),
+    ],
+)
+def test_the_time_zone_is_named_or_the_systems_or_utc(
+    monkeypatch: pytest.MonkeyPatch, named: str | None, tz: str | None, zone: str
+) -> None:
+    monkeypatch.delenv("TZ", raising=False)
+    if tz:
+        monkeypatch.setenv("TZ", tz)
+    if named:
+        monkeypatch.setenv("OPENSUITE_TIMEZONE", named)
+
+    assert PortalSettings().timezone == zone
+
+
+def test_a_time_zone_nobody_knows_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENSUITE_TIMEZONE", "Mars/Olympus")
+
+    with pytest.raises(ValidationError, match="timezone"):
+        PortalSettings()

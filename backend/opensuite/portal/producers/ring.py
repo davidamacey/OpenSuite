@@ -28,7 +28,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel, Val
 
 from ..settings import PortalSettings, read_secret
 from .base import ProducerNotFound, ProducerShapeError
-from .http import Bounds, ProducerHttp
+from .http import Bounds, Params, ProducerHttp
 from .models import (
     THUMBNAIL_MAX_BYTES,
     AppPath,
@@ -36,6 +36,7 @@ from .models import (
     AssetKind,
     AssetLink,
     AssetRef,
+    CameraDoc,
     GroupRef,
     ItemDoc,
     LiveHit,
@@ -115,6 +116,23 @@ class _EventPage(_Page):
 
 class _VisitPage(_Page):
     items: list[_VisitRow]
+
+
+class _CameraPicture(_Wire):
+    at: AwareDatetime
+    event: UUID | None
+
+
+class _Camera(_Wire):
+    uuid: UUID
+    name: str
+    picture: _CameraPicture | None
+
+
+class _Overview(_Wire):
+    """``/api/overview``: the one route that says which picture of a camera is the newest."""
+
+    cameras: list[_Camera]
 
 
 class _Subject(_Wire):
@@ -227,7 +245,8 @@ class RingAdapter:
             f"arrived {_when(visit.arrived_at, zone)}, {end}."
         ]
         if visit.notes.strip():
-            said.append(f"Note on the visit of {visit.subject}: {visit.notes.strip()}")
+            at = f" at {self._place}" if self._place else ""
+            said.append(f"Note on the visit of {visit.subject}{at}: {visit.notes.strip()}")
         person = str(visit.subject_uuid)
         return AssetDoc(
             external_id=f"visit:{visit.uuid}",
@@ -301,15 +320,49 @@ class RingAdapter:
             if event is None:
                 raise ProducerNotFound("the visit has no picture")
             uuid = str(event)
-        content, media_type = await self._http.get_bytes(
+        return await self._jpeg(
             "/api/events/{uuid}/poster",
-            path={"uuid": uuid},
+            uuid,
             params={"w": THUMBNAIL_WIDTH},
             max_bytes=THUMBNAIL_MAX_BYTES,
         )
+
+    async def _jpeg(
+        self,
+        template: str,
+        uuid: str,
+        *,
+        params: Params | None = None,
+        max_bytes: int | None = None,
+    ) -> Thumbnail:
+        content, media_type = await self._http.get_bytes(
+            template, path={"uuid": uuid}, params=params, max_bytes=max_bytes
+        )
         if not content or media_type != "image/jpeg":
-            raise ProducerShapeError("the poster is not a JPEG")
+            raise ProducerShapeError("the picture is not a JPEG")
         return Thumbnail(content=content, content_type="image/jpeg")
+
+    async def cameras(self) -> list[CameraDoc]:
+        """Every camera with its newest picture's time. Nothing is asked of a camera."""
+        overview = await self._http.get("/api/overview", _Overview)
+        try:
+            return [
+                CameraDoc(
+                    id=camera.uuid,
+                    name=camera.name,
+                    picture_at=camera.picture.at if camera.picture else None,
+                    picture_event=camera.picture.event if camera.picture else None,
+                )
+                for camera in overview.cameras
+            ]
+        except ValidationError as exc:
+            raise ProducerShapeError(f"cameras: {exc.error_count()} bad field(s)") from None
+
+    async def camera_picture(self, camera: UUID, event: UUID | None) -> Thumbnail:
+        """The whole picture: a clip's poster, else the last snapshot that was taken."""
+        if event:
+            return await self._jpeg("/api/events/{uuid}/poster", str(event))
+        return await self._jpeg("/api/cameras/{uuid}/snapshot", str(camera))
 
     async def media(self, asset: AssetLink, t: float | None) -> MediaLink | None:
         """None: the app gives a clip only to a request that carries a credential."""

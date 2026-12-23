@@ -15,6 +15,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "producers" / "ring"
 PICTURE = b"\xff\xd8\xff\xe0fake-poster"
+SNAPSHOT = b"\xff\xd8\xff\xe0fake-snapshot"
 
 
 def load(name: str) -> Any:
@@ -46,7 +47,8 @@ def build_app(*, page_size: int | None = None, token: str | None = None) -> Fast
 
     events, visits = load("events"), load("visits")
     details, visit_details = load("event_details"), load("visit_details")
-    subjects, system = load("subjects"), load("system")
+    subjects, system, overview = load("subjects"), load("system"), load("overview")
+    snapshots = {row["uuid"] for row in overview["cameras"] if row["snapshot_at"]}
     posters = {row["uuid"] for row in events if row["has_poster"]}
     app = FastAPI(dependencies=[Depends(check)])
 
@@ -75,6 +77,16 @@ def build_app(*, page_size: int | None = None, token: str | None = None) -> Fast
     @app.get("/api/subjects")
     def list_subjects() -> Any:
         return subjects
+
+    @app.get("/api/overview")
+    def get_overview() -> Any:
+        return overview
+
+    @app.get("/api/cameras/{uuid}/snapshot")
+    def snapshot(uuid: str) -> Response:
+        if uuid not in snapshots:
+            raise HTTPException(404, "No picture was taken yet")
+        return Response(SNAPSHOT, media_type="image/jpeg")
 
     @app.get("/api/system")
     def get_system() -> Any:

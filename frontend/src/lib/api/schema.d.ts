@@ -124,6 +124,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cameras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cameras Now
+         * @description The cameras' latest pictures and the newest events, when the words ask for them.
+         */
+        get: operations["cameras_now_v1_cameras_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cameras/{camera}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Camera Picture
+         * @description A camera's picture in full, fetched from the detector: an event's poster or a snapshot.
+         */
+        get: operations["camera_picture_v1_cameras__camera__picture_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/index/status": {
         parameters: {
             query?: never;
@@ -322,6 +362,42 @@ export interface components {
             kind: "recording" | "audio" | "photo" | "video";
             /** Title */
             title: string;
+        };
+        /**
+         * CameraOut
+         * @description One camera and its newest picture.
+         *
+         *     ``place`` is where the household says its cameras are, or empty. ``picture`` is this API's
+         *     path of the full picture; None when there is none.
+         */
+        CameraOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Picture */
+            picture: string | null;
+            /** Picture At */
+            picture_at: string | null;
+            /** Place */
+            place: string;
+        };
+        /**
+         * CamerasOut
+         * @description Cameras now: empty unless the words are about cameras or the latest.
+         *
+         *     ``events`` are the newest camera events; ``partial`` names a detector that did not answer.
+         */
+        CamerasOut: {
+            /** Cameras */
+            cameras: components["schemas"]["CameraOut"][];
+            /** Events */
+            events: components["schemas"]["MomentOut"][];
+            /** Partial */
+            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector")[];
         };
         /**
          * ContextItemOut
@@ -800,6 +876,95 @@ export interface operations {
                     "image/jpeg": unknown;
                     "image/png": unknown;
                     "image/webp": unknown;
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    cameras_now_v1_cameras_get: {
+        parameters: {
+            query: {
+                q: string;
+                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
+            };
+            header?: {
+                authorization?: string;
+                host?: string;
+                "x-forwarded-host"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CamerasOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    camera_picture_v1_cameras__camera__picture_get: {
+        parameters: {
+            query?: {
+                event?: string | null;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                camera: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
                 };
             };
             /** @description Service Unavailable */

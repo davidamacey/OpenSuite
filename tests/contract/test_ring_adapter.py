@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -25,7 +26,7 @@ from opensuite.portal.producers.models import AssetDoc, AssetLink, AssetRef, Ite
 from opensuite.portal.producers.registry import build_adapters
 from opensuite.portal.producers.ring import RingAdapter, create_adapters
 from opensuite.portal.settings import PortalSettings
-from tests.fakes.ring import PICTURE, build_app, load
+from tests.fakes.ring import PICTURE, SNAPSHOT, build_app, load
 
 TOKEN = "reader-token-for-this-test"
 HOUSEKEEPER = "00000000-0000-7000-8000-000000000021"
@@ -35,6 +36,10 @@ CLEANING = "event:00000000-0000-7000-8000-000000000002"
 QUIET = "event:00000000-0000-7000-8000-000000000001"
 VAN_VISIT = "visit:00000000-0000-7000-8000-000000000012"
 STAY = "visit:00000000-0000-7000-8000-000000000011"
+DRIVEWAY = UUID("00000000-0000-7000-8000-000000000031")
+PORCH = UUID("00000000-0000-7000-8000-000000000032")
+SIDE = UUID("00000000-0000-7000-8000-000000000033")
+DEER_EVENT = UUID(DEER.partition(":")[2])
 
 
 @pytest.fixture(autouse=True)
@@ -155,8 +160,19 @@ async def test_a_visit_answers_who_was_where_and_when_in_one_line() -> None:
         "15 December 2026 at 10:05, left Tuesday 15 December 2026 at 13:40."
     )
     assert said[0].person_external_id == HOUSEKEEPER
-    assert said[1].text == "Note on the visit of housekeeper: Did the windows as well."
+    assert said[1].text == "Note on the visit of housekeeper at the cabin: Did the windows as well."
     assert doc.link == {}
+
+
+async def test_every_sentence_of_every_asset_names_the_place() -> None:
+    async with adapter() as ring:
+        docs = [await ring.fetch(ref) for ref in await listed(ring)]
+
+    assert docs
+    for doc in docs:
+        assert "at the cabin" in doc.title, doc.external_id
+        for said in items(doc, "caption"):
+            assert "at the cabin" in (said.text or ""), doc.external_id
 
 
 async def test_a_visit_that_goes_on_has_no_departure() -> None:
@@ -370,3 +386,37 @@ def test_the_defaults_reach_the_detector_on_the_shared_network() -> None:
     assert "ring-detector" in made.enabled_producers
     with pytest.raises(ValidationError):
         PortalSettings(ring_url="file:///etc/passwd")
+
+
+async def test_each_camera_comes_with_its_newest_picture_by_one_read() -> None:
+    recorder = Recorder(fake())
+
+    async with adapter(recorder) as ring:
+        cameras = await ring.cameras()
+
+    assert [(c.id, c.name, c.picture_at, c.picture_event) for c in cameras] == [
+        (DRIVEWAY, "Driveway", datetime(2026, 12, 15, 18, 50, tzinfo=UTC), None),
+        (PORCH, "Porch", datetime(2026, 12, 15, 18, 40, tzinfo=UTC), DEER_EVENT),
+        (SIDE, "Side", None, None),
+    ]
+    assert [(r.method, r.url.path) for r in recorder.sent] == [("GET", "/api/overview")]
+
+
+async def test_a_picture_is_the_live_snapshot_or_a_clips_whole_poster() -> None:
+    recorder = Recorder(fake())
+
+    async with adapter(recorder) as ring:
+        live = await ring.camera_picture(DRIVEWAY, None)
+        clip = await ring.camera_picture(PORCH, DEER_EVENT)
+
+    assert (live.content, clip.content) == (SNAPSHOT, PICTURE)
+    assert [(r.method, r.url.path, r.url.query) for r in recorder.sent] == [
+        ("GET", f"/api/cameras/{DRIVEWAY}/snapshot", b""),
+        ("GET", f"/api/events/{DEER_EVENT}/poster", b""),
+    ]
+
+
+async def test_a_camera_without_a_picture_says_so() -> None:
+    async with adapter() as ring:
+        with pytest.raises(ProducerNotFound):
+            await ring.camera_picture(SIDE, None)

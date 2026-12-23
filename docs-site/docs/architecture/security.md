@@ -22,6 +22,8 @@ library with a key, and everything in OpenAudio. Connect only what every such pe
 
 With the default answering model, Claude, every Ask question is sent to Anthropic's API together with
 the matching moments: titles, dates, times, speaker or person names and the text around each moment.
+With it go today's date, the place of your cameras and, for a question about the cameras or the
+latest, their names and the times of their latest pictures.
 No audio, pictures or video are sent. Search and Home send nothing to Anthropic. To keep Ask on your
 server, set `OPENSUITE_LLM_PROVIDER=openai` and point `OPENSUITE_LLM_URL` at a local model.
 
@@ -30,7 +32,7 @@ server, set `OPENSUITE_LLM_PROVIDER=openai` and point `OPENSUITE_LLM_URL` at a l
 | Caller | May use |
 | --- | --- |
 | Anyone who reaches the page | Home, the app list and health checks |
-| A signed-in person | Search, Ask, previews, thumbnails, index status |
+| A signed-in person | Search, Ask, previews, thumbnails, camera pictures, index status |
 | The Open WebUI tool (token) | Search, asset context and Ask; read only |
 
 The passphrase is stored as an Argon2 hash. Sessions are random tokens, stored hashed, in an

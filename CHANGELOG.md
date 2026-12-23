@@ -8,13 +8,28 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Ask tells its model the camera names and the time of each latest picture, when the page shows
+  them.
+- Ask and Search show a **Cameras now** strip for words about cameras or the latest: each camera's
+  newest picture, and the newest camera events.
+- The API lists the ring detector's cameras with their newest pictures and the five newest events,
+  for a search about cameras or the latest, and passes each picture on.
+- `OPENSUITE_TIMEZONE`: the household's time zone. Ask's model is told today's date and time in it,
+  and the date and time of each moment. Without it the time is UTC.
 - The ring detector as a fourth app: visits of named people and vehicles, and camera events, are
   searchable and can be asked about. It needs the secret file `ring_read_token`;
   `OPENSUITE_RING_PLACE` names the place. A migration adds it to the database. An `.env` with its
   own `OPENSUITE_ENABLED_PRODUCERS` needs `ring-detector` added.
+- Ask shows the moments an answer cites first, as cards with their picture, date and time. A number
+  in the answer jumps to its card.
 
 ### Changed
 
+- A question to Ask about the latest, today, yesterday or this week gets the newest matching
+  moments, not only the best matching ones.
+- Every ring moment given to Ask names the place (`OPENSUITE_RING_PLACE`), and so does the note on a
+  visit.
+- Ask's model is told that the page shows what it cites, so it no longer says it cannot show images.
 - Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`
   keeps it on a local model server. It needs the secret file `llm_api_key`, and questions and the
   matching moments are sent to Anthropic. Remove an `OPENSUITE_LLM_MODEL` line that names a local

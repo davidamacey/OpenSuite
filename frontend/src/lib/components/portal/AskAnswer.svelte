@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import { citeSegments, type AskState } from '#lib/portal/ask.ts';
-  import { momentHref } from '#lib/portal/results.ts';
   import type { Moment } from '#lib/portal/types.ts';
-  import { openPreview } from './preview';
+  import { showSource } from './elements';
 
   let { answer }: { answer: AskState } = $props();
 
@@ -14,9 +12,9 @@
 {#snippet citation(number: number, moment: Moment)}
   <a
     class="cite"
-    href={resolve(momentHref(moment))}
+    href="#source-{number}"
     aria-label="Source {number}: {moment.asset.title}"
-    onclick={(event) => openPreview(event, moment)}
+    onclick={(event) => showSource(event, `source-${number}`)}
   >
     {number}
   </a>

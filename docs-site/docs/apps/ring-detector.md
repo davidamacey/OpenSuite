@@ -39,7 +39,12 @@ affected.
   preview: clips need the token, which a browser's player cannot send.
 - Dates and times in the indexed words are on the ring detector's own clock (its time zone).
 - Changing `OPENSUITE_RING_PLACE` indexes everything from the ring detector again.
+- [Ask](../using/ask.md) is also told the place with each ring moment, so a question can name it
+  even while the indexing is still catching up.
 - Events the ring detector cleans up leave the index at the next pass.
+- The cameras and their newest pictures are not indexed: they are read from the detector when a
+  search or question asks for them, and passed on through OpenSuite. A picture is the newest there
+  is (a clip's poster or the last snapshot); OpenSuite never asks a camera to take one.
 
 ## Settings
 

@@ -7,7 +7,8 @@ one adapter per account it reads with.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Mapping
-from typing import Protocol
+from typing import Protocol, runtime_checkable
+from uuid import UUID
 
 from ..settings import PortalSettings
 from .models import (
@@ -15,6 +16,7 @@ from .models import (
     AssetDoc,
     AssetLink,
     AssetRef,
+    CameraDoc,
     GroupRef,
     LiveHit,
     MediaLink,
@@ -101,6 +103,25 @@ class ProducerAdapter(Protocol):
 
     async def aclose(self) -> None:
         """Close the HTTP client."""
+        ...
+
+
+@runtime_checkable
+class CameraProducer(Protocol):
+    """An adapter whose app has cameras, read live."""
+
+    key: ProducerKey
+
+    async def cameras(self) -> list[CameraDoc]:
+        """Every camera with its newest picture's time."""
+        ...
+
+    async def camera_picture(self, camera: UUID, event: UUID | None) -> Thumbnail:
+        """The picture in full: the poster of ``event``, else the camera's last live snapshot.
+
+        Raises:
+            ProducerNotFound: there is none.
+        """
         ...
 
 

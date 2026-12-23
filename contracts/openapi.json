@@ -290,6 +290,95 @@
         "title": "AssetOut",
         "type": "object"
       },
+      "CameraOut": {
+        "description": "One camera and its newest picture.\n\n``place`` is where the household says its cameras are, or empty. ``picture`` is this API's\npath of the full picture; None when there is none.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
+          "picture_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture At"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place",
+          "picture_at",
+          "picture"
+        ],
+        "title": "CameraOut",
+        "type": "object"
+      },
+      "CamerasOut": {
+        "description": "Cameras now: empty unless the words are about cameras or the latest.\n\n``events`` are the newest camera events; ``partial`` names a detector that did not answer.",
+        "properties": {
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/CameraOut"
+            },
+            "title": "Cameras",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/MomentOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "partial": {
+            "items": {
+              "enum": [
+                "opentranscribe",
+                "openaudio",
+                "openprocessor",
+                "ring-detector"
+              ],
+              "type": "string"
+            },
+            "title": "Partial",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cameras",
+          "events",
+          "partial"
+        ],
+        "title": "CamerasOut",
+        "type": "object"
+      },
       "ContextItemOut": {
         "description": "One line around the moment.",
         "properties": {
@@ -1472,6 +1561,190 @@
           }
         },
         "summary": "Asset Thumbnail"
+      }
+    },
+    "/v1/cameras": {
+      "get": {
+        "description": "The cameras' latest pictures and the newest events, when the words ask for them.",
+        "operationId": "cameras_now_v1_cameras_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "opentranscribe",
+                    "openaudio",
+                    "openprocessor",
+                    "ring-detector"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "host",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Host",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-host",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CamerasOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Cameras Now"
+      }
+    },
+    "/v1/cameras/{camera}/picture": {
+      "get": {
+        "description": "A camera's picture in full, fetched from the detector: an event's poster or a snapshot.",
+        "operationId": "camera_picture_v1_cameras__camera__picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "camera",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Camera",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Camera Picture"
       }
     },
     "/v1/index/status": {

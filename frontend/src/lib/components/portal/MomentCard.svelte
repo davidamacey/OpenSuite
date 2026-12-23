@@ -1,7 +1,7 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import { resolve } from '$app/paths';
-  import { shortDate, timecode } from '#lib/portal/format.ts';
+  import { dateTime, shortDate, timecode } from '#lib/portal/format.ts';
   import { APP_NAMES, REASON_LABELS } from '#lib/portal/labels.ts';
   import { markedSegments } from '#lib/portal/marks.ts';
   import { momentHref } from '#lib/portal/results.ts';
@@ -9,15 +9,23 @@
   import { openPreview } from './preview';
   import Thumb from './Thumb.svelte';
 
-  let { moment, number }: { moment: Moment; number?: number } = $props();
+  let {
+    moment,
+    number,
+    visual = false
+  }: { moment: Moment; number?: number; visual?: boolean } = $props();
 
   const timed = $derived(moment.asset.kind !== 'photo');
+  // A cited moment leads with its picture and says the time of day, not the date alone.
+  const wide = $derived(visual && moment.has_thumbnail);
+  const taken = $derived(moment.asset.captured_at);
+  const when = $derived(visual && taken ? dateTime(taken) : shortDate(taken));
   const people = $derived([...new Set([moment.speaker, moment.person].filter(Boolean))]);
 </script>
 
 <article class="card panel" data-moment={moment.key} id={number ? `source-${number}` : undefined}>
-  <div class="head">
-    <Thumb asset={moment.asset} picture={moment.has_thumbnail} />
+  <div class={['head', { stacked: wide }]}>
+    <Thumb asset={moment.asset} picture={moment.has_thumbnail} {wide} />
     <div class="about">
       <h2>
         <!-- Stretched over the whole card, so a thumb can tap anywhere. -->
@@ -33,7 +41,7 @@
       <p class="where">
         <span class="app">{APP_NAMES[moment.asset.app]}</span>
         {#if timed}<span>at {timecode(moment.start_s)}</span>{/if}
-        <span>{shortDate(moment.asset.captured_at)}</span>
+        <span>{when}</span>
       </p>
     </div>
   </div>
@@ -96,6 +104,10 @@
   .head {
     display: flex;
     gap: 0.9rem;
+  }
+
+  .stacked {
+    flex-direction: column;
   }
 
   .about {

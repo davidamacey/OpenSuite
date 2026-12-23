@@ -26,3 +26,8 @@ meaning search is tuned for English.
 See [moments](moments.md) for the preview.
 
 ![Results for a search, with filters](../../../docs/screenshots/portal-results-1440.png)
+
+## Cameras now
+
+A search about a camera, a picture or the latest also shows the cameras' newest pictures above the
+results, as [Ask](ask.md#cameras-now) does.

@@ -7,6 +7,7 @@ emit no title track.
 from __future__ import annotations
 
 from typing import Literal, Self
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -139,3 +140,14 @@ class MediaLink(_Model):
 
     kind: Literal["audio", "video", "image"]
     url: AppPath
+
+
+class CameraDoc(_Model):
+    """One camera and its newest picture: a clip's poster (``picture_event``), else the last
+    live snapshot. ``picture_at`` None: there is no picture of it.
+    """
+
+    id: UUID
+    name: str = Field(max_length=100)
+    picture_at: AwareDatetime | None = None
+    picture_event: UUID | None = None

@@ -198,6 +198,31 @@ class AskFailed(BaseModel):
 AskEvent = AskCitations | AskDelta | AskDone | AskFailed
 
 
+class CameraOut(BaseModel):
+    """One camera and its newest picture.
+
+    ``place`` is where the household says its cameras are, or empty. ``picture`` is this API's
+    path of the full picture; None when there is none.
+    """
+
+    id: UUID
+    name: str
+    place: str
+    picture_at: datetime | None
+    picture: str | None
+
+
+class CamerasOut(BaseModel):
+    """Cameras now: empty unless the words are about cameras or the latest.
+
+    ``events`` are the newest camera events; ``partial`` names a detector that did not answer.
+    """
+
+    cameras: list[CameraOut]
+    events: list[MomentOut]
+    partial: list[ProducerKey]
+
+
 class SourceStatusOut(BaseModel):
     """The synchronisation of one account."""
 

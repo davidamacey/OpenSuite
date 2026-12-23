@@ -21,9 +21,12 @@ from sqlalchemy import (
     Float,
     Row,
     Select,
+    Text,
     and_,
     bindparam,
+    cast,
     column,
+    exists,
     false,
     func,
     literal,
@@ -31,7 +34,7 @@ from sqlalchemy import (
     select,
     true,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, TSQUERY
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -187,6 +190,67 @@ def lexical_statement(
     return _described(
         _candidate_columns().select_from(best).join(Item, Item.id == best.c.id)
     ).order_by(best.c.rank.desc(), best.c.id)
+
+
+def _any_word(words: str) -> ColumnElement[Any]:
+    """A query that any one of the words meets; no words (or only stop words) is an empty query."""
+    all_words = cast(func.plainto_tsquery("english", words), Text)
+    return cast(func.replace(all_words, " & ", " | "), TSQUERY)
+
+
+def newest_statement(
+    words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+) -> Query:
+    """Q-newest: the newest assets with an item that holds one of the words, one item of each.
+
+    Without words, the newest assets; ``external_prefix`` keeps those whose producer's identifier
+    starts with it. ``ix_asset_captured_at_id`` gives them in time order and
+    ``ix_item_asset_id_start_s`` each one's items; for a rare word the planner may start from
+    ``ix_item_search`` instead. Undated assets are never the newest.
+    """
+    wanted = _any_word(words)
+    matches = [
+        Item.asset_id == Asset.id,
+        or_(func.numnode(wanted) == 0, Item.search.bool_op("@@")(wanted)),
+    ]
+    if filters.kind:
+        matches.append(or_(*(_chip(kind) for kind in filters.kind)))
+    if filters.speaker:
+        matches.append(Item.speaker == filters.speaker)
+    newest = (
+        _with_source(select(Asset.id).select_from(Asset))
+        .where(
+            Asset.captured_at.is_not(None),
+            exists(select(Item.id).where(*matches).correlate(Asset)),
+            *_asset_filters(filters),
+            *([Asset.external_id.startswith(external_prefix)] if external_prefix else []),
+        )
+        .order_by(Asset.captured_at.desc(), Asset.id.desc())
+        .limit(limit)
+        .subquery("newest")
+    )
+    # What the asset says about the moment, rather than its title, when it says anything.
+    one = (
+        select(Item.id, Item.kind, Item.start_s, Item.end_s, Item.speaker, Item.person_id)
+        .where(*matches)
+        .order_by(Item.kind == "title", Item.start_s, Item.id)
+        .limit(1)
+        .correlate(Asset)
+        .lateral("one")
+    )
+    statement = select(
+        one.c.id.label("item_id"),
+        one.c.kind.label("item_kind"),
+        one.c.start_s,
+        one.c.end_s,
+        one.c.speaker,
+        Person.name.label("person"),
+        *_ASSET_COLUMNS,
+    ).select_from(newest)
+    joined = _with_source(statement.join(Asset, Asset.id == newest.c.id)).join(one, true())
+    return joined.outerjoin(Person, Person.id == one.c.person_id).order_by(
+        Asset.captured_at.desc(), Asset.id.desc()
+    )
 
 
 def nearest_statement(
@@ -403,6 +467,13 @@ class SqlIndexReader:
         if model is None:
             return []
         statement = nearest_statement(vector, model, filters, limit)
+        return [_candidate(row) for row in await self._rows(statement)]
+
+    async def newest(
+        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+    ) -> list[Candidate]:
+        """The newest assets that hold one of the words, newest first."""
+        statement = newest_statement(words, filters, limit, external_prefix)
         return [_candidate(row) for row in await self._rows(statement)]
 
     async def by_external_ids(
