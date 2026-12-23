@@ -1,44 +1,22 @@
+/* Dark by default: the page always sits on a darkened evening-at-home background. */
 :root {
-  color-scheme: light dark;
-  --bg: #faf6f0;
-  --glow: #f6e3cf;
-  --surface: #ffffff;
-  --border: #eadfd2;
-  --text: #2c2520;
-  --muted: #6d6157;
-  --accent: #a94a26;
-  --accent-hover: #8f3d1e;
-  --on-accent: #fffaf5;
-  --shadow: 0 1px 2px rgb(74 47 26 / 6%), 0 8px 24px rgb(74 47 26 / 7%);
-  --up: #23744a;
-  --slow: #9a6200;
-  --down: #b3261e;
-  --idle: #7d736a;
-  --media: #a94a26;
-  --house: #2f6f63;
-  --docs: #5a5396;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1815;
-    --glow: #33261c;
-    --surface: #26221e;
-    --border: #3a332d;
-    --text: #f2ece5;
-    --muted: #b8ada2;
-    --accent: #e8946a;
-    --accent-hover: #f2a880;
-    --on-accent: #2a1409;
-    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
-    --up: #62c48e;
-    --slow: #e3ac4a;
-    --down: #f2837b;
-    --idle: #9d938a;
-    --media: #e8946a;
-    --house: #7cc4b4;
-    --docs: #aea6ee;
-  }
+  color-scheme: dark;
+  --base: #14151d;
+  --glass: rgb(18 20 30 / 66%);
+  --glass-strong: rgb(18 20 30 / 76%);
+  --edge: rgb(255 255 255 / 14%);
+  --text: #f7f5f2;
+  --soft: #e4e2ea;
+  --accent: #ffc48a;
+  --accent-hover: #ffd7ae;
+  --on-accent: #2b1606;
+  --up: #7fe0a8;
+  --slow: #ffd27a;
+  --down: #ffaaa3;
+  --idle: #d3d1dc;
+  --media: #ffb98a;
+  --house: #8fe0cb;
+  --docs: #c4bcff;
 }
 
 *,
@@ -50,16 +28,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(90rem 26rem at 50% -8rem, var(--glow), transparent 70%) no-repeat,
-    var(--bg);
+  background: var(--base);
   color: var(--text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
@@ -67,4 +38,13 @@ body {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

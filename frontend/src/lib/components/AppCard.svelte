@@ -2,24 +2,25 @@
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import type { AppCardData } from '$lib/api/types';
   import AppIcon from './AppIcon.svelte';
+  import StatusPill from './StatusPill.svelte';
 
   let { app, checked }: { app: AppCardData; checked: string } = $props();
 </script>
 
-<article class="card" data-app={app.id} data-status={app.status}>
+<article class={['card', app.url && 'openable']} data-app={app.id} data-status={app.status}>
   <div class="head">
     <span class="tile"><AppIcon name={app.icon} /></span>
     <h3>{app.name}</h3>
   </div>
   <p class="description">{app.description}</p>
   <p class="state">
-    <span class="light {app.status}" aria-hidden="true"></span>
-    <span class="label">{app.status_label}</span>
+    <StatusPill status={app.status} label={app.status_label} />
     <span class="checked">{checked}</span>
   </p>
   {#if app.url}
+    <!-- The link is stretched over the whole card, so a thumb can tap anywhere. -->
     <a class="open" href={app.url} target="_blank" rel="external noopener noreferrer">
-      Open <span class="hidden">{app.name}</span>
+      Open <span class="visually-hidden">{app.name}</span>
       <ArrowUpRight size={18} aria-hidden="true" />
     </a>
   {:else}
@@ -29,37 +30,61 @@
 
 <style>
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.7rem;
-    padding: 1.15rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 1.1rem;
-    box-shadow: var(--shadow);
+    gap: 0.85rem;
+    padding: 1.4rem;
+    background: var(--glass);
+    border: 1px solid var(--edge);
+    border-radius: 1.25rem;
+    backdrop-filter: blur(18px) saturate(130%);
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+
+  @media (hover: hover) {
+    .card.openable:hover {
+      transform: translateY(-3px);
+      border-color: rgb(255 255 255 / 28%);
+      box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%);
+    }
+  }
+
+  .card:focus-within {
+    border-color: var(--accent);
   }
 
   .head {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
+    gap: 1rem;
   }
 
   .tile {
     display: grid;
     flex: none;
     place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.85rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid color-mix(in srgb, var(--tint) 30%, transparent);
+    border-radius: 1.1rem;
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tint) 30%, transparent),
+      color-mix(in srgb, var(--tint) 9%, transparent)
+    );
     color: var(--tint);
-    background: color-mix(in srgb, var(--tint) 13%, transparent);
   }
 
   h3 {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.12rem;
+    font-weight: 600;
     line-height: 1.3;
+    letter-spacing: -0.01em;
   }
 
   p {
@@ -68,52 +93,20 @@
 
   .description {
     flex: 1;
-    color: var(--muted);
+    color: var(--soft);
+    font-size: 0.96rem;
   }
 
   .state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 0.45rem;
-    font-size: 0.9rem;
-  }
-
-  .label {
-    font-weight: 600;
+    gap: 0.35rem 0.6rem;
   }
 
   .checked {
-    color: var(--muted);
-  }
-
-  .light {
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: 50%;
-    background: var(--idle);
-    box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--idle) 22%, transparent);
-  }
-
-  .light.up {
-    background: var(--up);
-    box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--up) 22%, transparent);
-  }
-
-  .light.slow {
-    background: var(--slow);
-    box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--slow) 22%, transparent);
-  }
-
-  .light.down {
-    background: var(--down);
-    box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--down) 22%, transparent);
-  }
-
-  .light.not_installed {
-    background: transparent;
-    border: 2px solid var(--idle);
-    box-shadow: none;
+    color: var(--soft);
+    font-size: 0.8rem;
   }
 
   .open {
@@ -122,30 +115,45 @@
     justify-content: center;
     gap: 0.3rem;
     min-height: 3rem;
-    border-radius: 0.75rem;
-    background: var(--accent);
-    color: var(--on-accent);
+    border: 1px solid var(--edge);
+    border-radius: 0.85rem;
+    background: rgb(255 255 255 / 9%);
+    color: var(--text);
     font-weight: 600;
     text-decoration: none;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
   }
 
-  a.open:hover {
-    background: var(--accent-hover);
+  a.open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 1.25rem;
+  }
+
+  .card:hover a.open,
+  a.open:focus-visible {
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .open.off {
-    background: transparent;
-    border: 1px dashed var(--border);
-    color: var(--muted);
+    background: none;
+    border-style: dashed;
+    color: var(--soft);
     font-weight: 500;
   }
 
-  .hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .open {
+      transition: none;
+    }
+
+    .card.openable:hover {
+      transform: none;
+    }
   }
 </style>
