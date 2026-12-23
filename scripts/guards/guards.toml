@@ -1,7 +1,7 @@
 # Shared settings of the guards in scripts/guards/. Regexes are matched against repo-relative paths.
 [scope]
-exclude = ["^scripts/guards/", "^(vendor|third_party|node_modules)/"]
+exclude = ["^scripts/guards/", "^(vendor|third_party|node_modules)/", "^frontend/src/lib/api/schema\\.d\\.ts$"]
 
 [docs_vs_code]
-# Environment variable prefixes docs may name; each must be read by code. Example: ["APP_"]
-env_prefixes = []
+# Environment variable prefixes docs may name; each must be read by code.
+env_prefixes = ["OPENSUITE_"]

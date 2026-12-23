@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def app_entry(app_id: str = "one", **over: object) -> dict[str, object]:
+    return {
+        "id": app_id,
+        "name": app_id.title(),
+        "group": "house",
+        "description": "Does a thing.",
+        "icon": "chat",
+        "port": 1234,
+    } | over
+
+
+def registry_data(*apps: dict[str, object]) -> dict[str, object]:
+    return {"groups": [{"id": "house", "name": "House"}], "apps": list(apps) or [app_entry()]}
+
+
+@pytest.fixture
+def config_dir(tmp_path: Path) -> Path:
+    data = registry_data(
+        app_entry("good", port=1001, health="/health"),
+        app_entry("broken", port=1002),
+        app_entry("later", port=1003, expected=False),
+        app_entry("secure", port=1004, scheme="https", path="/library/phones"),
+    )
+    (tmp_path / "apps.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    return tmp_path

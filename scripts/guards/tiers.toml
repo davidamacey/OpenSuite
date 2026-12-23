@@ -1,10 +1,17 @@
 # Test tiers. Every test file and every pytest marker belongs to one. A tier says what runs it and
 # what it needs, so a test with no tier is a failure and not a silent omission.
-# Split this tier (unit, integration, e2e, ...) as the suite grows. Globs: ** crosses directories.
+# Globs: ** crosses directories.
 
 [tier.unit]
-description = "All tests, until they are split into tiers. Edit this."
-runs = "<the command that runs these tests>"
+description = "Offline tests of the API, the registry, the probes and the repo's own scripts."
+runs = ".venv/bin/pytest"
 needs = []
+paths = ["tests/unit/**"]
+markers = []
+
+[tier.e2e]
+description = "The page in a real browser against the running containers."
+runs = "scripts/e2e.sh"
+needs = ["docker", "chromium"]
 paths = []
 markers = ["e2e"]

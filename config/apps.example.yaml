@@ -1,0 +1,113 @@
+# The apps on the page. Copy to config/apps.yaml (git-ignored) to change them; this file is used
+# when there is no apps.yaml. Ports and paths only, never host names or addresses: the Open link
+# uses whatever address the visitor typed, and checks go to OPENSUITE_PROBE_HOST.
+#
+# Per app:
+#   port, path        where the Open button goes (scheme: https for apps that serve TLS)
+#   health            path that answers 2xx when the app works (health_port when not `port`)
+#   tls_verify        false for a self-signed certificate
+#   expected          false: shown as "Not installed", not "Down", while nothing answers
+title: OpenSuite
+
+groups:
+  - { id: media_ai, name: Media and AI }
+  - { id: house, name: House }
+  - { id: docs_tools, name: Docs and tools }
+
+apps:
+  - id: opentranscribe
+    name: OpenTranscribe
+    group: media_ai
+    icon: transcript
+    description: Turn recordings into text, see who said what and read a short summary.
+    port: 5173
+    health: /health
+
+  - id: openaudio
+    name: OpenAudio
+    group: media_ai
+    icon: audio
+    description: Browse the audio library and add notes to what you hear.
+    port: 5473
+    health: /health
+
+  - id: openspeakers
+    name: OpenSpeakers
+    group: media_ai
+    icon: voice
+    description: Make speech from text in different voices.
+    port: 5200
+    health: /health
+
+  - id: openprocessor
+    name: OpenProcessor Cropwright
+    group: media_ai
+    icon: photos
+    description: Look through the family photos and videos, search them and tidy them up.
+    scheme: https
+    tls_verify: false
+    port: 5284
+    health: /nginx-health
+
+  - id: opencutroom
+    name: OpenCutRoom
+    group: media_ai
+    icon: scissors
+    description: Edit videos with help from AI.
+    port: 5673
+    health: /healthz
+    expected: false
+
+  - id: scarlet
+    name: Scarlet
+    group: media_ai
+    icon: video
+    description: Try simple video editing in the browser (early test version).
+    port: 8040
+    health: /health
+
+  - id: hearth
+    name: Hearth
+    group: house
+    icon: chat
+    description: The family AI chat. Ask questions, get help with homework and plans.
+    port: 8010
+    health: /health
+
+  - id: ring-detector
+    name: Ring Detector
+    group: house
+    icon: doorbell
+    description: See who came to the door and when.
+    port: 9554
+    health: /api/health
+
+  # The check asks the upload service; Open goes to the Phones page of the photo library,
+  # which is where a phone is connected.
+  - id: phone-upload
+    name: Phone upload
+    group: house
+    icon: phone
+    description: Send photos and videos from your phone into the photo library.
+    scheme: https
+    tls_verify: false
+    port: 5284
+    path: /library/phones
+    health_port: 4717
+    health: /
+
+  - id: opentranscribe-docs
+    name: OpenTranscribe docs
+    group: docs_tools
+    icon: book
+    description: How to use OpenTranscribe.
+    port: 5183
+    health: /
+
+  - id: heimdall
+    name: Heimdall
+    group: docs_tools
+    icon: grid
+    description: The older page of bookmarks.
+    port: 9000
+    health: /health
