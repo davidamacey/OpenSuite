@@ -14,6 +14,11 @@ export function needsSession(pathname: string): boolean {
   return GUARDED.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
+/** Whether the household signs in here: yes, unless the setting says `false`. */
+export function signInRequired(value: string | undefined): boolean {
+  return value?.toLowerCase() !== 'false';
+}
+
 /** Where to go after signing in: a path on this site, never an address of another one. */
 export function safeNext(next: string | null): string {
   const here = 'http://relative.invalid';

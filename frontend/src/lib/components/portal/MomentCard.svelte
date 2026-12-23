@@ -1,7 +1,7 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import { resolve } from '$app/paths';
-  import { dateTime, shortDate, timecode } from '#lib/portal/format.ts';
+  import { dateTime, placeIn, shortDate } from '#lib/portal/format.ts';
   import { APP_NAMES, REASON_LABELS } from '#lib/portal/labels.ts';
   import { markedSegments } from '#lib/portal/marks.ts';
   import { momentHref } from '#lib/portal/results.ts';
@@ -15,7 +15,7 @@
     visual = false
   }: { moment: Moment; number?: number; visual?: boolean } = $props();
 
-  const timed = $derived(moment.asset.kind !== 'photo');
+  const place = $derived(placeIn(moment.asset.kind, moment.start_s));
   // A moment without a picture, or with one that does not load, has no picture area.
   let pictured = $derived<boolean>(moment.has_thumbnail);
   // A cited moment leads with its picture and says the time of day, not the date alone.
@@ -48,7 +48,7 @@
       </h2>
       <p class="where">
         <span class="app">{APP_NAMES[moment.asset.app]}</span>
-        {#if timed}<span>at {timecode(moment.start_s)}</span>{/if}
+        {#if place}<span>at {place}</span>{/if}
         <span>{when}</span>
       </p>
     </div>

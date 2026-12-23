@@ -5,7 +5,7 @@ import {
   OPENSUITE_REQUIRE_SIGNIN,
   OPENSUITE_WEB_API_TOKEN_FILE
 } from '$app/env/private';
-import { needsSession } from '#lib/portal/access.ts';
+import { needsSession, signInRequired } from '#lib/portal/access.ts';
 import { allowMedia } from '#lib/portal/media.ts';
 import type { AppsPage } from '#lib/api/types.ts';
 import { requestApps, useWebToken } from '#lib/server/api.ts';
@@ -42,7 +42,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (event.url.pathname !== HEALTH_PATH && !cameThroughGate(event.request, gateSecret)) {
     return new Response('Forbidden', { status: 403 });
   }
-  const required = OPENSUITE_REQUIRE_SIGNIN?.toLowerCase() !== 'false';
+  const required = signInRequired(OPENSUITE_REQUIRE_SIGNIN);
   const { pathname, search } = event.url;
   if (required && needsSession(pathname) && !sessionToken(event.cookies)) {
     if (pathname.startsWith('/v1/')) {

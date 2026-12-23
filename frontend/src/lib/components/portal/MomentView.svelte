@@ -1,6 +1,6 @@
 <script lang="ts">
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-  import { shortDate, timecode } from '#lib/portal/format.ts';
+  import { placeIn, shortDate, timecode } from '#lib/portal/format.ts';
   import { APP_NAMES } from '#lib/portal/labels.ts';
   import { assetTime, canPlayAt, playerTime } from '#lib/portal/media.ts';
   import type { ContextItem, MomentData } from '#lib/portal/types.ts';
@@ -11,6 +11,7 @@
   const context = $derived(data.context);
   const asset = $derived(context?.asset);
   const media = $derived(context?.media);
+  const place = $derived(asset ? placeIn(asset.kind, data.t) : null);
   const thumbnail = $derived(asset ? `/v1/assets/${asset.id}/thumbnail` : '');
   const picture = $derived(media?.url?.startsWith('/') ? media.url : thumbnail);
   const playable = $derived(media && media.kind !== 'image' ? media.url : null);
@@ -50,7 +51,7 @@
     <h2>{asset.title}</h2>
     <p class="where">
       <span class="app">{APP_NAMES[asset.app]}</span>
-      {#if asset.kind !== 'photo'}<span>at {timecode(data.t)}</span>{/if}
+      {#if place}<span>at {place}</span>{/if}
       <span>{shortDate(asset.captured_at)}</span>
     </p>
   </header>

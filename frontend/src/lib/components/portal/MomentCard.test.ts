@@ -41,3 +41,26 @@ describe.each([true, false])('MomentCard, visual %s', (visual) => {
     expect(card(true)).toContain('src="/v1/assets/a1/thumbnail"');
   });
 });
+
+describe('MomentCard, the place in the file', () => {
+  const where = (kind: Moment['asset']['kind'], start_s: number) => {
+    const found = moment(false);
+    const shown = { ...found, start_s, asset: { ...found.asset, kind } };
+    return render(MomentCard, { props: { moment: shown } }).body;
+  };
+
+  it.each(['recording', 'audio', 'video'] as const)('is shown inside a %s', (kind) => {
+    expect(where(kind, 754)).toContain('at 12:34');
+  });
+
+  // A camera clip is its own moment: "at 0:00" says nothing.
+  it.each([
+    ['video', 0],
+    ['video', 0.4],
+    ['recording', 0],
+    ['photo', 0],
+    ['photo', 754]
+  ] as const)('is not shown for a %s at %s s', (kind, start_s) => {
+    expect(where(kind, start_s)).not.toMatch(/at \d/);
+  });
+});

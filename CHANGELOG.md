@@ -53,6 +53,11 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - A moment without a picture now has a compact card with no empty picture frame.
+- With sign-in turned off (`OPENSUITE_REQUIRE_SIGNIN=false`), the pages no longer show a "Sign out"
+  button. The link to a gate's sign-out page stays.
+- A photo, or a moment at the very start of a file such as a camera clip, no longer says "at 0:00".
+- An answer from Ask shows its bold, italic and lists, not the Markdown marks. HTML, links and
+  images in an answer stay plain words.
 
 ## [0.1.0] - 2026-12-23
 
