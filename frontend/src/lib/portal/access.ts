@@ -12,3 +12,8 @@ export function safeNext(next: string | null): string {
   const url = new URL(next, here);
   return url.origin === here ? url.pathname + url.search : '/search';
 }
+
+/** An asset's public id, as the API writes it. */
+export function isAssetId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}

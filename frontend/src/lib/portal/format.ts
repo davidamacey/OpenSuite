@@ -31,12 +31,3 @@ export function indexAge(seconds: number | null): string {
   }
   return `Index updated ${relative.format(-Math.round(seconds / 86_400), 'day')}`;
 }
-
-/**
- * The second of the asset at which a media URL begins: an excerpt names it in `start_s`, a whole
- * file begins at zero. The contract's media has no field for it.
- */
-export function mediaOffset(url: string): number {
-  const start = Number(new URL(url, 'http://relative.invalid').searchParams.get('start_s'));
-  return Number.isFinite(start) && start > 0 ? start : 0;
-}

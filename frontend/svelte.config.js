@@ -11,6 +11,9 @@ export default {
         'default-src': ['self'],
         'style-src': ['self', 'unsafe-inline'],
         'img-src': ['self', 'data:'],
+        // hooks.server.ts adds the origins of the apps that have players.
+        'media-src': ['self'],
+        'form-action': ['self'],
         'base-uri': ['none'],
         'frame-ancestors': ['none']
       }

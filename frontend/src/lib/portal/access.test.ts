@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsSession, safeNext } from './access';
+import { isAssetId, needsSession, safeNext } from './access';
 
 describe('needsSession', () => {
   it('guards the portal and its data', () => {
@@ -33,5 +33,12 @@ describe('safeNext', () => {
       expect(safeNext(next), JSON.stringify(next)).toBe('/search');
     }
     expect(safeNext(null)).toBe('/search');
+  });
+});
+
+describe('isAssetId', () => {
+  it('takes a UUID and nothing that could walk the API', () => {
+    expect(isAssetId('0199b2c4-7d1a-7c3e-9a4f-1b2c3d4e5f60')).toBe(true);
+    for (const value of ['..', '%2e%2e', '0199b2c4', '']) expect(isAssetId(value)).toBe(false);
   });
 });

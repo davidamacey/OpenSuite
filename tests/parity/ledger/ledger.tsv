@@ -1,1 +1,2 @@
 # Parity ledger: one row per deleted or renamed test. <test id><TAB><replacement id or reason>
+frontend/src/lib/portal/format.test.ts::is where an excerpt starts, and zero for a whole file	frontend/src/lib/portal/media.test.ts::does not seek again in an excerpt that already starts at the moment (mediaOffset became playerTime; whole files: seeks to the second in a whole file)

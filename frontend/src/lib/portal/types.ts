@@ -12,7 +12,7 @@ export type IndexStatus = Schema['StatusOut'];
 export type AskQuestion = Schema['AskIn'];
 export type AskEvent =
   Schema['AskCitations'] | Schema['AskDelta'] | Schema['AskDone'] | Schema['AskFailed'];
-export type SearchFilters = Schema['SearchFilters'];
+type SearchFilters = Schema['SearchFilters'];
 export type SearchKind = NonNullable<SearchFilters['kind']>[number];
 export type ProducerKey = Asset['app'];
 export type Refusal = Schema['ErrorEnvelope'];
