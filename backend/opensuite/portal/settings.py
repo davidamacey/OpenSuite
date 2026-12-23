@@ -138,6 +138,7 @@ class PortalSettings(BaseSettings):
     sync_full_every_s: int = Field(default=86_400, ge=60)
     sync_backoff_max_s: int = Field(default=900, ge=1)
     sync_max_delete_fraction: float = Field(default=0.2, ge=0, le=1)
+    sync_delete_floor: int = Field(default=3, ge=0)  # never held back at or under this many
     max_response_bytes: int = Field(default=8_388_608, ge=1024, le=67_108_864)
 
     enabled_producers: Annotated[tuple[ProducerKey, ...], NoDecode] = (

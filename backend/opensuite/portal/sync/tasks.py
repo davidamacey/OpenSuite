@@ -316,7 +316,7 @@ async def _index() -> AsyncIterator[PostgresIndexWriter]:
     """An engine belongs to one event loop, and each task runs its own."""
     engine = create_engine(settings, statement_timeout_ms=STATEMENT_TIMEOUT_MS)
     try:
-        yield PostgresIndexWriter(session_factory(engine))
+        yield PostgresIndexWriter(session_factory(engine), delete_floor=settings.sync_delete_floor)
     finally:
         await engine.dispose()
 

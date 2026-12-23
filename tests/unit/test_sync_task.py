@@ -401,6 +401,16 @@ async def test_a_pass_over_its_time_budget_stops_cleanly_without_deleting() -> N
     assert (result.error_code, result.full, result.groups) == (None, False, {})
 
 
+async def test_the_writer_gets_the_delete_floor_from_the_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert PortalSettings().sync_delete_floor == 3
+    monkeypatch.setattr(tasks, "settings", PortalSettings(sync_delete_floor=7))
+
+    async with tasks._index() as writer:  # connects only on first use
+        assert writer.delete_floor == 7
+
+
 # --- embedding ------------------------------------------------------------------------------
 
 

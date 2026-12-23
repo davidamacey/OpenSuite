@@ -44,6 +44,7 @@ from ..db.models import Asset, EmbedModel, Item, ItemEmbedding, Person, Producer
 from ..db.models import Track as TrackRow
 from ..producers.models import AssetDoc, AssetRef, ItemDoc, PersonDoc, ProducerKey
 from ..sync.backoff import backoff_seconds
+from ..sync.planner import trips_delete_guard
 from . import DeleteGuardError, PassResult, PendingText, SourceCursor
 
 MAX_TEXT_CHARS = 100_000  # keeps a row well under PostgreSQL's tsvector limit
@@ -322,8 +323,9 @@ async def _model_key(session: AsyncSession, name: str, revision: str, dim: int) 
 class PostgresIndexWriter:
     """The index in PostgreSQL."""
 
-    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], *, delete_floor: int) -> None:
         self._sessions = sessions
+        self.delete_floor = delete_floor
 
     async def ensure_source(self, producer: ProducerKey, account: str) -> SourceCursor:
         """The source's row, created when it is new."""
@@ -477,12 +479,15 @@ class PostgresIndexWriter:
         """Delete what a complete enumeration did not list.
 
         Raises:
-            DeleteGuardError: that would be more than ``max_fraction`` of the source's assets.
+            DeleteGuardError: that would be more than ``max_fraction`` of the source's assets
+                and more than ``delete_floor`` of them.
         """
         async with self._sessions() as session:
             total = (await session.execute(asset_count_statement(source_id))).scalar_one()
             doomed = list(await session.scalars(doomed_statement(source_id, seen, skipped_groups)))
-        if len(doomed) > max_fraction * total:
+        if trips_delete_guard(
+            len(doomed), total, max_fraction=max_fraction, floor=self.delete_floor
+        ):
             raise DeleteGuardError(f"{len(doomed)} of {total} assets are no longer listed")
         for batch in batched(doomed, DELETE_BATCH):
             async with self._sessions.begin() as session:

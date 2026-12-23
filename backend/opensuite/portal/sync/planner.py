@@ -1,4 +1,8 @@
-"""Sorts a page of listed assets into new, changed and unchanged. Implements ``SyncPlanner``."""
+"""The pass's decisions, without I/O.
+
+:func:`plan_page` sorts listed assets into new, changed and unchanged (``SyncPlanner``);
+:func:`trips_delete_guard` says when deleting the unlisted ones is held back.
+"""
 
 from __future__ import annotations
 
@@ -26,3 +30,8 @@ def plan_page(refs: Sequence[AssetRef], stored: Mapping[str, str]) -> SyncPlan:
         else:
             unchanged.append(ref)
     return SyncPlan(tuple(new), tuple(changed), tuple(unchanged))
+
+
+def trips_delete_guard(doomed: int, total: int, *, max_fraction: float, floor: int) -> bool:
+    """Both limits must be passed: a few deletions are normal in a small source."""
+    return doomed > floor and doomed > max_fraction * total

@@ -49,7 +49,7 @@ async def engine(config: Config, database: str) -> AsyncIterator[AsyncEngine]:
 
 @pytest.fixture
 def index(engine: AsyncEngine) -> writer.PostgresIndexWriter:
-    return writer.PostgresIndexWriter(session_factory(engine))
+    return writer.PostgresIndexWriter(session_factory(engine), delete_floor=3)
 
 
 async def rows(engine: AsyncEngine, sql: str) -> list[Any]:
@@ -282,17 +282,36 @@ async def test_unseen_assets_are_deleted_but_not_those_of_skipped_groups(
     assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(2, 2)]
 
 
+async def assets(index: writer.PostgresIndexWriter, source_id: int, count: int) -> None:
+    for n in range(count):
+        await index.save_asset(source_id, ref(f"e{n}"), doc(f"e{n}"))
+
+
+# 5: one past the floor. 100: a producer that suddenly lists nothing.
+@pytest.mark.parametrize(("stored", "listed"), [(5, {"e0"}), (100, set())])
 async def test_the_delete_guard_deletes_nothing(
-    index: writer.PostgresIndexWriter, engine: AsyncEngine
+    index: writer.PostgresIndexWriter, engine: AsyncEngine, stored: int, listed: set[str]
 ) -> None:
     source_id = await source(index)
-    for external_id in ("a", "b", "c", "d"):
-        await index.save_asset(source_id, ref(external_id), doc(external_id))
+    await assets(index, source_id, stored)
 
     with pytest.raises(DeleteGuardError):
-        await index.delete_unseen(source_id, seen={"a"}, skipped_groups=(), max_fraction=0.2)
+        await index.delete_unseen(source_id, seen=listed, skipped_groups=(), max_fraction=0.2)
 
-    assert len(await rows(engine, "SELECT 1 FROM asset")) == 4
+    assert len(await rows(engine, "SELECT 1 FROM asset")) == stored
+
+
+# 2 of 4 is past the fraction only; 3 of 4 is exactly the floor.
+@pytest.mark.parametrize(("listed", "gone"), [({"e0", "e1", "e2"}, 1), ({"e0"}, 3)])
+async def test_a_small_source_deletes_up_to_the_floor(
+    index: writer.PostgresIndexWriter, listed: set[str], gone: int
+) -> None:
+    source_id = await source(index)
+    await assets(index, source_id, 4)
+
+    deleted = await index.delete_unseen(source_id, seen=listed, skipped_groups=(), max_fraction=0.2)
+
+    assert deleted == gone
 
 
 # --- embeddings -------------------------------------------------------------------------------
