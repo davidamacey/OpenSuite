@@ -246,15 +246,30 @@ repos:
         files: ^frontend/
         stages: [pre-push]
 
-  # Two revisions that both follow the same one would stop `alembic upgrade head`.
+  # Generated pages, one migration head and a docs site that builds. The first two run from the venv.
   - repo: local
     hooks:
+      - id: docs-reference-current
+        name: The docs reference pages match the settings, .env.example and the contract
+        entry: .venv/bin/python -B scripts/docs_reference.py --check
+        language: system
+        pass_filenames: false
+        files: ^(contracts/openapi\.json|backend/opensuite/(portal/)?settings\.py|\.env\.example|docker-compose\.yaml|scripts/docs_reference\.py|docs-site/docs/reference/)
       - id: alembic-heads
         name: The migrations have exactly one head
         entry: bash -c 'heads=$(.venv/bin/alembic -c backend/alembic.ini heads) || exit 1; [ "$(grep -c "(head)" <<< "$heads")" -eq 1 ] || { echo "$heads"; exit 1; }'
         language: system
         pass_filenames: false
         files: ^backend/(alembic\.ini|opensuite/portal/db/)
+      # Needs docs-site/node_modules (npm ci). In CI the docs workflow builds the site, so this does
+      # not build it a second time there.
+      - id: docs-site-build
+        name: The docs site builds (a broken link or anchor fails it)
+        entry: bash -c 'if [ -n "${CI:-}" ]; then exit 0; fi; cd docs-site && exec npm run -s build'
+        language: system
+        pass_filenames: false
+        files: ^docs-site/
+        stages: [pre-push]
 
   # hadolint uses the binary on PATH. Pin the same version in CI and put it first on PATH locally.
   - repo: local
