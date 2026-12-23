@@ -7,7 +7,7 @@ pyyaml==6.0.5
 # Portal. SQLAlchemy 2.1 installs greenlet only with the asyncio extra.
 sqlalchemy[asyncio]==2.1.10
 alembic==1.20.1
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
 pgvector==0.5.1
 celery==5.7.0
 # Not the newest redis (8.x): limits 5.8.0 supports redis-py below 8.
