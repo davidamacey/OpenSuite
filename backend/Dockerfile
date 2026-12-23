@@ -21,6 +21,13 @@ COPY alembic.ini ./
 # Compose runs the portal as the owner of the secret files, a user with no home folder here.
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
 USER 10001
+# scripts/release/build_push.sh passes the release's version.
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="opensuite-api" \
+      org.opencontainers.image.description="OpenSuite API, sync worker, scheduler and migrations" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/davidamacey/OpenSuite" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --start-interval=2s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Provenance: copied from OpenAudio's docker/postgres/Dockerfile (2026-12-23); only the labels and
-# this header differ. Keep the two in step when a base image or VectorChord is bumped.
+# Provenance: copied from OpenAudio's docker/postgres/Dockerfile (2026-12-23); only the labels, their
+# VERSION build argument and this header differ. Keep the two in step when a base image or VectorChord is bumped.
 #
 # The pgvector project's PostgreSQL 18 image plus VectorChord (`vchordrq` indexes on the item
 # embeddings). VectorChord is the maintained fork https://github.com/pgsty/vchord; its docs install
@@ -52,6 +52,10 @@ COPY --from=vchord /out/usr/share/postgresql/18/extension/ /usr/share/postgresql
 RUN sed -i "s/^#shared_preload_libraries = ''/shared_preload_libraries = 'vchord'/" \
         /usr/share/postgresql/postgresql.conf.sample \
     && grep -q "^shared_preload_libraries = 'vchord'" /usr/share/postgresql/postgresql.conf.sample
+# scripts/release/build_push.sh passes the release's version.
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="opensuite-postgres" \
       org.opencontainers.image.description="PostgreSQL 18 with pgvector 0.8.7 and VectorChord 1.5.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/davidamacey/OpenSuite" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
