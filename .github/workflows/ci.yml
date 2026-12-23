@@ -48,6 +48,8 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           curl -fsSL -o "$HOME/.local/bin/hadolint" \
             https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64
+          echo "f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3  $HOME/.local/bin/hadolint" \
+            | sha256sum -c -
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Commit-stage hooks on all files
