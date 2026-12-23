@@ -1,0 +1,14 @@
+const GUARDED = ['/search', '/ask', '/status', '/moment', '/v1/search', '/v1/ask', '/v1/assets'];
+
+/** Whether a path is part of the portal, which the household signs in to see. Home is not. */
+export function needsSession(pathname: string): boolean {
+  return GUARDED.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/** Where to go after signing in: a path on this site, never an address of another one. */
+export function safeNext(next: string | null): string {
+  const here = 'http://relative.invalid';
+  if (!next?.startsWith('/')) return '/search';
+  const url = new URL(next, here);
+  return url.origin === here ? url.pathname + url.search : '/search';
+}
