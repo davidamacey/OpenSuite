@@ -24,6 +24,14 @@ other moments that matched follow under **Also matched**.
 - Two questions can be answered at once. A third is asked to wait.
 - A model can decline a question. Ask then says so and shows the moments.
 
+## Cameras now
+
+With the [ring detector](../apps/ring-detector.md) connected, a question about a camera, a picture,
+photo, video or snapshot, or about the latest (today, now, last, yesterday and the like) shows a
+**Cameras now** strip above the answer: each camera's newest picture with its name, place and time,
+and the five newest camera events. Tap a picture to see it in full. Search shows the same strip for
+such words. A filter on another app hides it.
+
 ## Who answers
 
 Ask uses Claude Haiku by default: put an Anthropic API key in `secrets/llm_api_key` (create it in

@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import AskAnswer from '#lib/components/portal/AskAnswer.svelte';
+  import CamerasNow from '#lib/components/portal/CamerasNow.svelte';
   import MomentCard from '#lib/components/portal/MomentCard.svelte';
   import PortalShell from '#lib/components/portal/PortalShell.svelte';
   import QueryBar from '#lib/components/portal/QueryBar.svelte';
@@ -22,6 +23,8 @@
   const query = $derived(readQuery(page.url.searchParams));
   let answer = $state<AskState | null>(null);
   let running: AbortController | undefined;
+  // Set with the answer, so a preview's address over it does not start the strip again.
+  let asked = $state<SearchState | null>(null);
 
   // The cards of what the answer cites come first, in its order; the other matches follow.
   const sources = $derived(answer?.moments.map((moment, i) => ({ moment, number: i + 1 })) ?? []);
@@ -67,6 +70,7 @@
   afterNavigate(() => {
     running?.abort();
     answer = null;
+    asked = query.q ? query : null;
     if (!query.q) return;
     running = new AbortController();
     void ask(query, running.signal);
@@ -78,6 +82,10 @@
 <PortalShell title="Ask">
   <QueryBar mode="ask" {query} />
   <noscript><p class="notice panel">Asking needs JavaScript. Search works without it.</p></noscript>
+
+  {#if asked}
+    <CamerasNow q={asked.q} app={asked.app} />
+  {/if}
 
   {#if answer}
     <AskAnswer {answer} />

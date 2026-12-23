@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Ask and Search show a **Cameras now** strip for words about cameras or the latest: each camera's
+  newest picture, and the newest camera events.
 - The API lists the ring detector's cameras with their newest pictures and the five newest events,
   for a search about cameras or the latest, and passes each picture on.
 - `OPENSUITE_TIMEZONE`: the household's time zone. Ask's model is told today's date and time in it,

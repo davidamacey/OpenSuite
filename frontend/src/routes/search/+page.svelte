@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import CamerasNow from '#lib/components/portal/CamerasNow.svelte';
   import FacetBar from '#lib/components/portal/FacetBar.svelte';
   import MomentCard from '#lib/components/portal/MomentCard.svelte';
   import PortalShell from '#lib/components/portal/PortalShell.svelte';
@@ -59,6 +60,7 @@
 
   {#if data.query.q}
     <FacetBar query={data.query} facets={data.result?.facets ?? null} />
+    <CamerasNow q={data.query.q} app={data.query.app} />
   {/if}
 
   {#if data.problem}

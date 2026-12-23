@@ -1,4 +1,13 @@
-const GUARDED = ['/search', '/ask', '/status', '/moment', '/v1/search', '/v1/ask', '/v1/assets'];
+const GUARDED = [
+  '/search',
+  '/ask',
+  '/status',
+  '/moment',
+  '/v1/search',
+  '/v1/ask',
+  '/v1/assets',
+  '/v1/cameras'
+];
 
 /** Whether a path is part of the portal, which the household signs in to see. Home is not. */
 export function needsSession(pathname: string): boolean {
