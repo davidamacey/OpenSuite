@@ -83,7 +83,7 @@ def main() -> int:
             errors.append(f"tier {name}: no `needs` list (use [] when it needs nothing)")
         globs[name] = [glob_re(p) for p in tier.get("paths", [])]
         tier_markers |= set(tier.get("markers", []))
-        for pattern, rx in zip(tier.get("paths", []), globs[name]):
+        for pattern, rx in zip(tier.get("paths", []), globs[name], strict=True):
             if not any(rx.match(f) for f in files):
                 errors.append(f"tier {name}: path {pattern!r} matches no tracked file (stale)")
     errors += [

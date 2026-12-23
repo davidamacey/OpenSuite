@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from _baseline import Spec, run, tracked
 
@@ -28,8 +29,8 @@ def ruff_bin(root: Path) -> str | None:
     return shutil.which("ruff")
 
 
-def ruff_json(binary: str, root: Path, select: str, extra: list[str], files: list[str]) -> list[dict]:
-    out: list[dict] = []
+def ruff_json(binary: str, root: Path, select: str, extra: list[str], files: list[str]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     for i in range(0, len(files), CHUNK):
         cmd = [binary, "check", "--isolated", "--select", select, "--output-format", "json", "--no-cache"]
         proc = subprocess.run(
@@ -41,7 +42,7 @@ def ruff_json(binary: str, root: Path, select: str, extra: list[str], files: lis
     return out
 
 
-def scan(root: Path, cfg: dict):
+def scan(root: Path, cfg: dict[str, Any]) -> tuple[dict[str, dict[str, int]], list[str]]:
     files = [f for f in tracked(root, cfg) if f.endswith(".py")]
     complexity: dict[str, int] = {}
     broad: dict[str, int] = {}

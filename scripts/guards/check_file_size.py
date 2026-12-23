@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from _baseline import Spec, read_text, run, tracked
 
@@ -22,7 +23,7 @@ INSTRUCTION = re.compile(r"(^|/)(CLAUDE|AGENTS)\.md$")
 OUT_OF_SCOPE = [r"(^|/)scripts/", r"\.sh$"]
 
 
-def scan(root: Path, cfg: dict):
+def scan(root: Path, cfg: dict[str, Any]) -> tuple[dict[str, dict[str, int]], list[str]]:
     c = cfg.get("file_size", {})
     warn, code_max = c.get("warn", 700), c.get("code_max", 1000)
     test_max, instr_max = c.get("test_max", 1500), c.get("instruction_max", 400)

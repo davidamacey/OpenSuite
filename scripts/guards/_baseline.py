@@ -24,12 +24,13 @@ import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 GUARD_DIR = "scripts/guards"
+FIELDS = 3  # key, value, reason
 ADOPTED_REASON = "adopted: existed when the guard landed; fix and run --tighten"
 
 
@@ -55,14 +56,14 @@ def repo_root() -> Path:
     return Path(out.stdout.strip())
 
 
-def load_config(root: Path) -> dict:
+def load_config(root: Path) -> dict[str, Any]:
     path = root / GUARD_DIR / "guards.toml"
     if not path.exists():
         return {}
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def tracked(root: Path, cfg: dict | None = None) -> list[str]:
+def tracked(root: Path, cfg: dict[str, Any] | None = None) -> list[str]:
     """Tracked files that exist on disk and are not excluded by ``[scope] exclude``."""
     out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True).stdout.decode(
         "utf-8", "surrogateescape"
@@ -94,7 +95,7 @@ def load(path: Path) -> dict[str, Entry]:
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
         parts = raw.split("\t")
-        if len(parts) != 3 or not parts[0] or not parts[2].strip():
+        if len(parts) != FIELDS or not parts[0] or not parts[2].strip():
             raise ValueError(f'{path}:{lineno}: expected "key<TAB>value<TAB>reason": {raw!r}')
         try:
             value = int(parts[1])
@@ -131,17 +132,17 @@ def tighten(path: Path, current: dict[str, int], baseline: dict[str, Entry]) -> 
     changed = 0
     lines = []
     for raw in path.read_text(encoding="utf-8").splitlines():
-        parts = raw.split("\t")
-        if len(parts) == 3 and parts[0] in baseline:
+        line, parts = raw, raw.split("\t")
+        if len(parts) == FIELDS and parts[0] in baseline:
             key = parts[0]
             if key not in current:
                 changed += 1
                 continue
             if current[key] < baseline[key].value:
                 parts[1] = str(current[key])
-                raw = "\t".join(parts)
+                line = "\t".join(parts)
                 changed += 1
-        lines.append(raw)
+        lines.append(line)
     path.write_text("\n".join(lines) + "\n" if lines else "", encoding="utf-8")
     return changed
 
@@ -156,7 +157,7 @@ def init_baseline(path: Path, current: dict[str, int]) -> None:
 def run(
     doc: str,
     specs: list[Spec],
-    scan: Callable[[Path, dict], tuple[dict[str, dict[str, int]], list[str]]],
+    scan: Callable[[Path, dict[str, Any]], tuple[dict[str, dict[str, int]], list[str]]],
     argv: list[str] | None = None,
 ) -> int:
     """The shared ``main``. ``scan(root, cfg)`` returns ``({spec name: {key: value}}, broken files)``."""

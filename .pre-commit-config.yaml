@@ -166,7 +166,15 @@ repos:
       - id: bandit
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
-        exclude: ^tests/
+        exclude: ^(tests|scripts/guards)/
+      # The guards are built on running git and ruff, with fixed argument lists and no shell: the
+      # three subprocess notices are skipped there and every other check runs.
+      - id: bandit
+        alias: bandit-guards
+        name: bandit (guards)
+        args: [-c, pyproject.toml, --skip, "B404,B603,B607"]
+        additional_dependencies: ["bandit[toml]"]
+        files: ^scripts/guards/
 
 
   - repo: https://github.com/shellcheck-py/shellcheck-py

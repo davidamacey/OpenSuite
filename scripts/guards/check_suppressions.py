@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from _baseline import Spec, read_text, run, tracked
 
@@ -26,7 +27,7 @@ RULES = [
 ]
 
 
-def scan(root: Path, cfg: dict):
+def scan(root: Path, cfg: dict[str, Any]) -> tuple[dict[str, dict[str, int]], list[str]]:
     found: dict[str, int] = {}
     broken: list[str] = []
     for rel in tracked(root, cfg):
