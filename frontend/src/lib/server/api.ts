@@ -1,10 +1,23 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { OPENSUITE_API_URL } from '$app/env/private';
 import type { Refusal } from '#lib/portal/types.ts';
+import { readSecretFile } from './gate';
 import { clearSession, sessionToken } from './session';
 
 const TIMEOUT_MS = 5000;
 const PORTAL_TIMEOUT_MS = 10_000;
+
+// Shown to the API, which asks for it when a sign-in gate is in front.
+let webToken: string | null = null;
+
+export function useWebToken(file: string | undefined): void {
+  webToken = readSecretFile('OPENSUITE_WEB_API_TOKEN_FILE', file);
+}
+
+function identified(headers: Headers): Headers {
+  if (webToken) headers.set('x-web-token', webToken);
+  return headers;
+}
 
 function apiUrl(path: string): URL {
   return new URL(path, OPENSUITE_API_URL || 'http://127.0.0.1:5574');
@@ -13,7 +26,7 @@ function apiUrl(path: string): URL {
 /** Ask the API for the page, telling it which host the visitor used so links point there. */
 export function requestApps(visitor: Request): Promise<Response> {
   return fetch(apiUrl('/v1/apps'), {
-    headers: { 'x-forwarded-host': visitor.headers.get('host') ?? '' },
+    headers: identified(new Headers({ 'x-forwarded-host': visitor.headers.get('host') ?? '' })),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
 }
@@ -34,7 +47,7 @@ export function callApi(
   return fetch(apiUrl(path), {
     signal: AbortSignal.timeout(PORTAL_TIMEOUT_MS),
     ...init,
-    headers: sent
+    headers: identified(sent)
   }).catch(() => error(502, 'The portal is not answering.'));
 }
 

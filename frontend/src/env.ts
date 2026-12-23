@@ -13,6 +13,10 @@ export const variables = defineEnvVars({
     schema: optional,
     description: 'File with the secret a gate in front sends. Set: requests without it are refused.'
   },
+  OPENSUITE_WEB_API_TOKEN_FILE: {
+    schema: optional,
+    description: 'File with the token shown to the API, which asks for it behind a gate.'
+  },
   OPENSUITE_SIGNOUT_URL: {
     schema: optional,
     description: 'The sign-out page of a gate in front. Empty: no link.'

@@ -34,6 +34,7 @@ ENV_PREFIX = "OPENSUITE_"
 SECRETS_DIR = Path("/run/secrets")
 # The model of each provider while OPENSUITE_LLM_MODEL names none.
 _DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "muse-glimmer-gptq"}
+_MIN_WEB_TOKEN = 32
 
 
 class MissingSecretError(ValueError):
@@ -123,6 +124,9 @@ class PortalSettings(BaseSettings):
     session_redis_db: int = Field(default=1, ge=0, le=15)
 
     require_signin: bool = True
+    # Set: a sign-in gate is in front of the web page. The API does not read the file.
+    gate_secret_file: str = ""
+    web_api_token: SecretStr | None = None
     session_max_age_s: int = Field(default=2_592_000, ge=60)
     session_secret: SecretStr | None = None
     cursor_secret: SecretStr | None = None
@@ -235,6 +239,12 @@ class PortalSettings(BaseSettings):
     @model_validator(mode="after")
     def _model_of_the_provider(self) -> Self:
         self.llm_model = self.llm_model or _DEFAULT_MODELS[self.llm_provider]
+        return self
+
+    @model_validator(mode="after")
+    def _a_gate_needs_the_web_token(self) -> Self:
+        if self.gate_secret_file and len(self.secret("web_api_token")) < _MIN_WEB_TOKEN:
+            raise ValueError(f"web_api_token: needs at least {_MIN_WEB_TOKEN} characters")
         return self
 
     def secret(self, name: str) -> str:

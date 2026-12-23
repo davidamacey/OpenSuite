@@ -26,6 +26,7 @@ from .ask.anthropic_llm import AnthropicLlm
 from .ask.llm import OpenAiLlm
 from .ask.service import Ask, AskGate
 from .auth import LoginLimiter, SessionStore, ToolTokenVerifier
+from .auth.gate import from_web
 from .auth.limits import LoginLimits, redis_storage
 from .auth.sessions import RedisSessions
 from .auth.tool_token import HashedToolToken
@@ -244,9 +245,16 @@ def _sign_in_required() -> PortalError:
     return PortalError(401, "signin_required", "Please sign in.")
 
 
-async def require_session(resources: Resources, sessions: Sessions, token: Token) -> None:
-    """A signed-in person, unless sign-in is switched off."""
-    if not resources.settings.require_signin:
+async def require_session(
+    request: Request, resources: Resources, sessions: Sessions, token: Token
+) -> None:
+    """A signed-in person, unless sign-in is switched off. Behind a gate, never the tool."""
+    settings = resources.settings
+    if settings.gate_secret_file and not from_web(
+        request.headers, settings.secret("web_api_token")
+    ):
+        raise _sign_in_required()
+    if not settings.require_signin:
         return
     if token is None or not await sessions.verify(token):
         raise _sign_in_required()

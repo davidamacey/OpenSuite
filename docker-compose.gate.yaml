@@ -25,20 +25,31 @@ services:
       OPENSUITE_REQUIRE_SIGNIN: "false"
       OPENSUITE_SIGNOUT_URL: ${OPENSUITE_SIGNOUT_URL:-https://auth.${OPENSUITE_GATE_DOMAIN}/logout}
       OPENSUITE_GATE_SECRET_FILE: /run/secrets/gate_secret
+      # Shown to the API, which answers nobody else but the Hearth tool.
+      OPENSUITE_WEB_API_TOKEN_FILE: /run/secrets/web_api_token
     volumes:
       - type: bind
         source: ${OPENSUITE_GATE_SECRET_FILE:?set OPENSUITE_GATE_SECRET_FILE in .env}
         target: /run/secrets/gate_secret
         read_only: true
         bind: { create_host_path: false }
+      # scripts/make_secrets.sh makes it; the API reads it from the same folder.
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:-./secrets}/web_api_token
+        target: /run/secrets/web_api_token
+        read_only: true
+        bind: { create_host_path: false }
 
-  # Not on the gate's network: only the web page is served through the gate.
+  # Not on the gate's network: only the web page is served through the gate. With a gate in front it
+  # answers the web server and the Hearth tool, and nothing else on its networks.
   api:
     networks:
       default:
         aliases: [opensuite-api]
     environment:
       OPENSUITE_REQUIRE_SIGNIN: "false"
+      # Only says that there is a gate; the API does not read the gate's secret.
+      OPENSUITE_GATE_SECRET_FILE: /run/secrets/gate_secret
 
 networks:
   gate:

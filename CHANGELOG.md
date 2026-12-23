@@ -15,7 +15,9 @@ All notable changes to this project are written here. The format follows
 - Running behind a home sign-in gate: `docker-compose.gate.yaml` (with `OPENSUITE_GATE_DOMAIN`),
   `open_url` and `health_url` per app in `config/apps.yaml`, and a "Sign out" link to the gate's
   sign-out page (`OPENSUITE_SIGNOUT_URL`). All are off by default. Behind the gate the web server
-  answers only requests with the gate's secret (`OPENSUITE_GATE_SECRET_FILE`).
+  answers only requests with the gate's secret (`OPENSUITE_GATE_SECRET_FILE`), and the API only
+  the web server (secret `web_api_token`: run `scripts/make_secrets.sh` again) and the Open WebUI
+  tool. The tool now sends its token when it lists the apps, so update it in Hearth.
 
 ### Changed
 

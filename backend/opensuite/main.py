@@ -12,6 +12,8 @@ import httpx
 from fastapi import FastAPI
 
 from . import __version__
+from .portal.auth.gate import GateGuard
+from .portal.auth.tool_token import HashedToolToken
 from .portal.resources import portal_resources
 from .portal.routes import router as portal_router
 from .portal.settings import PortalSettings
@@ -79,4 +81,10 @@ def create_app(
     app = FastAPI(title="OpenSuite Home", version=__version__, lifespan=lifespan)
     app.include_router(router)
     app.include_router(portal_router)
+    if portal_settings.gate_secret_file:
+        app.add_middleware(
+            GateGuard,
+            web_token=portal_settings.secret("web_api_token"),
+            tools=HashedToolToken(portal_settings),
+        )
     return app

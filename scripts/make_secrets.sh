@@ -44,7 +44,7 @@ write_secret() {
     echo "created ${path#"$root"/}"
 }
 
-for name in db_password session_secret cursor_secret; do
+for name in db_password session_secret cursor_secret web_api_token; do
     if [[ -s "$secrets/$name" ]]; then
         echo "kept    ${secrets#"$root"/}/$name"
     else

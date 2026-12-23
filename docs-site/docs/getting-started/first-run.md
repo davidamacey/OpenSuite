@@ -116,7 +116,8 @@ and names under `home.<domain>` that resolve to the server on your home network.
 
 ### 1. Turn the overlay on
 
-In `.env`:
+Run `scripts/make_secrets.sh` again: it keeps what is there and adds `secrets/web_api_token`, which
+the web server shows the API. In `.env`:
 
 ```text
 OPENSUITE_GATE_DOMAIN=home.<domain>
@@ -135,7 +136,14 @@ no longer apply. It sets `ORIGIN` to the gate's name, switches the household pas
 The web page then answers `403` to any request without the gate's secret, apart from its health
 check, so nothing that reaches it without passing the gate is served. The secret file holds at least
 32 characters and belongs to `OPENSUITE_UID`; the server does not start if it cannot read it. The
-app's program files and background pictures are served without the secret.
+app's program files and background pictures are static files with none of your data, and are served
+without the secret.
+
+The API, which stays on the Hearth network and `127.0.0.1:5574`, then answers only the web server
+(with `web_api_token`) and the Hearth tool (with its token, for what it reads); everything else gets
+`401`, apart from `/healthz`. So `/metrics` and `/readyz` need the web token too. The Hearth tool now
+sends its token when it lists the apps: paste the new version of
+`integrations/openwebui/opensuite_tools.py` into Hearth.
 
 ### 2. Give each app its address
 
@@ -149,9 +157,10 @@ container name against that app's own compose file ([the fields](configuration.m
 - **Every app needs an `open_url`.** The gate tells the browser to use HTTPS for
   `suite.home.<domain>` on every port, so the plain-HTTP link a card gets without one does not open.
   Add an app the gate does not serve yet to the gate first, or leave it out of `apps.yaml`.
-- The API container checks the apps, and it is not on `homelab_gate`. For a `health_url` with a
-  container name, the API has to be on that container's network: it is on Hearth's already; add
-  others under `api.networks` in `docker-compose.override.yaml`.
+- The API container checks the apps, and it is not on `homelab_gate`. A `health_url` works only for
+  an app that shares a network with `api`, or that publishes a health port the API can reach (such as
+  one on `OPENSUITE_PROBE_HOST`). The API is on Hearth's network already; add other apps' networks
+  under `api.networks` in `docker-compose.override.yaml`. An app it cannot reach shows **Down**.
 - An app that accepts only certain host names must accept its container name, or the check of its
   `health_url` fails.
 
@@ -161,9 +170,6 @@ container name against that app's own compose file ([the fields](configuration.m
 docker compose up -d
 docker compose restart api   # after a later change to config/apps.yaml
 ```
-
-With the passphrase off, the API trusts whatever reaches it: programs on the server and containers on
-the Hearth network can search without signing in. Attach only containers you trust to that network.
 
 To go back, remove `docker-compose.gate.yaml` from `COMPOSE_FILE`, comment the `open_url` lines out
 and run `docker compose up -d`.

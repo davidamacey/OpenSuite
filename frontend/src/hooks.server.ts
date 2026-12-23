@@ -1,10 +1,14 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { OPENSUITE_GATE_SECRET_FILE, OPENSUITE_REQUIRE_SIGNIN } from '$app/env/private';
+import {
+  OPENSUITE_GATE_SECRET_FILE,
+  OPENSUITE_REQUIRE_SIGNIN,
+  OPENSUITE_WEB_API_TOKEN_FILE
+} from '$app/env/private';
 import { needsSession } from '#lib/portal/access.ts';
 import { allowMedia } from '#lib/portal/media.ts';
 import type { AppsPage } from '#lib/api/types.ts';
-import { requestApps } from '#lib/server/api.ts';
+import { requestApps, useWebToken } from '#lib/server/api.ts';
 import { cameThroughGate, readGateSecret } from '#lib/server/gate.ts';
 import { sessionToken } from '#lib/server/session.ts';
 
@@ -16,6 +20,7 @@ let gateSecret: Buffer | null = null;
 
 export const init: ServerInit = () => {
   gateSecret = readGateSecret(OPENSUITE_GATE_SECRET_FILE);
+  useWebToken(OPENSUITE_WEB_API_TOKEN_FILE);
 };
 
 async function apps(event: RequestEvent): Promise<AppsPage['groups'][number]['apps']> {

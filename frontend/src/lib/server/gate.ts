@@ -10,21 +10,27 @@ function digest(value: string): Buffer {
 }
 
 /**
- * The secret a sign-in gate in front adds to each request, from its file. Null when no file is
- * named. A named file that cannot be used stops the server rather than leaving it open.
+ * The secret in the file that `variable` names, or null when it names none. A named file that
+ * cannot be used stops the server rather than leaving it open.
  */
-export function readGateSecret(file: string | undefined): Buffer | null {
+export function readSecretFile(variable: string, file: string | undefined): string | null {
   if (!file) return null;
   let secret: string;
   try {
     secret = readFileSync(file, 'utf8').trim();
   } catch {
-    throw new Error('OPENSUITE_GATE_SECRET_FILE cannot be read');
+    throw new Error(`${variable} cannot be read`);
   }
   if (secret.length < MIN_LENGTH) {
-    throw new Error(`OPENSUITE_GATE_SECRET_FILE must hold at least ${MIN_LENGTH} characters`);
+    throw new Error(`${variable} must hold at least ${MIN_LENGTH} characters`);
   }
-  return digest(secret);
+  return secret;
+}
+
+/** The secret a sign-in gate in front adds to each request, ready to compare. */
+export function readGateSecret(file: string | undefined): Buffer | null {
+  const secret = readSecretFile('OPENSUITE_GATE_SECRET_FILE', file);
+  return secret === null ? null : digest(secret);
 }
 
 export function cameThroughGate(request: Request, secret: Buffer | null): boolean {

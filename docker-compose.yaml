@@ -36,6 +36,8 @@ x-backend: &backend
     OPENSUITE_SYNC_DELETE_FLOOR: ${OPENSUITE_SYNC_DELETE_FLOOR:-}
     # The embedding weights are read from the mounted folder; nothing is downloaded at run time.
     HF_HUB_OFFLINE: "1"
+    # Only docker-compose.gate.yaml says there is a gate: a path left in .env does not.
+    OPENSUITE_GATE_SECRET_FILE: ""
   extra_hosts: ["host.docker.internal:host-gateway"]
   # A missing source is an error, never an empty folder created by Docker. The secrets come as one
   # folder because some are optional and their names vary (ot_password, op_key_<slug>, oa_token,

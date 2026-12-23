@@ -42,7 +42,7 @@ def test_only_the_web_page_joins_the_gates_network() -> None:
 def test_the_web_page_reads_the_gates_secret_and_will_not_start_without_it() -> None:
     web = overlay()["services"]["web"]
     assert web["environment"]["OPENSUITE_GATE_SECRET_FILE"] == "/run/secrets/gate_secret"
-    [mount] = web["volumes"]
+    mount = web["volumes"][0]
     assert mount["source"].startswith("${OPENSUITE_GATE_SECRET_FILE:?")
     assert (mount["target"], mount["read_only"]) == ("/run/secrets/gate_secret", True)
     assert mount["bind"] == {"create_host_path": False}
@@ -64,3 +64,19 @@ def test_the_web_page_reaches_its_own_api_by_a_name_no_other_project_has() -> No
     services = overlay()["services"]
     assert services["web"]["environment"]["OPENSUITE_API_URL"] == "http://opensuite-api:8000"
     assert "opensuite-api" in services["api"]["networks"]["default"]["aliases"]
+
+
+def test_the_api_is_told_of_the_gate_and_the_web_page_gets_its_token() -> None:
+    services = overlay()["services"]
+    assert services["api"]["environment"]["OPENSUITE_GATE_SECRET_FILE"]
+    web = services["web"]
+    assert web["environment"]["OPENSUITE_WEB_API_TOKEN_FILE"] == "/run/secrets/web_api_token"
+    mount = web["volumes"][1]
+    assert mount["source"] == "${OPENSUITE_SECRETS_DIR:-./secrets}/web_api_token"
+    assert (mount["target"], mount["read_only"]) == ("/run/secrets/web_api_token", True)
+    assert mount["bind"] == {"create_host_path": False}
+
+
+def test_a_gate_path_left_in_env_does_not_switch_the_api_over_without_the_overlay() -> None:
+    base = yaml.safe_load((ROOT / "docker-compose.yaml").read_text(encoding="utf-8"))
+    assert base["x-backend"]["environment"]["OPENSUITE_GATE_SECRET_FILE"] == ""

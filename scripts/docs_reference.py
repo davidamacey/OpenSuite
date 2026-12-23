@@ -56,6 +56,10 @@ SECRETS = {
         "`scripts/make_secrets.sh`",
         "SHA-256 of the Open WebUI tool's token. The token itself is in `secrets-hearth/`.",
     ),
+    "web_api_token": (
+        "`scripts/make_secrets.sh`",
+        "Token the web server shows the API when a sign-in gate is in front.",
+    ),
     "household_passphrase_argon2": (
         "`scripts/set_passphrase.py`",
         "Argon2 hash of the household passphrase.",
