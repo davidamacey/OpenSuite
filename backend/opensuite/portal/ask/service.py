@@ -23,7 +23,7 @@ from ..schemas import (
 from ..search.moments import Moment
 from ..search.service import Search
 from ..settings import PortalSettings
-from . import LlmClient, LlmUnavailableError
+from . import LlmClient, LlmRefusedError, LlmUnavailableError
 from .prompt import CitationFilter, block, messages
 
 log = logging.getLogger(__name__)
@@ -90,6 +90,8 @@ class Ask:
                     yield event
             except LlmUnavailableError:
                 yield AskFailed(code="llm_unavailable")
+            except LlmRefusedError:
+                yield AskFailed(code="llm_refused")
             except PortalError as error:
                 yield AskFailed(code=error.code)
             except STORE_ERRORS as error:

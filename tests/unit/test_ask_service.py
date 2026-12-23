@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from test_fusion import MemoryReader, asset, candidate, search_service, settings
 
-from opensuite.portal.ask import LlmUnavailableError, Message
+from opensuite.portal.ask import LlmRefusedError, LlmUnavailableError, Message
 from opensuite.portal.ask.llm import OpenAiLlm
 from opensuite.portal.ask.service import Ask, AskGate
 from opensuite.portal.errors import PortalError
@@ -101,6 +101,19 @@ async def test_a_resting_model_still_leaves_the_moments(llm: FakeLlm, kinds: lis
     assert got[-1].code == "llm_unavailable"
 
 
+async def test_a_refused_question_is_told_and_the_moments_stay() -> None:
+    class Refusing(FakeLlm):
+        async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
+            yield "No"
+            raise LlmRefusedError
+
+    got = await events(ask_service(reader_with_a_line(), Refusing()))
+
+    assert [e.type for e in got] == ["citations", "delta", "error"]
+    assert got[-1].type == "error"
+    assert got[-1].code == "llm_refused"
+
+
 async def test_with_nothing_found_the_model_is_not_asked() -> None:
     llm = FakeLlm("made up")
 
@@ -171,7 +184,8 @@ class Server:
 
     def client(self, **values: object) -> OpenAiLlm:
         transport = httpx2.MockTransport(self.handle)
-        return OpenAiLlm(settings(**values), httpx2.AsyncClient(transport=transport))
+        config = settings(llm_provider="openai", **values)
+        return OpenAiLlm(config, httpx2.AsyncClient(transport=transport))
 
 
 async def answer_of(llm: OpenAiLlm) -> list[str]:

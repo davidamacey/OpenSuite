@@ -1,4 +1,4 @@
-"""The language model server, through the OpenAI SDK. It is used, never started or stopped."""
+"""A local model server, through the OpenAI SDK. It is used, never started or stopped."""
 
 from __future__ import annotations
 

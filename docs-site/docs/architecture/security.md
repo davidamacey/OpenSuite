@@ -18,6 +18,13 @@ library with a key, and everything in OpenAudio. Connect only what every such pe
 - Plain HTTP: meant for a home network or a VPN. Never forward it to the internet.
 - No cross-origin access is allowed, and the pages load nothing from elsewhere.
 
+## What leaves your server
+
+With the default answering model, Claude, every Ask question is sent to Anthropic's API together with
+the matching moments: titles, dates, times, speaker or person names and the text around each moment.
+No audio, pictures or video are sent. Search and Home send nothing to Anthropic. To keep Ask on your
+server, set `OPENSUITE_LLM_PROVIDER=openai` and point `OPENSUITE_LLM_URL` at a local model.
+
 ## Who may call what
 
 | Caller | May use |

@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..links import visitor_hostname
 from .ask import AskService
+from .ask.anthropic_llm import AnthropicLlm
 from .ask.llm import OpenAiLlm
 from .ask.service import Ask, AskGate
 from .auth import LoginLimiter, SessionStore, ToolTokenVerifier
@@ -123,6 +124,11 @@ def _adapters(settings: PortalSettings) -> list[ProducerAdapter]:
     return adapters
 
 
+def build_llm(settings: PortalSettings) -> AnthropicLlm | OpenAiLlm:
+    """The client of the provider that answers Ask."""
+    return AnthropicLlm(settings) if settings.llm_provider == "anthropic" else OpenAiLlm(settings)
+
+
 @dataclass
 class PortalParts:
     """What the requests of one lifespan share."""
@@ -130,7 +136,7 @@ class PortalParts:
     resources: PortalResources
     adapters: list[ProducerAdapter]
     vectors: QueryVectors
-    llm: OpenAiLlm
+    llm: AnthropicLlm | OpenAiLlm
     gate: AskGate
     logins: LoginLimits
 
@@ -141,7 +147,7 @@ def _build_parts(resources: PortalResources) -> PortalParts:
         resources=resources,
         adapters=_adapters(settings),
         vectors=QueryVectors(resources.redis, settings),
-        llm=OpenAiLlm(settings),
+        llm=build_llm(settings),
         gate=AskGate(settings.ask_concurrency),
         logins=LoginLimits(redis_storage(resources.redis)),
     )

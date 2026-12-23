@@ -279,7 +279,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
+            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_refused" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
             /**
              * Type
              * @default error
@@ -367,7 +367,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
+            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_refused" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
             /** Message */
             message: string;
         };

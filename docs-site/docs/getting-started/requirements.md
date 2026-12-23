@@ -33,4 +33,5 @@ sidebar_position: 0
 
 ## Optional
 
-- A language model server with an OpenAI-compatible API, for Ask. Search works without it.
+- For Ask, an Anthropic API key (Claude, the default) or a local model server with an
+  OpenAI-compatible API. Search works without either.

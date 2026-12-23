@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAskEvent, citeSegments, endAsk, newAsk, RESTING } from './ask';
+import { applyAskEvent, citeSegments, endAsk, newAsk, REFUSED, RESTING } from './ask';
 import type { Moment } from './types';
 
 const moment = { key: 'a@0-1' } as Moment;
@@ -16,10 +16,20 @@ describe('the answer', () => {
     expect(endAsk(state)).toMatchObject({ phase: 'done', cited: [1], failure: null });
   });
 
-  it('says Glimmer is resting and keeps the moments', () => {
+  it('says the model is not available, without naming one, and keeps the moments', () => {
+    expect(RESTING).toBe(
+      'The answering model is not available right now. Here are the moments that match.'
+    );
     let state = applyAskEvent(newAsk(), { type: 'citations', moments: [moment] });
     state = applyAskEvent(state, { type: 'error', code: 'llm_unavailable' });
     expect(state).toMatchObject({ phase: 'failed', failure: RESTING, moments: [moment] });
+  });
+
+  it('says the model declined and drops what it had written', () => {
+    let state = applyAskEvent(newAsk(), { type: 'citations', moments: [moment] });
+    state = applyAskEvent(state, { type: 'delta', text: 'Half' });
+    state = applyAskEvent(state, { type: 'error', code: 'llm_refused' });
+    expect(state).toMatchObject({ phase: 'failed', failure: REFUSED, text: '', moments: [moment] });
   });
 
   it('says so when the stream stops before the end', () => {

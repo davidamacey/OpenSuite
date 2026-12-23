@@ -57,7 +57,11 @@ SECRETS = {
         "Argon2 hash of the household passphrase.",
     ),
     "ot_password": ("You", "Password of the OpenTranscribe reader account."),
-    "llm_api_key": ("You, only if needed", "Key of the language model server."),
+    "llm_api_key": (
+        "You",
+        "Anthropic API key for Ask. With the provider `openai`, the model server's key, if it "
+        "asks for one.",
+    ),
 }
 # Secrets an adapter reads by name, outside the settings classes.
 ADAPTER_SECRETS = (

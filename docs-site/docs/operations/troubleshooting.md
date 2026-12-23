@@ -22,7 +22,7 @@ Start with `docker compose ps` and `docker compose logs --tail 100 SERVICE`.
 | Search finds nothing new | Look at the Status page and `docker compose logs worker beat`. |
 | "The index is busy" | The database is overloaded or down: check `docker compose ps postgres`. |
 | A search for one very common word misses an old line | Only the newest 10 000 lines with a word are ranked by it (see [Search and ranking](../architecture/search-and-ranking.md#very-common-words)). Add a rarer word. |
-| Ask says the model is resting | The model server is off. Start it where you normally do. |
+| Ask says the answering model is not available | With Claude: is `secrets/llm_api_key` there, and is the key still valid? Restart `api` after changing it; its log gives the reason. With `OPENSUITE_LLM_PROVIDER=openai`: the model server is off. |
 | No preview for OpenAudio sounds | Expected while `secrets/oa_token` is set; see [OpenAudio](../apps/openaudio.md#a-read-token-later). |
 | A result has no Open link | The app is not in `config/apps.yaml` under the expected `id`. |
 | A database folder set by `OPENSUITE_DATA_DIR` is refused | The folder must be enterable by other users (mode 755). |

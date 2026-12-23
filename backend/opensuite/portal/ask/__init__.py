@@ -1,6 +1,7 @@
 """Questions: the best moments go to the language model, which answers with citations.
 
-``llm`` implements :class:`LlmClient`, ``service`` implements :class:`AskService`.
+``anthropic_llm`` and ``llm`` (OpenAI-compatible) implement :class:`LlmClient`, ``service``
+implements :class:`AskService`.
 """
 
 from __future__ import annotations
@@ -17,6 +18,10 @@ class LlmUnavailableError(Exception):
     """The model is off, or did not answer in time."""
 
 
+class LlmRefusedError(Exception):
+    """The model declined to answer this question."""
+
+
 @dataclass(frozen=True)
 class Message:
     """One chat message."""
@@ -26,7 +31,7 @@ class Message:
 
 
 class LlmClient(Protocol):
-    """The language model server. It is used, never started or stopped."""
+    """The answering model. It is used, never started or stopped."""
 
     async def available(self) -> bool:
         """A cheap, cached check."""
@@ -37,6 +42,7 @@ class LlmClient(Protocol):
 
         Raises:
             LlmUnavailableError: it cannot be reached or is too slow.
+            LlmRefusedError: it declined, possibly after some text.
         """
         ...
 

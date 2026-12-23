@@ -1,6 +1,6 @@
-"""A stand-in for Glimmer: the two OpenAI-compatible routes Ask uses, with a fixed cited answer.
+"""A stand-in for a local model (provider ``openai``): the two routes Ask uses, with a cited answer.
 
-``POST /_llm/down`` and ``POST /_llm/up`` switch it off and on, for the "model is resting" test.
+``POST /_llm/down`` and ``POST /_llm/up`` switch it off and on, for the "not available" test.
 """
 
 from __future__ import annotations

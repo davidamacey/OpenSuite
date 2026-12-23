@@ -10,7 +10,7 @@ OpenSuite ties together the media apps you run on your own server:
 - **Home**: one page that lists every app, shows whether it answers and opens it, also from a phone.
 - **Search**: one box that finds a moment across your recordings, sounds, photos and videos, and
   opens the right app at the right second.
-- **Ask**: a question in plain words, answered by a language model on your server, with numbered
+- **Ask**: a question in plain words, answered by Claude or by a model on your server, with numbered
   citations that point at the moments it used.
 - **A Hearth tool**: the same search from inside Open WebUI.
 

@@ -32,6 +32,8 @@ from .producers.models import ProducerKey
 
 ENV_PREFIX = "OPENSUITE_"
 SECRETS_DIR = Path("/run/secrets")
+# The model of each provider while OPENSUITE_LLM_MODEL names none.
+_DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "muse-glimmer-gptq"}
 
 
 class MissingSecretError(ValueError):
@@ -175,8 +177,9 @@ class PortalSettings(BaseSettings):
     page_size: int = Field(default=20, ge=1, le=50)
     live_deadline_ms: int = Field(default=800, ge=1, le=10_000)
 
+    llm_provider: Literal["anthropic", "openai"] = "anthropic"
     llm_url: AnyHttpUrl = AnyHttpUrl("http://vllm-glimmer-gptq:8000/v1")
-    llm_model: str = "muse-glimmer-gptq"
+    llm_model: str = ""
     llm_reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "low"
     llm_api_key: SecretStr | None = None
     llm_timeout_s: float = Field(default=120.0, gt=0, le=600)
@@ -221,6 +224,11 @@ class PortalSettings(BaseSettings):
         slugs = [library.slug for library in self.op_libraries]
         if len(set(slugs)) != len(slugs):
             raise ValueError("op_libraries: a library is listed twice")
+        return self
+
+    @model_validator(mode="after")
+    def _model_of_the_provider(self) -> Self:
+        self.llm_model = self.llm_model or _DEFAULT_MODELS[self.llm_provider]
         return self
 
     def secret(self, name: str) -> str:

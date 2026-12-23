@@ -12,14 +12,24 @@ the moment it comes from. The moments are listed under the answer as cards.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.
 - Each question stands on its own: there is no follow-up conversation yet.
 - Two questions can be answered at once. A third is asked to wait.
+- A model can decline a question. Ask then says so and shows the moments.
 
-## "Glimmer is resting"
+## Who answers
 
-The model server is started and stopped elsewhere (on a Hearth server, from Hearth), never by
-OpenSuite. While it is off, Ask still shows the moments that match and says so.
+Ask uses Claude Haiku by default: put an Anthropic API key in `secrets/llm_api_key` (create it in
+the Claude Console, [platform.claude.com](https://platform.claude.com)). To use a local model instead
+set `OPENSUITE_LLM_PROVIDER=openai` and `OPENSUITE_LLM_URL`/`OPENSUITE_LLM_MODEL`.
+
+With Claude, each question and the text of the matching moments are sent to Anthropic. See
+[security](../architecture/security.md#what-leaves-your-server).
+
+## "The answering model is not available right now"
+
+Ask says this when no model can answer: no API key, a key the API refuses, no connection, or a local
+model server that is off (OpenSuite never starts or stops one). The moments that match still show.
 
 ![An answer on a phone, with its numbered sources](../../../docs/screenshots/portal-ask-430.png)
 
-When the model is resting, the moments that match still show:
+Ask while no model answers:
 
-![Ask while the model is resting](../../../docs/screenshots/portal-ask-resting-1440.png)
+![Ask while the model is not available](../../../docs/screenshots/portal-ask-resting-1440.png)

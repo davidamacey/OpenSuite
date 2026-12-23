@@ -1,8 +1,10 @@
 import type { AskEvent, Moment } from './types';
 
 export const RESTING =
-  'Glimmer is resting (it is started from Hearth). Here are the moments that match.';
-const BUSY = 'Glimmer is busy with other questions. Try again in a moment.';
+  'The answering model is not available right now. Here are the moments that match.';
+export const REFUSED =
+  'The answering model declined to answer this question. Here are the moments that match.';
+const BUSY = 'Ask is busy with other questions. Try again in a moment.';
 const CUT_OFF = 'The answer was cut off. Try asking again.';
 const FAILED = 'The answer could not be written. Try again in a moment.';
 
@@ -32,6 +34,8 @@ export function applyAskEvent(state: AskState, event: AskEvent): AskState {
       return { ...state, phase: 'done', cited: event.cited };
     case 'error':
       if (event.code === 'llm_unavailable') return failAsk(state, RESTING);
+      // What was written before a refusal is not an answer.
+      if (event.code === 'llm_refused') return failAsk({ ...state, text: '' }, REFUSED);
       return failAsk(state, event.code === 'busy' ? BUSY : FAILED);
   }
 }
