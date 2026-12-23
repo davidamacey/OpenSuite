@@ -16,16 +16,24 @@
   }: { moment: Moment; number?: number; visual?: boolean } = $props();
 
   const timed = $derived(moment.asset.kind !== 'photo');
+  // A moment without a picture, or with one that does not load, has no picture area.
+  let pictured = $derived<boolean>(moment.has_thumbnail);
   // A cited moment leads with its picture and says the time of day, not the date alone.
-  const wide = $derived(visual && moment.has_thumbnail);
+  const wide = $derived(visual && pictured);
   const taken = $derived(moment.asset.captured_at);
   const when = $derived(visual && taken ? dateTime(taken) : shortDate(taken));
   const people = $derived([...new Set([moment.speaker, moment.person].filter(Boolean))]);
 </script>
 
-<article class="card panel" data-moment={moment.key} id={number ? `source-${number}` : undefined}>
+<article
+  class={['card', 'panel', { bare: !pictured }]}
+  data-moment={moment.key}
+  id={number ? `source-${number}` : undefined}
+>
   <div class={['head', { stacked: wide }]}>
-    <Thumb asset={moment.asset} picture={moment.has_thumbnail} {wide} />
+    {#if pictured}
+      <Thumb asset={moment.asset} {wide} onbroken={() => (pictured = false)} />
+    {/if}
     <div class="about">
       <h2>
         <!-- Stretched over the whole card, so a thumb can tap anywhere. -->
@@ -99,6 +107,11 @@
     .card:hover {
       transform: none;
     }
+  }
+
+  /* Keeps its own height beside a taller card with a picture, rather than stretch around nothing. */
+  .bare {
+    align-self: start;
   }
 
   .head {
