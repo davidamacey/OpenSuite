@@ -18,8 +18,9 @@
 # Behind a home gate (docs: "Behind the home gate") open_url is required for every app: without it
 # the card links to plain HTTP on the gate's name, which the browser refuses. Copy this file to
 # apps.yaml, uncomment the lines below and put your domain for <domain>; leave out an app the gate
-# does not serve. Each health_url needs the api container on that app's network (Hearth's already
-# is); container names are those of each app's own compose file, so check yours.
+# does not serve. Each health_url must be reachable from OpenSuite's own networks (the api container
+# is on Hearth's already, and on no gate network) or be the app's published host port; container
+# names are those of each app's own compose file, so check yours.
 title: OpenSuite
 
 groups:
