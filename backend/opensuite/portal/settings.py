@@ -132,6 +132,9 @@ class PortalSettings(BaseSettings):
     embed_revision: str = ""
     embed_threads: int = Field(default=4, ge=1, le=64)
     embed_batch: int = Field(default=256, ge=1, le=2048)
+    vector_index_min_rows: int = Field(default=100_000, ge=1)
+    vector_index_rows_per_list: int = Field(default=500, ge=1)
+    vector_index_build_threads: int = Field(default=2, ge=1, le=255)
 
     sync_interval_s: int = Field(default=120, ge=10)
     sync_refresh_per_pass: int = Field(default=25, ge=0, le=1000)

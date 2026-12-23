@@ -16,7 +16,7 @@ git-ignored `.env` and `config/apps.yaml`.
 | `tests/unit/` | Offline tests (`.venv/bin/pytest`) |
 | `tests/e2e/` | Browser tests with their own throw-away stack (`scripts/e2e.sh`) |
 
-Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). No GPU: embeddings run on the CPU, Ask uses Hearth's Glimmer.
+Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `maintenance`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). No GPU: embeddings run on the CPU, Ask uses Hearth's Glimmer.
 
 ## Commands
 

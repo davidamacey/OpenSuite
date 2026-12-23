@@ -67,6 +67,19 @@ services:
         target: /run/secrets
         read_only: true
 
+  maintenance:
+    <<: *backend
+    environment: *fakes-env
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_E2E_CONFIG_DIR:?run scripts/e2e.sh}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:?run scripts/e2e.sh}
+        target: /run/secrets
+        read_only: true
+
   beat:
     <<: *backend
     environment: *fakes-env

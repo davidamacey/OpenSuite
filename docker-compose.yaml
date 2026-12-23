@@ -187,6 +187,38 @@ services:
     cpus: ${OPENSUITE_WORKER_CPUS:-4}
     pids_limit: 512
 
+  # One slot for the hourly vector index check; a rebuild runs in Postgres, this only waits.
+  maintenance:
+    <<: *backend
+    pull_policy: never
+    command:
+      - celery
+      - -A
+      - opensuite.portal.sync.celery_app
+      - worker
+      - -Q
+      - maintenance
+      - --concurrency
+      - "1"
+      - -n
+      - maintenance@%h
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A opensuite.portal.sync.celery_app inspect ping -d "maintenance@$$HOSTNAME" --timeout 10
+      interval: 60s
+      timeout: 30s
+      start_period: 90s
+      start_interval: 5s
+      retries: 3
+    stop_grace_period: 60s
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+
   beat:
     <<: *backend
     pull_policy: never

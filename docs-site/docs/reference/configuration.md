@@ -65,6 +65,14 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_EMBED_BATCH` | `256` | whole number | Texts embedded in one batch. |
 | `OPENSUITE_WORKER_CPUS` | `4` | whole number | CPU limit of the worker container. |
 
+## Vector index
+
+| Variable | Default | Type | Meaning |
+| --- | --- | --- | --- |
+| `OPENSUITE_VECTOR_INDEX_MIN_ROWS` | `100000` | whole number | The vector index is built again when its table outgrows it (checked hourly): one list below this many vectors. |
+| `OPENSUITE_VECTOR_INDEX_ROWS_PER_LIST` | `500` | whole number | Vectors per list from the number above up to 2 million (VectorChord's rows / 500). |
+| `OPENSUITE_VECTOR_INDEX_BUILD_THREADS` | `2` | whole number | Database CPU threads the rebuild uses; at 1 million vectors 4 threads took about 5 minutes. |
+
 ## Synchronisation
 
 | Variable | Default | Type | Meaning |

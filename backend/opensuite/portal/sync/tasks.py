@@ -33,6 +33,7 @@ from ..db.session import create_engine, session_factory
 from ..embed import Embedder, load_embedder
 from ..embed.fastembed_embedder import configured_revision
 from ..index import DeleteGuardError, IndexWriter, PassResult, SourceCursor, SyncErrorCode
+from ..index.vector_index import Resize, Sizing, resize
 from ..index.writer import PostgresIndexWriter
 from ..producers.base import (
     AssetSkipped,
@@ -54,6 +55,9 @@ from .celery_app import (
     SCHEDULE_TASK,
     SOURCE_TASK,
     TIME_LIMIT_S,
+    VECTOR_INDEX_SOFT_TIME_LIMIT_S,
+    VECTOR_INDEX_TASK,
+    VECTOR_INDEX_TIME_LIMIT_S,
     app,
     settings,
 )
@@ -385,6 +389,20 @@ async def _prune() -> None:
         await writer.prune_runs(RUNS_KEPT_DAYS)
 
 
+async def _resize_vector_index() -> Resize:
+    # The build outlasts the request path's statement limit; the task's time limit bounds it.
+    engine = create_engine(settings, statement_timeout_ms=VECTOR_INDEX_TIME_LIMIT_S * 1000)
+    sizing = Sizing(
+        min_rows=settings.vector_index_min_rows,
+        rows_per_list=settings.vector_index_rows_per_list,
+        build_threads=settings.vector_index_build_threads,
+    )
+    try:
+        return await resize(engine, sizing)
+    finally:
+        await engine.dispose()
+
+
 @cache
 def _redis() -> Redis:
     return Redis.from_url(
@@ -450,3 +468,23 @@ def embed_pending() -> None:
 def prune_runs() -> None:
     """Forget old run records."""
     asyncio.run(_prune())
+
+
+@app.task(
+    name=VECTOR_INDEX_TASK,
+    time_limit=VECTOR_INDEX_TIME_LIMIT_S,
+    soft_time_limit=VECTOR_INDEX_SOFT_TIME_LIMIT_S,
+)
+def size_vector_index() -> None:
+    """Build the vector index again when its table has outgrown it; not while embedding."""
+    if _embed_lock().locked():
+        log.info("vector index: embedding is running, checked again next hour")
+        return
+    done = asyncio.run(_resize_vector_index())
+    log.info(
+        "vector index: %s (%d vectors, %d lists, %d wanted)",
+        done.outcome,
+        done.rows,
+        done.lists,
+        done.wanted,
+    )

@@ -25,11 +25,12 @@ flowchart LR
 | `api` | 5574, loopback only | The API; also `opensuite-api:8000` on the shared network |
 | `worker` | none | Celery: synchronisation and embeddings |
 | `beat` | none | Celery's scheduler |
+| `maintenance` | none | Celery, one slot: rebuilds the vector index when the library outgrows it |
 | `migrate` | none | Applies the database changes, then exits |
 | `postgres` | none | PostgreSQL 18 with pgvector and VectorChord |
 | `redis` | none | Job queue, sessions, sign-in limits, cached query vectors |
 
-One backend image runs `api`, `worker`, `beat` and `migrate`.
+One backend image runs `api`, `worker`, `maintenance`, `beat` and `migrate`.
 
 Each app is read through one adapter that turns its answers into the same internal shapes: assets,
 tracks, items and people. When an app offers a change feed of its own, only its adapter changes.

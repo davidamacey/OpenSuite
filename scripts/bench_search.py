@@ -4,7 +4,8 @@
 usage: bench_search.py [--items 1000000] [--queries 200] [--keep NAME] [--url postgresql+psycopg://...]
 
 Makes a database of its own on the server of ``--url`` (default ``MIGRATION_TEST_URL``: the
-test stack), migrates and fills it, runs the queries with no live producers and drops it.
+test stack), migrates and fills it, sizes the vector index as the hourly maintenance task would,
+runs the queries with no live producers and drops it.
 ``--keep NAME`` fills a database of that name once and keeps it: a later run with the same name
 migrates it to head and measures again without seeding (1 M items take about six minutes).
 Drop it when done. Fails when the 95th percentile is above the target. The db tests use the
@@ -39,6 +40,7 @@ from sqlalchemy.pool import NullPool
 from opensuite.portal.db.models import EMBEDDING_DIM
 from opensuite.portal.db.session import session_factory
 from opensuite.portal.index.reader import SqlIndexReader
+from opensuite.portal.index.vector_index import Sizing, resize
 from opensuite.portal.schemas import SearchParams
 from opensuite.portal.search.service import Apps, QueryVectors, Search
 from opensuite.portal.settings import PortalSettings
@@ -199,6 +201,26 @@ def _query(rng: np.random.Generator, number: int) -> str:
     return " ".join(words)
 
 
+async def _size_vector_index(url: str) -> None:
+    """What the maintenance task does once the library has grown to this size."""
+    settings = PortalSettings()
+    sizing = Sizing(
+        min_rows=settings.vector_index_min_rows,
+        rows_per_list=settings.vector_index_rows_per_list,
+        build_threads=settings.vector_index_build_threads,
+    )
+    engine = create_async_engine(url, poolclass=NullPool)
+    started = time.perf_counter()
+    try:
+        done = await resize(engine, sizing)
+    finally:
+        await engine.dispose()
+    print(
+        f"vector index: {done.outcome}, {done.lists} -> {done.wanted} lists "
+        f"in {time.perf_counter() - started:.0f} s"
+    )
+
+
 async def _time_queries(url: str, queries: int) -> list[float]:
     settings = PortalSettings.model_validate({"cursor_secret": secrets.token_hex()})
     timeout = f"-c statement_timeout={settings.db_statement_timeout_ms}"
@@ -233,15 +255,16 @@ def main() -> int:
     if not args.url:
         parser.error("give --url or set MIGRATION_TEST_URL")
     if args.keep:
-        spent = asyncio.run(
-            _time_queries(kept_database(args.url, args.keep, args.items), args.queries)
-        )
+        url = kept_database(args.url, args.keep, args.items)
+        asyncio.run(_size_vector_index(url))
+        spent = asyncio.run(_time_queries(url, args.queries))
     else:
         with scratch_database(args.url) as url:
             engine = create_engine(url, poolclass=NullPool)
             with engine.begin() as connection:
                 _timed_seed(connection, args.items)
             engine.dispose()
+            asyncio.run(_size_vector_index(url))
             spent = asyncio.run(_time_queries(url, args.queries))
     p95 = statistics.quantiles(spent, n=20)[-1]
     print(

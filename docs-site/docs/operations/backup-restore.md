@@ -15,7 +15,7 @@ sidebar_position: 1
 ```bash
 docker compose exec -T postgres pg_dump -U opensuite -Fc opensuite > opensuite.dump
 
-docker compose stop api worker beat
+docker compose stop api worker maintenance beat
 docker compose exec -T postgres pg_restore -U opensuite -d opensuite --clean --if-exists < opensuite.dump
 docker compose up -d
 ```
