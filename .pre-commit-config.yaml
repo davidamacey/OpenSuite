@@ -198,6 +198,43 @@ repos:
         language_version: system
 
 
+  # Frontend checks, run from frontend/ with its own node_modules (npm ci). A missing node_modules
+  # fails the hook instead of passing vacuously.
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier --check (frontend)
+        entry: bash -c 'cd frontend && exec node_modules/.bin/prettier --check .'
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+      - id: eslint
+        name: eslint (frontend)
+        entry: bash -c 'cd frontend && exec node_modules/.bin/eslint .'
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+      - id: api-types
+        name: Frontend types match the OpenAPI contract
+        entry: bash -c 'cd frontend && exec npm run -s types:check'
+        language: system
+        pass_filenames: false
+        files: ^(contracts/openapi\.json|frontend/src/lib/api/schema\.d\.ts)$
+      - id: svelte-check
+        name: svelte-check (0 errors, 0 warnings)
+        entry: bash -c 'cd frontend && exec npm run -s check'
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+        stages: [pre-push]
+      - id: knip
+        name: knip (unused files, exports and packages)
+        entry: bash -c 'cd frontend && exec npm run -s knip'
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+        stages: [pre-push]
+
   # This repo will be public: no home-network address, personal e-mail or credential in a tracked file.
   - repo: local
     hooks:
