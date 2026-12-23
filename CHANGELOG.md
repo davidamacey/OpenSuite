@@ -10,6 +10,8 @@ All notable changes to this project are written here. The format follows
 
 - The web app runs on SvelteKit 3.7 and adapter-node 6, which closes GHSA-pfhg-q3qv-9q6r,
   GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j and GHSA-6cf5-gc4q-fm3x.
+- The docs site builds with domutils 4.1.2 and parse5 8.1.1 (GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr, GHSA-wp8c-jm64-5g84).
 
 ## [0.1.0] - 2026-12-23
 
