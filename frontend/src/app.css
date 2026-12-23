@@ -2,8 +2,8 @@
 :root {
   color-scheme: dark;
   --base: #14151d;
-  --glass: rgb(18 20 30 / 66%);
-  --glass-strong: rgb(18 20 30 / 76%);
+  --glass: rgb(18 20 30 / 56%);
+  --glass-strong: rgb(18 20 30 / 68%);
   --edge: rgb(255 255 255 / 14%);
   --text: #f7f5f2;
   --soft: #e4e2ea;
