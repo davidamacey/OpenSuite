@@ -34,7 +34,10 @@ addopts = "--strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 timeout = 60
-markers = ["e2e: needs the running compose stacks and a browser"]
+markers = [
+    "db: needs a PostgreSQL with VectorChord (MIGRATION_TEST_URL)",
+    "e2e: needs the running compose stacks and a browser",
+]
 
 [tool.ruff.lint.isort]
 known-first-party = ["opensuite", "conftest"]

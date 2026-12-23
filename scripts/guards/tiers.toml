@@ -16,6 +16,13 @@ needs = []
 paths = ["tests/contract/**", "tests/fakes/**"]
 markers = []
 
+[tier.db]
+description = "Migrations, repositories and query plans on a real PostgreSQL."
+runs = ".venv/bin/pytest tests/db -m db"
+needs = ["docker"]
+paths = ["tests/db/**"]
+markers = ["db"]
+
 [tier.e2e]
 description = "The page in a real browser against the running containers."
 runs = "scripts/e2e.sh"
