@@ -110,3 +110,24 @@ jobs:
           scripts/db_stack.sh up > /dev/null
           eval "$(scripts/db_stack.sh env)"
           .venv/bin/pytest tests/db -v -m db
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Placeholders for interpolation only; nothing is started and no file is read from them.
+      OPENSUITE_SECRETS_DIR: ./ci-placeholder
+      OPENSUITE_HEARTH_NETWORK: ci-placeholder
+      OPENSUITE_E2E_CONFIG_DIR: ./ci-placeholder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every compose file and overlay parses
+        run: |
+          for files in docker-compose.yaml \
+            docker-compose.yaml:docker-compose.prod.yml \
+            docker-compose.yaml:docker-compose.e2e.yaml \
+            docker-compose.test.yaml \
+            tests/e2e/compose.yaml; do
+            echo "$files"
+            COMPOSE_FILE="$files" docker compose --env-file /dev/null config -q
+          done
