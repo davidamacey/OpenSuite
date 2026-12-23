@@ -183,20 +183,77 @@ async def test_only_a_changed_track_is_replaced(
     assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(1, 3)]
 
 
+def labelled(kind: str, label: str, person: str | None = None) -> TrackDoc:
+    """As OpenAudio and OpenProcessor give events, objects and faces: a label and no text."""
+    item = ItemDoc(start_s=0, end_s=1, label=label, person_external_id=person)
+    return TrackDoc(kind=kind, items=(item,))
+
+
 async def test_a_renamed_person_relabels_their_items_and_marks_them(
     index: writer.PostgresIndexWriter, engine: AsyncEngine
 ) -> None:
     source_id = await source(index)
     await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Ann")])
-    await index.save_asset(source_id, ref("a"), doc("a", track("face", "", person="p1")))
+    said = track("transcript", "hello", person="p1")
+    await index.save_asset(source_id, ref("a"), doc("a", labelled("face", "Ann", "p1"), said))
     async with engine.begin() as connection:
         await connection.execute(text("UPDATE item SET needs_embedding = false"))
 
     assert await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Ann")]) == 0
     assert await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Anne")]) == 1
 
-    items = await rows(engine, "SELECT speaker, needs_embedding FROM item WHERE kind = 'face'")
-    assert items == [("Anne", True)]
+    items = await rows(
+        engine,
+        "SELECT kind, label, speaker, needs_embedding FROM item WHERE person_id IS NOT NULL "
+        "ORDER BY kind",
+    )
+    assert items == [("face", "Anne", "Anne", True), ("transcript", None, "Anne", True)]
+
+
+async def test_a_label_is_embedded_and_a_changed_one_again(
+    index: writer.PostgresIndexWriter,
+) -> None:
+    source_id = await source(index)
+    await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Ann")])
+    await index.save_asset(source_id, ref("a"), doc("a", labelled("face", "Ann", "p1"), title=""))
+    first = await index.pending_embeddings(10)
+    assert [p.text for p in first] == ["Ann"]  # once, though the speaker is Ann too
+    await index.save_embeddings(
+        model="m", revision="r", dim=384, vectors=[(first[0].item_id, [1.0] + [0.0] * 383)]
+    )
+
+    await index.save_asset(source_id, ref("a", "2"), doc("a", labelled("face", "Bo"), title=""))
+
+    assert [p.text for p in await index.pending_embeddings(10)] == ["Bo"]
+
+
+async def test_a_track_the_asset_no_longer_has_is_deleted(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    both = doc("a", track("transcript", "one"), labelled("event", "Bark"))
+    await index.save_asset(source_id, ref("a"), both)
+
+    await index.save_asset(source_id, ref("a", "2"), doc("a", track("transcript", "one")))
+
+    assert await rows(engine, "SELECT kind FROM track ORDER BY kind") == [
+        ("title",),
+        ("transcript",),
+    ]
+    assert len(await rows(engine, "SELECT 1 FROM item")) == 2
+    assert await rows(engine, "SELECT item_count FROM source") == [(2,)]
+
+
+async def test_an_asset_with_empty_tracks_is_stored(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    empty = doc("a", track("transcript"), track("summary"), title="")
+
+    await index.save_asset(source_id, ref("a"), empty)
+
+    assert await index.fingerprints(source_id, ["a"]) == {"a": "1"}
+    assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(1, 0)]
 
 
 async def test_the_stalest_assets_come_back_as_references(

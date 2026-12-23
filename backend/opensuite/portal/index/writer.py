@@ -25,6 +25,7 @@ from sqlalchemy import (
     Update,
     all_,
     any_,
+    case,
     delete,
     func,
     insert,
@@ -124,14 +125,20 @@ def relabel_statement(source_id: int, external_ids: Sequence[str]) -> Update:
             Person.source_id == source_id,
             _in(Person.external_id, external_ids),
         )
-        .values(speaker=Person.name, needs_embedding=True)
+        .values(
+            speaker=Person.name,
+            # A face's label is the person's name.
+            label=case((Item.kind == "face", Person.name), else_=Item.label),
+            needs_embedding=True,
+        )
         .execution_options(synchronize_session=False)
     )
 
 
 def pending_statement(limit: int) -> Select[int, str]:
     """Q-embed: the partial index ``ix_item_needs_embedding``."""
-    text = func.concat_ws(" ", Item.label, Item.speaker, Item.text)
+    # A face's speaker repeats its label.
+    text = func.concat_ws(" ", Item.label, func.nullif(Item.speaker, Item.label), Item.text)
     return (
         select(Item.id, func.left(text, MAX_EMBED_CHARS))
         .where(Item.needs_embedding)
@@ -142,9 +149,13 @@ def pending_statement(limit: int) -> Select[int, str]:
 
 def prune_statement(older_than_days: int) -> Delete:
     """``ix_sync_run_source_id_started_at``, source by source."""
-    return delete(SyncRun).where(
-        SyncRun.source_id == Source.id,
-        SyncRun.started_at < func.now() - timedelta(days=older_than_days),
+    return (
+        delete(SyncRun)
+        .where(
+            SyncRun.source_id == Source.id,
+            SyncRun.started_at < func.now() - timedelta(days=older_than_days),
+        )
+        .execution_options(synchronize_session=False)
     )
 
 
@@ -253,7 +264,8 @@ async def _replace_tracks(
     if stale:
         counted = select(func.count()).select_from(Item).where(_in(Item.track_id, stale))
         removed = (await session.execute(counted)).scalar_one()
-        await session.execute(delete(TrackRow).where(_in(TrackRow.id, stale)))
+        gone = delete(TrackRow).where(_in(TrackRow.id, stale))
+        await session.execute(gone.execution_options(synchronize_session=False))
 
     fresh = {name: track for name, track in wanted.items() if name not in kept}
     if not fresh:
@@ -383,8 +395,8 @@ class PostgresIndexWriter:
                 values |= {"failures": 0, "next_attempt_at": None, "last_success_at": func.now()}
                 if result.full:
                     values["last_full_at"] = result.started_at
-                if result.groups:
-                    values["groups"] = dict(result.groups)
+                # Empty after a partial pass, so the next one lists every group.
+                values["groups"] = dict(result.groups)
             else:
                 wait = result.retry_after_s
                 if wait is None:
@@ -475,7 +487,8 @@ class PostgresIndexWriter:
         for batch in batched(doomed, DELETE_BATCH):
             async with self._sessions.begin() as session:
                 items = (await session.execute(item_count_statement(batch))).scalar_one()
-                await session.execute(delete(Asset).where(_in(Asset.id, batch)))
+                gone = delete(Asset).where(_in(Asset.id, batch))
+                await session.execute(gone.execution_options(synchronize_session=False))
                 await session.execute(_count(source_id, assets=-len(batch), items=-items))
         return len(doomed)
 
