@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { isAssetId } from '$lib/portal/access';
-import { captionsVtt } from '$lib/portal/media';
-import type { Context } from '$lib/portal/types';
-import { callApi } from '$lib/server/api';
+import { isAssetId } from '#lib/portal/access.ts';
+import { captionsVtt } from '#lib/portal/media.ts';
+import type { Context } from '#lib/portal/types.ts';
+import { callApi } from '#lib/server/api.ts';
 import type { RequestHandler } from './$types';
 
 /** The transcript around a moment as the captions of its video. */

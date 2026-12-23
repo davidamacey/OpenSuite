@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { safeNext } from '$lib/portal/access';
-import { signIn, signOut } from '$lib/server/session';
+import { safeNext } from '#lib/portal/access.ts';
+import { signIn, signOut } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ url }) => ({ next: safeNext(url.searchParams.get('next')) });

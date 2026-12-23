@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import AppCard from '$lib/components/AppCard.svelte';
-  import Backdrop from '$lib/components/Backdrop.svelte';
-  import SearchBox from '$lib/components/SearchBox.svelte';
-  import { filterGroups } from '$lib/filter';
-  import { createLivePage } from '$lib/live.svelte';
-  import { checkedAgo, clockTime, greeting, periodOf } from '$lib/words';
+  import AppCard from '#lib/components/AppCard.svelte';
+  import Backdrop from '#lib/components/Backdrop.svelte';
+  import SearchBox from '#lib/components/SearchBox.svelte';
+  import { filterGroups } from '#lib/filter.ts';
+  import { createLivePage } from '#lib/live.svelte.ts';
+  import { checkedAgo, clockTime, greeting, periodOf } from '#lib/words.ts';
 
   let { data } = $props();
 

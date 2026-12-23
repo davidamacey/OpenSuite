@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { appName, KIND_LABELS } from '$lib/portal/labels';
+  import { appName, KIND_LABELS } from '#lib/portal/labels.ts';
   import {
     toParams,
     toggleApp,
@@ -9,8 +9,8 @@
     toggleYear,
     yearOf,
     type SearchState
-  } from '$lib/portal/query';
-  import type { ProducerKey, SearchKind, SearchResult } from '$lib/portal/types';
+  } from '#lib/portal/query.ts';
+  import type { ProducerKey, SearchKind, SearchResult } from '#lib/portal/types.ts';
 
   let { query, facets }: { query: SearchState; facets: SearchResult['facets'] | null } = $props();
 

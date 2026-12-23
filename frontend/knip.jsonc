@@ -1,0 +1,4 @@
+{
+  // SvelteKit reads src/env.ts by name; knip 6.57.0 does not know that yet.
+  "entry": ["src/env.ts"]
+}

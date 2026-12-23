@@ -1,5 +1,5 @@
-import { callApi, passOn } from '$lib/server/api';
-import { refuseUnlessJson } from '$lib/server/session';
+import { callApi, passOn } from '#lib/server/api.ts';
+import { refuseUnlessJson } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';
 
 // Longer than the API's own limit on an answer, so the API's message arrives first.

@@ -2,15 +2,15 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import FacetBar from '$lib/components/portal/FacetBar.svelte';
-  import MomentCard from '$lib/components/portal/MomentCard.svelte';
-  import PortalShell from '$lib/components/portal/PortalShell.svelte';
-  import QueryBar from '$lib/components/portal/QueryBar.svelte';
-  import { indexAge } from '$lib/portal/format';
-  import { appName } from '$lib/portal/labels';
-  import { toParams } from '$lib/portal/query';
-  import { appendMoments } from '$lib/portal/results';
-  import type { Refusal, SearchResult } from '$lib/portal/types';
+  import FacetBar from '#lib/components/portal/FacetBar.svelte';
+  import MomentCard from '#lib/components/portal/MomentCard.svelte';
+  import PortalShell from '#lib/components/portal/PortalShell.svelte';
+  import QueryBar from '#lib/components/portal/QueryBar.svelte';
+  import { indexAge } from '#lib/portal/format.ts';
+  import { appName } from '#lib/portal/labels.ts';
+  import { toParams } from '#lib/portal/query.ts';
+  import { appendMoments } from '#lib/portal/results.ts';
+  import type { Refusal, SearchResult } from '#lib/portal/types.ts';
 
   let { data } = $props();
 

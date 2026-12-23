@@ -1,7 +1,7 @@
 <script lang="ts">
   import Search from '@lucide/svelte/icons/search';
   import { resolve } from '$app/paths';
-  import { MAX_QUERY_CHARS, toParams, type SearchState } from '$lib/portal/query';
+  import { MAX_QUERY_CHARS, toParams, type SearchState } from '#lib/portal/query.ts';
 
   let { mode, query }: { mode: 'search' | 'ask'; query: SearchState } = $props();
 

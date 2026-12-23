@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AppCardData } from '$lib/api/types';
+  import type { AppCardData } from '#lib/api/types.ts';
 
   let { status, label }: { status: AppCardData['status']; label: string } = $props();
 </script>

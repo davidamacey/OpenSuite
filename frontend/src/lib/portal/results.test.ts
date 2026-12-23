@@ -11,6 +11,6 @@ describe('results', () => {
   });
 
   it('links a moment to its second', () => {
-    expect(momentHref(moment('a'))).toBe('/moment/abc?t=12.5');
+    expect(momentHref(moment('a'))).toBe('moment/abc?t=12.5');
   });
 });

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import type { Pathname } from '$app/types';
-  import PortalShell from '$lib/components/portal/PortalShell.svelte';
+  import type { Path } from '$app/types';
+  import PortalShell from '#lib/components/portal/PortalShell.svelte';
 
   let { data, form } = $props();
 
@@ -23,7 +23,7 @@
       });
       if (answer.ok) {
         // Checked on the server to be a path of this site.
-        await goto(resolve(data.next as Pathname), { invalidateAll: true });
+        await goto(resolve(data.next.slice(1) as Path), { refreshAll: true });
         return;
       }
       retryAfter = Number(answer.headers.get('retry-after')) || null;

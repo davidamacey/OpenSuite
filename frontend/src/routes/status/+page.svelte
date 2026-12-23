@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { invalidateAll } from '$app/navigation';
-  import PortalShell from '$lib/components/portal/PortalShell.svelte';
-  import StatusPill from '$lib/components/StatusPill.svelte';
-  import { dateTime } from '$lib/portal/format';
-  import { APP_NAMES, SOURCE_STATES } from '$lib/portal/labels';
-  import type { SourceStatus } from '$lib/portal/types';
+  import { refreshAll } from '$app/navigation';
+  import PortalShell from '#lib/components/portal/PortalShell.svelte';
+  import StatusPill from '#lib/components/StatusPill.svelte';
+  import { dateTime } from '#lib/portal/format.ts';
+  import { APP_NAMES, SOURCE_STATES } from '#lib/portal/labels.ts';
+  import type { SourceStatus } from '#lib/portal/types.ts';
 
   let { data } = $props();
 
@@ -20,7 +20,7 @@
 
   onMount(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void invalidateAll();
+      if (document.visibilityState === 'visible') void refreshAll();
     }, 15_000);
     return () => clearInterval(timer);
   });

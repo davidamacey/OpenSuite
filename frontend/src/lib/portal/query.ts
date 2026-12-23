@@ -16,7 +16,7 @@ export type SearchState = {
 
 const day = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
 
-export function readQuery(params: URLSearchParams): SearchState {
+export function readQuery(params: Pick<URLSearchParams, 'get' | 'getAll'>): SearchState {
   const app = params.get('app');
   return {
     q: (params.get('q') ?? '').trim().slice(0, MAX_QUERY_CHARS),

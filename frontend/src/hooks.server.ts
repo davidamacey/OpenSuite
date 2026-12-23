@@ -1,10 +1,11 @@
-import { json, redirect, type Handle, type RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { needsSession } from '$lib/portal/access';
-import { allowMedia } from '$lib/portal/media';
-import type { AppsPage } from '$lib/api/types';
-import { requestApps } from '$lib/server/api';
-import { sessionToken } from '$lib/server/session';
+import { redirect, type RequestEvent } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { OPENSUITE_REQUIRE_SIGNIN } from '$app/env/private';
+import { needsSession } from '#lib/portal/access.ts';
+import { allowMedia } from '#lib/portal/media.ts';
+import type { AppsPage } from '#lib/api/types.ts';
+import { requestApps } from '#lib/server/api.ts';
+import { sessionToken } from '#lib/server/session.ts';
 
 const CSP = 'content-security-policy';
 
@@ -24,11 +25,14 @@ async function apps(event: RequestEvent): Promise<AppsPage['groups'][number]['ap
  * itself; this only spares the visitor a page that could not load.
  */
 export const handle: Handle = async ({ event, resolve }) => {
-  const required = env.OPENSUITE_REQUIRE_SIGNIN?.toLowerCase() !== 'false';
+  const required = OPENSUITE_REQUIRE_SIGNIN?.toLowerCase() !== 'false';
   const { pathname, search } = event.url;
   if (required && needsSession(pathname) && !sessionToken(event.cookies)) {
     if (pathname.startsWith('/v1/')) {
-      return json({ code: 'signin_required', message: 'Please sign in.' }, { status: 401 });
+      return Response.json(
+        { code: 'signin_required', message: 'Please sign in.' },
+        { status: 401 }
+      );
     }
     redirect(303, `/signin?next=${encodeURIComponent(pathname + search)}`);
   }

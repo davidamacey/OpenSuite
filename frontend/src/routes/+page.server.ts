@@ -1,5 +1,5 @@
-import type { AppsPage } from '$lib/api/types';
-import { requestApps } from '$lib/server/api';
+import type { AppsPage } from '#lib/api/types.ts';
+import { requestApps } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ request }) => {

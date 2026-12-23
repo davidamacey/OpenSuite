@@ -1,13 +1,13 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import type { Refusal } from '$lib/portal/types';
+import { OPENSUITE_API_URL } from '$app/env/private';
+import type { Refusal } from '#lib/portal/types.ts';
 import { clearSession, sessionToken } from './session';
 
 const TIMEOUT_MS = 5000;
 const PORTAL_TIMEOUT_MS = 10_000;
 
 function apiUrl(path: string): URL {
-  return new URL(path, env.OPENSUITE_API_URL || 'http://127.0.0.1:5574');
+  return new URL(path, OPENSUITE_API_URL || 'http://127.0.0.1:5574');
 }
 
 /** Ask the API for the page, telling it which host the visitor used so links point there. */

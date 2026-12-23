@@ -3,14 +3,14 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import AskAnswer from '$lib/components/portal/AskAnswer.svelte';
-  import MomentCard from '$lib/components/portal/MomentCard.svelte';
-  import PortalShell from '$lib/components/portal/PortalShell.svelte';
-  import QueryBar from '$lib/components/portal/QueryBar.svelte';
-  import { applyAskEvent, endAsk, failAsk, newAsk, type AskState } from '$lib/portal/ask';
-  import { askBody, readQuery, type SearchState } from '$lib/portal/query';
-  import { readAskEvents } from '$lib/portal/sse';
-  import type { Refusal } from '$lib/portal/types';
+  import AskAnswer from '#lib/components/portal/AskAnswer.svelte';
+  import MomentCard from '#lib/components/portal/MomentCard.svelte';
+  import PortalShell from '#lib/components/portal/PortalShell.svelte';
+  import QueryBar from '#lib/components/portal/QueryBar.svelte';
+  import { applyAskEvent, endAsk, failAsk, newAsk, type AskState } from '#lib/portal/ask.ts';
+  import { askBody, readQuery, type SearchState } from '#lib/portal/query.ts';
+  import { readAskEvents } from '#lib/portal/sse.ts';
+  import type { Refusal } from '#lib/portal/types.ts';
 
   const query = $derived(readQuery(page.url.searchParams));
   let answer = $state<AskState | null>(null);
