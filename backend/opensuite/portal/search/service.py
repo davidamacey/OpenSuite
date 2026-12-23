@@ -15,6 +15,8 @@ from uuid import UUID
 
 from prometheus_client import Histogram
 from redis.asyncio import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from ...links import app_url
 from ...registry import AppEntry
@@ -81,7 +83,9 @@ class QueryVectors:
         """The vector of ``q``, or None while there is no model."""
         model = f"{self._settings.embed_model}\0{self._settings.embed_revision}\0{q}"
         key = f"opensuite:qvec:{hashlib.sha256(model.encode()).hexdigest()}"
-        kept = await self._redis.get(key)
+        kept = None
+        with suppress(RedisConnectionError, RedisTimeoutError):
+            kept = await self._redis.get(key)
         if kept is not None:
             cached: list[float] = json.loads(kept)
             return cached
@@ -93,7 +97,8 @@ class QueryVectors:
         except (OSError, RuntimeError, ValueError) as error:
             log.warning("search is by words only: embedding failed (%s)", type(error).__name__)
             return None
-        await self._redis.set(key, json.dumps(vector), ex=QUERY_VECTOR_TTL_S)
+        with suppress(RedisConnectionError, RedisTimeoutError):
+            await self._redis.set(key, json.dumps(vector), ex=QUERY_VECTOR_TTL_S)
         return vector
 
 

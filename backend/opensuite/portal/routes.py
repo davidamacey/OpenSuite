@@ -1,11 +1,14 @@
 """The portal's HTTP routes: thin adapters over the services of ``search``, ``ask`` and ``auth``.
 
-Each ``get_*`` provider answers 503 ``not_ready`` until the service behind it is wired here.
+The ``get_*`` providers build each request's services. What the process's requests share (the
+adapters, the embedding model, the model client and its two places) is built on first use.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Coroutine
+from dataclasses import dataclass
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -15,16 +18,21 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.routing import APIRoute
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from prometheus_client import generate_latest
-from redis.exceptions import ConnectionError as RedisConnectionError
-from redis.exceptions import TimeoutError as RedisTimeoutError
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..links import visitor_hostname
 from .ask import AskService
+from .ask.llm import OpenAiLlm
+from .ask.service import Ask, AskGate
 from .auth import LoginLimiter, SessionStore, ToolTokenVerifier
-from .errors import ErrorCode, PortalError, not_ready
+from .auth.limits import LoginLimits, redis_storage
+from .auth.sessions import RedisSessions
+from .auth.tool_token import HashedToolToken
+from .errors import ErrorCode, PortalError
+from .index import IndexReader
+from .index.reader import STORE_ERRORS, SqlIndexReader
+from .producers.base import ProducerAdapter
+from .producers.registry import build_adapters
 from .resources import PortalResources
 from .schemas import (
     AskEvent,
@@ -38,8 +46,10 @@ from .schemas import (
     StatusOut,
 )
 from .search import LibraryService, SearchService
+from .search.service import Apps, Library, QueryVectors, Search
+from .settings import MissingSecretError, PortalSettings
 
-_UNAVAILABLE = (PoolTimeoutError, OperationalError, RedisConnectionError, RedisTimeoutError)
+log = logging.getLogger(__name__)
 
 
 def _refusal(error: PortalError) -> JSONResponse:
@@ -69,7 +79,7 @@ class PortalRoute(APIRoute):
                 return _refusal(error)
             except RequestValidationError as error:
                 return _refusal(_invalid(error))
-            except _UNAVAILABLE:
+            except STORE_ERRORS:
                 return _refusal(
                     PortalError(503, "index_unavailable", "The index is busy.", retry_after=5)
                 )
@@ -99,34 +109,107 @@ async def get_session(resources: Resources) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-def get_session_store() -> SessionStore:
+def _adapters(settings: PortalSettings) -> list[ProducerAdapter]:
+    """The adapters that can be built: one producer that is not set up leaves the others."""
+    adapters: list[ProducerAdapter] = []
+    for key in settings.enabled_producers:
+        try:
+            one = settings.model_copy(update={"enabled_producers": (key,)})
+            adapters.extend(build_adapters(one))
+        except MissingSecretError as error:
+            log.error("no adapter for %s: %s", key, error)
+        except (ImportError, AttributeError, ValueError) as error:
+            log.error("no adapter for %s: %s", key, type(error).__name__)
+    return adapters
+
+
+@dataclass
+class PortalParts:
+    """What the requests of one lifespan share."""
+
+    resources: PortalResources
+    adapters: list[ProducerAdapter]
+    vectors: QueryVectors
+    llm: OpenAiLlm
+    gate: AskGate
+    logins: LoginLimits
+
+
+def _build_parts(resources: PortalResources) -> PortalParts:
+    settings = resources.settings
+    parts = PortalParts(
+        resources=resources,
+        adapters=_adapters(settings),
+        vectors=QueryVectors(resources.redis, settings),
+        llm=OpenAiLlm(settings),
+        gate=AskGate(settings.ask_concurrency),
+        logins=LoginLimits(redis_storage(resources.redis)),
+    )
+    resources.closers.extend([parts.llm.aclose, *(a.aclose for a in parts.adapters)])
+    return parts
+
+
+async def get_parts(request: Request, resources: Resources) -> PortalParts:
+    """Built on first use. Nothing here waits, so two requests cannot both build it."""
+    parts: PortalParts | None = getattr(request.app.state, "portal_parts", None)
+    if parts is None or parts.resources is not resources:
+        parts = request.app.state.portal_parts = _build_parts(resources)
+    return parts
+
+
+Parts = Annotated[PortalParts, Depends(get_parts)]
+
+
+async def get_reader(session: Annotated[AsyncSession, Depends(get_session)]) -> IndexReader:
+    """The index, on this request's session."""
+    return SqlIndexReader(session)
+
+
+Reader = Annotated[IndexReader, Depends(get_reader)]
+
+
+def get_apps(request: Request, parts: Parts) -> Apps:
+    """The adapters and Home's app list, for links."""
+    return Apps(parts.adapters, request.app.state.registry.apps)
+
+
+Linked = Annotated[Apps, Depends(get_apps)]
+
+
+def get_session_store(resources: Resources) -> SessionStore:
     """Sign-in sessions."""
-    raise not_ready()
+    return RedisSessions(resources.redis, resources.settings)
 
 
-def get_tool_tokens() -> ToolTokenVerifier:
+def get_tool_tokens(resources: Resources) -> ToolTokenVerifier:
     """The Open WebUI tool's token."""
-    raise not_ready()
+    return HashedToolToken(resources.settings)
 
 
-def get_login_limiter() -> LoginLimiter:
+def get_login_limiter(parts: Parts) -> LoginLimiter:
     """The limit on sign-in attempts."""
-    raise not_ready()
+    return parts.logins
 
 
-def get_search_service() -> SearchService:
+def _search(resources: Resources, parts: Parts, reader: Reader, apps: Linked) -> Search:
+    return Search(reader, apps, parts.vectors, resources.settings)
+
+
+def get_search_service(search: Annotated[Search, Depends(_search)]) -> SearchService:
     """Search."""
-    raise not_ready()
+    return search
 
 
-def get_library_service() -> LibraryService:
+def get_library_service(reader: Reader, apps: Linked) -> LibraryService:
     """One asset, its thumbnail and the state of the index."""
-    raise not_ready()
+    return Library(reader, apps)
 
 
-def get_ask_service() -> AskService:
+def get_ask_service(
+    resources: Resources, parts: Parts, reader: Reader, search: Annotated[Search, Depends(_search)]
+) -> AskService:
     """Questions."""
-    raise not_ready()
+    return Ask(search, reader, parts.llm, parts.gate, resources.settings)
 
 
 def get_hostname(
@@ -177,7 +260,7 @@ async def require_session_or_tool(
 SIGNED_IN = [Depends(require_session)]
 SIGNED_IN_OR_TOOL = [Depends(require_session_or_tool)]
 Hostname = Annotated[str, Depends(get_hostname)]
-Library = Annotated[LibraryService, Depends(get_library_service)]
+LibraryDep = Annotated[LibraryService, Depends(get_library_service)]
 
 
 @router.post("/v1/session")
@@ -222,7 +305,7 @@ async def search(
 @router.get("/v1/assets/{asset}/context", dependencies=SIGNED_IN_OR_TOOL)
 async def asset_context(
     asset: UUID,
-    library: Library,
+    library: LibraryDep,
     hostname: Hostname,
     t: Annotated[float, Query(ge=0)] = 0,
     span: Annotated[float, Query(gt=0, le=300)] = 60,
@@ -237,7 +320,7 @@ async def asset_context(
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}, "image/png": {}, "image/webp": {}}}},
 )
-async def asset_thumbnail(asset: UUID, library: Library) -> Response:
+async def asset_thumbnail(asset: UUID, library: LibraryDep) -> Response:
     """A small picture, fetched from the app that has it."""
     thumbnail = await library.thumbnail(asset)
     return Response(
@@ -285,7 +368,7 @@ async def ask(
 
 
 @router.get("/v1/index/status", dependencies=SIGNED_IN)
-async def index_status(library: Library) -> StatusOut:
+async def index_status(library: LibraryDep) -> StatusOut:
     """Each account's last synchronisation."""
     return await library.status()
 
