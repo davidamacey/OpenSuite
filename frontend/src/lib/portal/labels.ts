@@ -4,7 +4,8 @@ import type { Moment, ProducerKey, SearchKind, SourceStatus } from './types';
 export const APP_NAMES: Record<ProducerKey, string> = {
   opentranscribe: 'OpenTranscribe',
   openaudio: 'OpenAudio',
-  openprocessor: 'OpenProcessor'
+  openprocessor: 'OpenProcessor',
+  'ring-detector': 'Ring Detector'
 };
 
 export const KIND_LABELS: Record<SearchKind, string> = {

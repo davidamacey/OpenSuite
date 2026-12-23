@@ -1,0 +1,40 @@
+{
+  "provenance": {
+    "producer": "OpenRingDetector main 7930d76; read from source, nothing run.",
+    "schema": "ring_detector/api/schemas.py::SubjectOut"
+  },
+  "body": [
+    {
+      "uuid": "00000000-0000-7000-8000-000000000021",
+      "name": "housekeeper",
+      "kind": "person",
+      "description": "",
+      "plate": "",
+      "notify_arrival": true,
+      "notify_departure": true,
+      "pay_on_departure": false,
+      "pay_amount": null,
+      "pay_url": "",
+      "examples": 3,
+      "counter_examples": 0,
+      "here_since": null,
+      "last_seen_at": null
+    },
+    {
+      "uuid": "00000000-0000-7000-8000-000000000022",
+      "name": "cleaner van",
+      "kind": "vehicle",
+      "description": "",
+      "plate": "",
+      "notify_arrival": true,
+      "notify_departure": true,
+      "pay_on_departure": false,
+      "pay_amount": null,
+      "pay_url": "",
+      "examples": 3,
+      "counter_examples": 0,
+      "here_since": null,
+      "last_seen_at": null
+    }
+  ]
+}

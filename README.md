@@ -15,8 +15,9 @@ Documentation: <https://davidamacey.github.io/OpenSuite/> (source in [`docs-site
 - **Open WebUI tool**: the same search from a chat.
 
 It reads [OpenTranscribe](docs-site/docs/apps/opentranscribe.md),
-[OpenAudio](docs-site/docs/apps/openaudio.md) and
-[OpenProcessor](docs-site/docs/apps/openprocessor.md), and never writes to them.
+[OpenAudio](docs-site/docs/apps/openaudio.md),
+[OpenProcessor](docs-site/docs/apps/openprocessor.md) and
+[Ring Detector](docs-site/docs/apps/ring-detector.md), and never writes to them.
 
 **Before you connect an app:** there is one household sign-in and no per-person permissions yet.
 Everybody who signs in can find everything the reader credentials can see. Keep it on your home

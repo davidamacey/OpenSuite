@@ -6,6 +6,13 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The ring detector as a fourth app: visits of named people and vehicles, and camera events, are
+  searchable and can be asked about. It needs the secret file `ring_read_token`;
+  `OPENSUITE_RING_PLACE` names the place. A migration adds it to the database. An `.env` with its
+  own `OPENSUITE_ENABLED_PRODUCERS` needs `ring-detector` added.
+
 ### Changed
 
 - Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`

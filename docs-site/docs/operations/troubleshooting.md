@@ -18,7 +18,7 @@ Start with `docker compose ps` and `docker compose logs --tail 100 SERVICE`.
 | Status shows **Sign-in refused** | Wrong password or an expired key. See the app's page under Connecting the apps. |
 | Status shows **Trying again later** | The app is down, or its address is wrong from inside a container. |
 | Status shows **Paused to protect the index** | Shares or a key's project changed and much content vanished. Restore access. If the removal is meant, raise `OPENSUITE_SYNC_MAX_DELETE_FRACTION` for one pass, then set it back. |
-| An app is missing from Status | OpenTranscribe needs `OPENSUITE_OT_USERNAME`; an OpenProcessor library needs its key file. The worker's log names a library whose key is not set. |
+| An app is missing from Status | OpenTranscribe needs `OPENSUITE_OT_USERNAME`; an OpenProcessor library needs its key file; Ring Detector needs `secrets/ring_read_token`. The worker's log names what is not set. |
 | Search finds nothing new | Look at the Status page and `docker compose logs worker beat`. |
 | "The index is busy" | The database is overloaded or down: check `docker compose ps postgres`. |
 | A search for one very common word misses an old line | Only the newest 10 000 lines with a word are ranked by it (see [Search and ranking](../architecture/search-and-ranking.md#very-common-words)). Add a rarer word. |

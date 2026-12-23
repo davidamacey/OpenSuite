@@ -17,6 +17,7 @@ const sidebars: SidebarsConfig = {
       'apps/opentranscribe',
       'apps/openaudio',
       'apps/openprocessor',
+      'apps/ring-detector',
     ]),
     category('Using OpenSuite', [
       'using/home',

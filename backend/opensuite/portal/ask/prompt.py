@@ -28,6 +28,7 @@ _APP_NAMES = {
     "opentranscribe": "OpenTranscribe",
     "openaudio": "OpenAudio",
     "openprocessor": "OpenProcessor",
+    "ring-detector": "Ring Detector",
 }
 _CITATION = re.compile(r"\[\s*(\d{1,3}(?:\s*,\s*\d{1,3})*)\s*\]")
 # The end of a piece that may still grow into a citation.

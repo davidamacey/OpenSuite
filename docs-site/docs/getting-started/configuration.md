@@ -30,7 +30,8 @@ run `docker compose restart api`. A bad file stops the API at start and the log 
 | `expected` | `false` shows "Not installed" rather than "Down" while nothing answers. |
 
 Search results open in an app through the same list: the entry's `id` must be `opentranscribe`,
-`openaudio` or `openprocessor`. A result from an app that is not listed has no Open link.
+`openaudio`, `openprocessor` or `ring-detector`. A result from an app that is not listed has no
+Open link.
 
 ## The database folder
 

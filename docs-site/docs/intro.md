@@ -14,13 +14,14 @@ OpenSuite ties together the media apps you run on your own server:
   citations that point at the moments it used.
 - **A Hearth tool**: the same search from inside Open WebUI.
 
-It reads from three apps:
+It reads from four apps:
 
 | App | What becomes searchable |
 | --- | --- |
 | [OpenTranscribe](apps/opentranscribe.md) | What was said, by whom, summaries and titles |
 | [OpenAudio](apps/openaudio.md) | Sound events, labels, emotion, transcripts and captions |
 | [OpenProcessor](apps/openprocessor.md) | Faces, objects, text in pictures, captions and people |
+| [Ring Detector](apps/ring-detector.md) | Visits of named people and vehicles, and camera events |
 
 ## What it does not do
 

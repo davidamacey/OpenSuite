@@ -45,6 +45,8 @@ everyone may see everything.
   never a service key.
 - OpenAudio: none exists today. Its API is open to whoever reaches its port; that is a property of
   that app which OpenSuite cannot close. The optional `oa_token` secret is for when it can.
+- Ring Detector: its `READ_TOKEN`, which only reads. Who came to the house and when becomes
+  searchable by everybody who signs in, and goes to the answering model when Ask uses it.
 
 ## Content and logs
 

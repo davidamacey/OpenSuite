@@ -1,0 +1,172 @@
+{
+  "provenance": {
+    "producer": "OpenRingDetector main 7930d76; read from source, nothing run.",
+    "schema": "ring_detector/api/schemas.py::EventDetail"
+  },
+  "body": {
+    "00000000-0000-7000-8000-000000000003": {
+      "uuid": "00000000-0000-7000-8000-000000000003",
+      "camera": "Porch",
+      "camera_uuid": "00000000-0000-7000-8000-000000000032",
+      "kind": "motion",
+      "occurred_at": "2026-12-15T18:40:00Z",
+      "status": "done",
+      "category": "wildlife",
+      "labels": {
+        "deer": 2
+      },
+      "subjects": [],
+      "alerts": [
+        "Deer"
+      ],
+      "summary": "Two deer walk past the steps.",
+      "incident": null,
+      "important": false,
+      "starred": false,
+      "has_clip": true,
+      "has_poster": true,
+      "duration_s": 24.5,
+      "url": "http://localhost:9554/events/00000000-0000-7000-8000-000000000003",
+      "match": null,
+      "error": null,
+      "ring_description": null,
+      "described_by": null,
+      "describe_status": "done",
+      "frames": [
+        {
+          "uuid": "00000000-0000-7000-8000-000000000400",
+          "t_s": 1.0,
+          "available": true,
+          "detections": [
+            {
+              "uuid": "00000000-0000-7000-8000-000000000041",
+              "label": "deer",
+              "score": 0.9,
+              "x": 0,
+              "y": 0,
+              "w": 0.5,
+              "h": 0.5,
+              "plate": null,
+              "subject_uuid": null,
+              "subject": null,
+              "subject_score": null,
+              "teachable": null
+            }
+          ]
+        }
+      ],
+      "visits": [],
+      "previous": null,
+      "next": null,
+      "processing": {}
+    },
+    "00000000-0000-7000-8000-000000000002": {
+      "uuid": "00000000-0000-7000-8000-000000000002",
+      "camera": "Driveway",
+      "camera_uuid": "00000000-0000-7000-8000-000000000031",
+      "kind": "motion",
+      "occurred_at": "2026-12-15T15:05:00Z",
+      "status": "done",
+      "category": "known",
+      "labels": {
+        "person": 1,
+        "car": 1
+      },
+      "subjects": [
+        "housekeeper"
+      ],
+      "alerts": [],
+      "summary": "A woman carries a bucket to the door.",
+      "incident": null,
+      "important": false,
+      "starred": false,
+      "has_clip": true,
+      "has_poster": true,
+      "duration_s": 24.5,
+      "url": "http://localhost:9554/events/00000000-0000-7000-8000-000000000002",
+      "match": null,
+      "error": null,
+      "ring_description": null,
+      "described_by": null,
+      "describe_status": "done",
+      "frames": [
+        {
+          "uuid": "00000000-0000-7000-8000-000000000400",
+          "t_s": 1.0,
+          "available": true,
+          "detections": [
+            {
+              "uuid": "00000000-0000-7000-8000-000000000042",
+              "label": "person",
+              "score": 0.9,
+              "x": 0,
+              "y": 0,
+              "w": 0.5,
+              "h": 0.5,
+              "plate": null,
+              "subject_uuid": "00000000-0000-7000-8000-000000000021",
+              "subject": "housekeeper",
+              "subject_score": null,
+              "teachable": null
+            },
+            {
+              "uuid": "00000000-0000-7000-8000-000000000043",
+              "label": "car",
+              "score": 0.9,
+              "x": 0,
+              "y": 0,
+              "w": 0.5,
+              "h": 0.5,
+              "plate": null,
+              "subject_uuid": null,
+              "subject": null,
+              "subject_score": null,
+              "teachable": null
+            }
+          ]
+        }
+      ],
+      "visits": [],
+      "previous": null,
+      "next": null,
+      "processing": {}
+    },
+    "00000000-0000-7000-8000-000000000001": {
+      "uuid": "00000000-0000-7000-8000-000000000001",
+      "camera": "Porch",
+      "camera_uuid": "00000000-0000-7000-8000-000000000032",
+      "kind": "motion",
+      "occurred_at": "2026-12-14T09:00:00Z",
+      "status": "done",
+      "category": "quiet",
+      "labels": {},
+      "subjects": [],
+      "alerts": [],
+      "summary": null,
+      "incident": null,
+      "important": false,
+      "starred": false,
+      "has_clip": false,
+      "has_poster": false,
+      "duration_s": null,
+      "url": "http://localhost:9554/events/00000000-0000-7000-8000-000000000001",
+      "match": null,
+      "error": null,
+      "ring_description": null,
+      "described_by": null,
+      "describe_status": "done",
+      "frames": [
+        {
+          "uuid": "00000000-0000-7000-8000-000000000400",
+          "t_s": 1.0,
+          "available": true,
+          "detections": []
+        }
+      ],
+      "visits": [],
+      "previous": null,
+      "next": null,
+      "processing": {}
+    }
+  }
+}

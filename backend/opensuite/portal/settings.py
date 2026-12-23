@@ -150,6 +150,7 @@ class PortalSettings(BaseSettings):
         "opentranscribe",
         "openaudio",
         "openprocessor",
+        "ring-detector",
     )
 
     ot_mode: Literal["current"] = "current"
@@ -170,6 +171,11 @@ class PortalSettings(BaseSettings):
     op_libraries: Annotated[tuple[OpLibrary, ...], NoDecode] = ()
     op_timeout_s: float = Field(default=15.0, gt=0, le=120)
     op_max_rps: float = Field(default=10.0, gt=0, le=100)
+
+    ring_url: AnyHttpUrl = AnyHttpUrl("http://ring-detector-api:8000")
+    ring_place: str = Field(default="", max_length=80)
+    ring_timeout_s: float = Field(default=15.0, gt=0, le=120)
+    ring_max_rps: float = Field(default=5.0, gt=0, le=100)
 
     search_candidates: int = Field(default=200, ge=1, le=1000)
     rrf_k: int = Field(default=60, ge=1)

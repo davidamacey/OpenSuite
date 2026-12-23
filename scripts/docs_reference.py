@@ -75,6 +75,11 @@ ADAPTER_SECRETS = (
         "You, only if needed",
         "OpenAudio read token, once that app issues one. While it is set, previews are off.",
     ),
+    (
+        "ring_read_token",
+        "You",
+        "Ring Detector's read-only token (its `READ_TOKEN`). Without it, it is not read.",
+    ),
 )
 ENTRY = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")
 
