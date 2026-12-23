@@ -235,6 +235,15 @@ repos:
         files: ^frontend/
         stages: [pre-push]
 
+  # hadolint uses the binary on PATH. Pin the same version in CI and put it first on PATH locally.
+  - repo: local
+    hooks:
+      - id: hadolint
+        name: hadolint (Dockerfiles)
+        entry: hadolint
+        language: system
+        files: (^|/)(Dockerfile[^/]*|[^/]*\.Dockerfile)$
+
   # This repo will be public: no home-network address, personal e-mail or credential in a tracked file.
   - repo: local
     hooks:

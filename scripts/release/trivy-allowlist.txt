@@ -1,3 +1,23 @@
 # Accepted vulnerability findings, one per line: `CVE-ID # reason`.
 # A line with no reason makes scripts/trivy_gate.sh fail. Review at every release and delete a
 # line when the fix ships. This file starts empty on purpose.
+
+# Accepted 2026-12-22: Debian 13 base-image packages with no fixed version yet. Both containers run
+# as a non-root user with a read-only filesystem, no capabilities and no-new-privileges
+# (docker-compose.yaml), and the app starts no other program. Re-check when the base digests move.
+CVE-2026-76642 # util-linux mount hooks: needs setuid mount, which no-new-privileges blocks; never run
+CVE-2026-78408 # util-linux nsenter: needs a privileged operator running nsenter; never run
+CVE-2026-78409 # util-linux X-mount.subdir: needs setuid mount and an fstab entry; neither usable
+CVE-2026-78410 # util-linux bind mounts: needs setuid mount and an fstab entry; neither usable
+CVE-2026-91094 # dpkg-source quilt unpacking: no source package is unpacked at run time
+CVE-2026-54369 # libacl symlink traversal: needs a privileged caller; the app has no privileges
+CVE-2026-146838 # glibc CP1255/CP1258 wide-character conversion: the images use no such locale
+CVE-2025-69720 # ncurses infocmp command: never run, the containers have no terminal
+CVE-2026-119373 # libsqlite3: neither app opens a SQLite database (Node bundles its own copy)
+CVE-2026-119374 # libsqlite3: neither app opens a SQLite database (Node bundles its own copy)
+CVE-2026-119379 # libsqlite3 session changesets: neither app opens a SQLite database
+CVE-2026-119586 # sqlite3 shell .recover: the shell is not in the images
+CVE-2026-154739 # libsqlite3 FTS5: neither app runs SQL
+CVE-2026-154740 # libsqlite3 FTS5: neither app runs SQL
+CVE-2026-16742 # systemd-homed service: not in the images, only client libraries are
+CVE-2026-9538 # Perl Archive::Tar: neither app runs Perl

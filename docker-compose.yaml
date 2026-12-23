@@ -1,0 +1,33 @@
+name: opensuite
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  api:
+    <<: *service
+    build: ./backend
+    image: opensuite-api:dev
+    ports: ["127.0.0.1:5574:8000"]
+    environment:
+      OPENSUITE_CONFIG_DIR: /config
+      OPENSUITE_PROBE_HOST: ${OPENSUITE_PROBE_HOST:-host.docker.internal}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./config:/config:ro"]
+
+  web:
+    <<: *service
+    build: ./frontend
+    image: opensuite-web:dev
+    ports: ["${OPENSUITE_BIND:-127.0.0.1}:5573:3000"]
+    environment:
+      OPENSUITE_API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
