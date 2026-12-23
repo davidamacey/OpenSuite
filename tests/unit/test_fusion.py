@@ -6,18 +6,23 @@ The builders and in-memory stand-ins here are shared by the other portal tests.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import cast
+from types import SimpleNamespace
+from typing import Any, cast
 from uuid import UUID
 
 import pytest
 from redis.asyncio import Redis
+from sqlalchemy import make_url
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from opensuite.portal.embed import Embedder
 from opensuite.portal.errors import PortalError
 from opensuite.portal.index import AssetRow, Candidate, ItemRow, Snippet, SourceRow, Window
+from opensuite.portal.index.reader import SqlIndexReader
 from opensuite.portal.producers.base import ProducerAdapter, ProducerUnavailable
 from opensuite.portal.producers.models import (
     AppPath,
@@ -335,3 +340,62 @@ async def test_an_asset_of_an_account_that_is_gone_has_no_link_and_no_picture() 
 
     assert context.open is None
     assert refused.value.code == "not_found"
+
+
+class Model:
+    model_name, revision, dim = "bge", "abc123", 384
+
+    async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        return [await self.embed_query(t) for t in texts]
+
+    async def embed_query(self, text: str) -> list[float]:
+        return [0.5] * self.dim
+
+
+class RecordingSession:
+    """A database session that keeps the statements and finds nothing."""
+
+    def __init__(self) -> None:
+        self.statements: list[Any] = []
+
+    @asynccontextmanager
+    async def begin(self) -> AsyncIterator[None]:
+        yield
+
+    async def execute(self, statement: Any) -> Any:
+        self.statements.append(statement)
+        return SimpleNamespace(all=list)
+
+    def vector_queries(self) -> list[tuple[str, dict[str, Any]]]:
+        dialect = make_url("postgresql+psycopg://").get_dialect()()
+        compiled = [s.compile(dialect=dialect) for s in self.statements]
+        return [(str(c), dict(c.params)) for c in compiled if "item_embedding" in str(c)]
+
+
+async def search_the_database(vectors: QueryVectors, q: str) -> RecordingSession:
+    session = RecordingSession()
+    reader = SqlIndexReader(cast(AsyncSession, session), lambda: vectors.model)
+    await Search(reader, Apps((), ()), vectors, settings()).search(SearchParams(q=q), host="nas")
+    return session
+
+
+async def test_only_vectors_of_the_model_that_made_the_query_are_compared() -> None:
+    redis, config = cast(Redis, MemoryRedis()), settings()
+    loaded = QueryVectors(redis, config, load=lambda _: Model())
+    first = await search_the_database(loaded, "dog")
+    # Another process's worth of state: the vector now comes from the cache, no model is loaded.
+    cached = await search_the_database(QueryVectors(redis, config, load=no_model), "dog")
+
+    for session in (first, cached):
+        [(sql, params)] = session.vector_queries()
+        assert "item_embedding.model_id = (SELECT embed_model.id" in sql
+        assert "bge@abc123" in params.values()
+
+
+async def test_without_a_model_no_vectors_are_compared() -> None:
+    vectors = QueryVectors(cast(Redis, MemoryRedis()), settings(), load=no_model)
+
+    session = await search_the_database(vectors, "dog")
+
+    assert session.vector_queries() == []
+    assert session.statements

@@ -160,9 +160,11 @@ async def get_parts(request: Request, resources: Resources) -> PortalParts:
 Parts = Annotated[PortalParts, Depends(get_parts)]
 
 
-async def get_reader(session: Annotated[AsyncSession, Depends(get_session)]) -> IndexReader:
+async def get_reader(
+    session: Annotated[AsyncSession, Depends(get_session)], parts: Parts
+) -> IndexReader:
     """The index, on this request's session."""
-    return SqlIndexReader(session)
+    return SqlIndexReader(session, lambda: parts.vectors.model)
 
 
 Reader = Annotated[IndexReader, Depends(get_reader)]

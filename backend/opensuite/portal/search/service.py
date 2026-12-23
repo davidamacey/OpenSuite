@@ -68,6 +68,15 @@ class QueryVectors:
         self._lock = asyncio.Lock()
         self._embedder: Embedder | None = None
         self._retry_at = 0.0
+        self._made_by: str | None = None
+
+    @property
+    def model(self) -> str | None:
+        """The ``embed_model.name`` ("name@revision") of the vectors this gives out.
+
+        None until one has been given. A process has one configured model.
+        """
+        return self._made_by
 
     async def _model(self) -> Embedder | None:
         async with self._lock:
@@ -87,8 +96,9 @@ class QueryVectors:
         with suppress(RedisConnectionError, RedisTimeoutError):
             kept = await self._redis.get(key)
         if kept is not None:
-            cached: list[float] = json.loads(kept)
-            return cached
+            cached: tuple[str, list[float]] = json.loads(kept)
+            self._made_by = cached[0]
+            return cached[1]
         embedder = await self._model()
         if embedder is None:
             return None
@@ -97,8 +107,10 @@ class QueryVectors:
         except (OSError, RuntimeError, ValueError) as error:
             log.warning("search is by words only: embedding failed (%s)", type(error).__name__)
             return None
+        self._made_by = f"{embedder.model_name}@{embedder.revision}"
         with suppress(RedisConnectionError, RedisTimeoutError):
-            await self._redis.set(key, json.dumps(vector), ex=QUERY_VECTOR_TTL_S)
+            kept_as = json.dumps([self._made_by, vector])
+            await self._redis.set(key, kept_as, ex=QUERY_VECTOR_TTL_S)
         return vector
 
 

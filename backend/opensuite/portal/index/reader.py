@@ -7,7 +7,7 @@ language model is being called.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -36,7 +36,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..db.models import Asset, Item, ItemEmbedding, Person, Producer, Source
+from ..db.models import Asset, EmbedModel, Item, ItemEmbedding, Person, Producer, Source
 from ..producers.models import AssetKind, ProducerKey
 from ..schemas import ItemKind, SearchFilters, SearchKind
 from . import AssetRow, Candidate, ItemRow, Snippet, SourceRow, Window
@@ -157,13 +157,21 @@ def lexical_statement(q: str, filters: SearchFilters, limit: int) -> Query:
     )
 
 
-def nearest_statement(vector: Sequence[float], filters: SearchFilters, limit: int) -> Query:
-    """Q-vec: ``ix_item_embedding_embedding``. Ordered by distance alone, so the index serves it."""
+def nearest_statement(
+    vector: Sequence[float], model: str, filters: SearchFilters, limit: int
+) -> Query:
+    """Q-vec: ``ix_item_embedding_embedding``. Ordered by distance alone, so the index serves it.
+
+    Vectors of another model cannot be compared with this one: only those of ``model`` (an
+    ``embed_model.name``) are read. Items it has not embedded yet are still found by their words.
+    """
     wanted = bindparam("vector", list(vector), type_=ItemEmbedding.embedding.type)
     distance = ItemEmbedding.embedding.op("<=>", return_type=Float)(wanted)
     joined = _candidate_columns().select_from(ItemEmbedding)
+    current = select(EmbedModel.id).where(EmbedModel.name == model).scalar_subquery()
     return (
         _candidates(joined.join(Item, Item.id == ItemEmbedding.item_id), filters)
+        .where(ItemEmbedding.model_id == current)
         .order_by(distance)
         .limit(limit)
     )
@@ -338,10 +346,14 @@ def parse_headline(headline: str) -> Snippet:
 
 
 class SqlIndexReader:
-    """:class:`IndexReader` on one request's session."""
+    """:class:`IndexReader` on one request's session.
 
-    def __init__(self, session: AsyncSession) -> None:
+    ``embed_model`` names the model that makes the query vectors, once one has been made.
+    """
+
+    def __init__(self, session: AsyncSession, embed_model: Callable[[], str | None]) -> None:
         self._session = session
+        self._embed_model = embed_model
 
     async def _rows(self, statement: Query) -> Sequence[Row[Any]]:
         async with self._session.begin():
@@ -355,7 +367,10 @@ class SqlIndexReader:
         self, vector: Sequence[float], filters: SearchFilters, limit: int
     ) -> list[Candidate]:
         """The items whose vectors are closest, closest first."""
-        statement = nearest_statement(vector, filters, limit)
+        model = self._embed_model()
+        if model is None:
+            return []
+        statement = nearest_statement(vector, model, filters, limit)
         return [_candidate(row) for row in await self._rows(statement)]
 
     async def by_external_ids(

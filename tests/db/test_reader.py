@@ -53,12 +53,17 @@ FROM track t CROSS JOIN (VALUES (0, 'the kettle is boiling'), (30, 'walk the dog
 WHERE t.kind = 'transcript';
 INSERT INTO item (track_id, asset_id, kind, label, person_id)
 SELECT t.id, t.asset_id, 'face', 'Ann', (SELECT id FROM person) FROM track t WHERE t.kind = 'face';
-INSERT INTO embed_model (name, revision, dim) VALUES ('synthetic', '0', 384);
+INSERT INTO embed_model (name, revision, dim)
+VALUES ('synthetic@0', '0', 384), ('earlier@1', '1', 384);
 INSERT INTO item_embedding (item_id, model_id, embedding)
-SELECT id, (SELECT id FROM embed_model),
+SELECT id, (SELECT id FROM embed_model WHERE name = 'synthetic@0'),
        (ARRAY[CASE WHEN text = 'good night' THEN 1 ELSE 0 END, 1] || array_fill(0, ARRAY[382]))
        ::vector
 FROM item;
+-- One line still has the vector of an earlier model, closer to the test's query than any other.
+UPDATE item_embedding SET model_id = (SELECT id FROM embed_model WHERE name = 'earlier@1'),
+       embedding = (ARRAY[1, 1] || array_fill(0, ARRAY[382]))::vector
+WHERE item_id = (SELECT id FROM item WHERE text = 'the kettle is boiling');
 """
 
 
@@ -76,7 +81,7 @@ def url() -> Iterator[str]:
 async def reader(url: str) -> AsyncIterator[SqlIndexReader]:
     engine = create_async_engine(url, poolclass=NullPool)
     async with session_factory(engine)() as session:
-        yield SqlIndexReader(session)
+        yield SqlIndexReader(session, lambda: "synthetic@0")
     await engine.dispose()
 
 
@@ -109,9 +114,18 @@ async def test_a_face_is_found_with_its_person(reader: SqlIndexReader) -> None:
 async def test_the_closest_vector_comes_first(reader: SqlIndexReader) -> None:
     vector = [1.0, 1.0] + [0.0] * 382
 
-    found = await reader.nearest(vector, SearchFilters(kind=["said"]), 2)
+    found = await reader.nearest(vector, SearchFilters(kind=["said"]), 10)
 
-    assert (len(found), found[0].start_s) == (2, 500)
+    assert [c.start_s for c in found] == [500, 30]
+
+
+async def test_a_vector_of_another_model_is_never_returned(reader: SqlIndexReader) -> None:
+    vector = [1.0, 1.0] + [0.0] * 382
+
+    found = await reader.nearest(vector, ANY, 10)
+    [by_words] = await reader.lexical("kettle", ANY, 10)
+
+    assert by_words.item_id not in [c.item_id for c in found]
 
 
 async def test_live_hits_map_to_assets_only_where_the_filters_allow(

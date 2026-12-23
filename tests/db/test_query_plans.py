@@ -81,7 +81,7 @@ def test_the_nearest_vectors_come_from_the_vector_index(engine: Engine) -> None:
     random.seed(1)
     vector = [random.random() - 0.5 for _ in range(384)]
 
-    nodes = explain(engine, reader.nearest_statement(vector, ANY, 200))
+    nodes = explain(engine, reader.nearest_statement(vector, "synthetic@0", ANY, 200))
 
     assert_served_by(nodes, "ix_item_embedding_embedding")
 

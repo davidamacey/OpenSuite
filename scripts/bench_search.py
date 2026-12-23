@@ -42,6 +42,8 @@ from opensuite.portal.settings import PortalSettings
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 TARGET_P95_MS = 300.0
+# As the writer names a model: "name@revision".
+MODEL = "synthetic@0"
 ITEMS_PER_ASSET = 20
 VOCABULARY = 2000
 WORDS_PER_ITEM = 8
@@ -120,10 +122,11 @@ def seed(connection: Connection, items: int) -> None:
         "vocabulary": VOCABULARY,
         "words": WORDS_PER_ITEM,
         "dim": EMBEDDING_DIM,
+        "model": MODEL,
     }
     connection.execute(text("SELECT setseed(0.5)"))
     connection.execute(
-        text("INSERT INTO embed_model (name, revision, dim) VALUES ('synthetic', '0', :dim)"),
+        text("INSERT INTO embed_model (name, revision, dim) VALUES (:model, '0', :dim)"),
         values,
     )
     for statement in (_SOURCES, _ASSETS, _TRACKS, _ITEMS, _VECTORS):
@@ -140,7 +143,7 @@ class _NoCache:
 
 
 class _RandomModel:
-    model_name = revision = "synthetic"
+    model_name, revision = MODEL.split("@")
     dim = EMBEDDING_DIM
 
     def __init__(self, rng: np.random.Generator) -> None:
@@ -171,7 +174,9 @@ async def _time_queries(url: str, queries: int) -> list[float]:
             params = SearchParams(q=_query(rng, number))
             started = time.perf_counter()
             async with sessions() as session:
-                service = Search(SqlIndexReader(session), Apps((), ()), vectors, settings)
+                service = Search(
+                    SqlIndexReader(session, lambda: vectors.model), Apps((), ()), vectors, settings
+                )
                 await service.search(params, host="bench.test")
             spent.append((time.perf_counter() - started) * 1000)
     finally:
