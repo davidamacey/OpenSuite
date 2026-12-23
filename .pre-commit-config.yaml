@@ -114,7 +114,7 @@ repos:
         stages: [pre-push]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix, --show-fixes]
@@ -208,7 +208,7 @@ repos:
 
   # Needs node on PATH (language_version: system). Put the rule choices in .markdownlint-cli2.yaml.
   - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.24.2
+    rev: v0.25.0
     hooks:
       - id: markdownlint-cli2
         language_version: system
