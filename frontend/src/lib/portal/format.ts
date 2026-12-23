@@ -1,3 +1,5 @@
+import type { Asset } from './types';
+
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
 
 /** A place in a recording: "12:34", or "1:02:03" past the hour. */
@@ -7,6 +9,14 @@ export function timecode(seconds: number): string {
   const hours = Math.floor(whole / 3600);
   const minutes = Math.floor(whole / 60) % 60;
   return hours ? `${hours}:${two(minutes)}:${two(whole % 60)}` : `${minutes}:${two(whole % 60)}`;
+}
+
+/**
+ * The place in a file worth naming: not for a photo, and not the very start, which for a camera
+ * clip says nothing.
+ */
+export function placeIn(kind: Asset['kind'], seconds: number): string | null {
+  return kind === 'photo' || seconds < 1 ? null : timecode(seconds);
 }
 
 export function shortDate(iso: string | null): string {
