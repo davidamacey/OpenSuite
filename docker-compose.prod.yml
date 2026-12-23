@@ -1,0 +1,30 @@
+# Published images from Docker Hub instead of a local build (scripts/release/build_push.sh makes
+# them). Use it with the main file, either on each command:
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yml up -d
+# or with one line in .env (add docker-compose.override.yaml to it if you have one):
+#   COMPOSE_FILE=docker-compose.yaml:docker-compose.prod.yml
+# Pin a release with IMAGE_TAG in .env. Merge rules and `!reset`:
+# https://docs.docker.com/reference/compose-file/merge/
+
+x-backend: &backend
+  image: davidamacey/opensuite-api:${IMAGE_TAG:-latest}
+  pull_policy: missing
+
+services:
+  postgres:
+    image: davidamacey/opensuite-postgres:${IMAGE_TAG:-latest}
+    build: !reset null
+    pull_policy: missing
+
+  migrate: *backend
+  api:
+    <<: *backend
+    build: !reset null
+  worker: *backend
+  maintenance: *backend
+  beat: *backend
+
+  web:
+    image: davidamacey/opensuite-web:${IMAGE_TAG:-latest}
+    build: !reset null
+    pull_policy: missing

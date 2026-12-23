@@ -13,6 +13,9 @@ docker compose up -d --build
 docker compose logs migrate
 ```
 
+With [published images](install.md#published-images-or-your-own-build), set the new `IMAGE_TAG`
+and run `docker compose pull && docker compose up -d` instead of the first command.
+
 `migrate` applies the database changes before the API, the worker and the scheduler start. If it
 fails, those three stay stopped and its log says why.
 

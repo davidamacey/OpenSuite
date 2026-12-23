@@ -7,8 +7,8 @@
 
 Run it after a change to either source; ``--check`` writes nothing and fails on a stale page (the
 ``docs-reference-current`` hook). It also fails when a setting has no entry in ``.env.example``,
-when ``.env.example`` or ``docker-compose.yaml`` names a variable nothing reads, and when a secret
-has no description here.
+when ``.env.example`` or a compose file names a variable nothing reads, and when a secret has no
+description here.
 """
 
 from __future__ import annotations
@@ -36,7 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIGURATION = ROOT / "docs-site/docs/reference/configuration.md"
 API = ROOT / "docs-site/docs/reference/api.md"
 ENV_EXAMPLE = ROOT / ".env.example"
-COMPOSE = ROOT / "docker-compose.yaml"
+# The files that read .env: the stack and its overlay for published images.
+COMPOSE_FILES = (ROOT / "docker-compose.yaml", ROOT / "docker-compose.prod.yml")
 CONTRACT = ROOT / "contracts/openapi.json"
 PREFIX = "OPENSUITE_"
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -164,7 +165,7 @@ def settings_fields() -> dict[str, FieldInfo]:
 
 
 def check_variables(variables: list[Variable], compose: str) -> None:
-    """``.env.example``, the settings and the compose file name the same variables."""
+    """``.env.example``, the settings and the compose files name the same variables."""
     settings = settings_fields()
     listed = [variable.name for variable in variables]
     problems = [f"{name}: listed twice" for name in sorted(set(listed)) if listed.count(name) > 1]
@@ -172,12 +173,12 @@ def check_variables(variables: list[Variable], compose: str) -> None:
         f"{name}: a setting that .env.example lacks" for name in settings if name not in listed
     ]
     problems += [
-        f"{name}: in .env.example, but neither a setting nor used by docker-compose.yaml"
+        f"{name}: in .env.example, but neither a setting nor used by a compose file"
         for name in listed
         if name not in settings and not re.search(rf"\b{name}\b", compose)
     ]
     problems += [
-        f"{name}: docker-compose.yaml takes it from .env, but .env.example lacks it"
+        f"{name}: a compose file takes it from .env, but .env.example lacks it"
         for name in sorted(set(re.findall(r"(?<!\$)\$\{([A-Z][A-Z0-9_]*)", compose)))
         if name not in listed
     ]
@@ -275,7 +276,8 @@ def render_api(contract: dict[str, Any]) -> str:
 def render() -> dict[Path, str]:
     """Every generated page."""
     variables = env_variables(ENV_EXAMPLE.read_text(encoding="utf-8"))
-    check_variables(variables, COMPOSE.read_text(encoding="utf-8"))
+    compose = "\n".join(path.read_text(encoding="utf-8") for path in COMPOSE_FILES)
+    check_variables(variables, compose)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     return {CONFIGURATION: render_configuration(variables), API: render_api(contract)}
 
