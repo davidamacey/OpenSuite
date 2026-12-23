@@ -46,6 +46,23 @@ Each app has its own page, because each needs something different:
 Leave an app out with `OPENSUITE_ENABLED_PRODUCERS`. OpenTranscribe is also left out while no
 `OPENSUITE_OT_USERNAME` is set, and OpenProcessor while no library is listed.
 
+### No password at home
+
+To let anyone who can reach the page search without signing in, skip the passphrase and put this in
+`docker-compose.override.yaml` (git-ignored; Compose reads it with the main file):
+
+```yaml
+services:
+  api:
+    environment:
+      OPENSUITE_REQUIRE_SIGNIN: "false"
+  web:
+    environment:
+      OPENSUITE_REQUIRE_SIGNIN: "false"
+```
+
+Do this only on a network you trust: everything indexed is then open to every device on it.
+
 ## 4. Set the address
 
 To open OpenSuite from a phone, set both lines in `.env` to the server's home-network address:
