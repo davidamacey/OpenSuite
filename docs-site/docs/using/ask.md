@@ -13,13 +13,13 @@ the moment it comes from. The moments are listed under the answer as cards.
 - Each question stands on its own: there is no follow-up conversation yet.
 - Two questions can be answered at once. A third is asked to wait.
 
-## "Glimmer is resting"
+## "The answering model is not available right now"
 
-The model server is started and stopped elsewhere (on a Hearth server, from Hearth), never by
-OpenSuite. While it is off, Ask still shows the moments that match and says so.
+Ask says this when no model can answer: no API key, a key the API refuses, no connection, or a local
+model server that is off (OpenSuite never starts or stops one). The moments that match still show.
 
 ![An answer on a phone, with its numbered sources](../../../docs/screenshots/portal-ask-430.png)
 
-When the model is resting, the moments that match still show:
+Ask while no model answers:
 
-![Ask while the model is resting](../../../docs/screenshots/portal-ask-resting-1440.png)
+![Ask while the model is not available](../../../docs/screenshots/portal-ask-resting-1440.png)

@@ -207,7 +207,9 @@ def model_down(page: Page) -> Iterator[None]:
 def test_a_resting_model_still_shows_what_matched(visitor: Page) -> None:
     search(visitor)
     visitor.goto(f"{PORTAL_URL}/ask?q={quote(QUERY)}")
-    assert_that(visitor.get_by_text("Glimmer is resting")).to_be_visible(timeout=60_000)
+    assert_that(visitor.get_by_text("The answering model is not available")).to_be_visible(
+        timeout=60_000
+    )
     assert_that(moments(visitor).first).to_be_visible()
     assert fits(visitor)
     keep(visitor, "ask-resting")

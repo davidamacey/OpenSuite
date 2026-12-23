@@ -33,7 +33,7 @@
     </p>
   {:else if writing}
     <p class="waiting">
-      {answer.moments.length ? 'Glimmer is thinking' : 'Looking through your archive'}
+      {answer.moments.length ? 'Writing the answer' : 'Looking through your archive'}
     </p>
   {/if}
   {#if answer.failure}

@@ -16,7 +16,10 @@ describe('the answer', () => {
     expect(endAsk(state)).toMatchObject({ phase: 'done', cited: [1], failure: null });
   });
 
-  it('says Glimmer is resting and keeps the moments', () => {
+  it('says the model is not available, without naming one, and keeps the moments', () => {
+    expect(RESTING).toBe(
+      'The answering model is not available right now. Here are the moments that match.'
+    );
     let state = applyAskEvent(newAsk(), { type: 'citations', moments: [moment] });
     state = applyAskEvent(state, { type: 'error', code: 'llm_unavailable' });
     expect(state).toMatchObject({ phase: 'failed', failure: RESTING, moments: [moment] });
