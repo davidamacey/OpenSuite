@@ -39,7 +39,7 @@ export function allowMedia(csp: string, apps: { id: string; url: string | null }
     .filter((app) => PLAYER_APPS.has(app.id))
     .flatMap((app) => (app.url ? [new URL(app.url).origin] : []));
   if (!origins.length) return csp;
-  return csp.replace("media-src 'self'", `media-src 'self' ${origins.join(' ')}`);
+  return csp.replace("media-src 'self'", `media-src 'self' ${[...new Set(origins)].join(' ')}`);
 }
 
 /** `00:12:34.500`, as WebVTT writes a time. */
