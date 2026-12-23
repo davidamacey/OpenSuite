@@ -59,11 +59,13 @@ def explain(engine: Engine, statement: reader.Query) -> list[dict[str, Any]]:
     return nodes
 
 
-def assert_served_by(nodes: list[dict[str, Any]], index: str) -> None:
+def assert_served_by(
+    nodes: list[dict[str, Any]], index: str, large: frozenset[str] | set[str] = LARGE
+) -> None:
     used = {node.get("Index Name") for node in nodes}
     scanned = {n["Relation Name"] for n in nodes if n["Node Type"].endswith("Seq Scan")}
     assert index in used, f"{index} is not used; indexes in the plan: {used}"
-    assert not scanned & LARGE, f"sequential scan of {scanned & LARGE}"
+    assert not scanned & large, f"sequential scan of {scanned & large}"
 
 
 def one(engine: Engine, sql: str) -> Any:
@@ -74,7 +76,11 @@ def one(engine: Engine, sql: str) -> Any:
 def test_the_words_are_found_through_the_gin_index(engine: Engine) -> None:
     nodes = explain(engine, reader.lexical_statement(RARE, ANY, 200))
 
-    assert_served_by(nodes, "ix_item_search")
+    # Hits join their assets (one row per recording or photo, far fewer than items). With a few
+    # hundred hits PostgreSQL hashes the whole asset table rather than look each one up, which is
+    # cheaper (measured: 10k assets, 3.7 ms of a 17 ms query). Items are never read whole; the
+    # latency at scale is bench_search.py's check.
+    assert_served_by(nodes, "ix_item_search", large={"item", "item_embedding"})
 
 
 def test_the_nearest_vectors_come_from_the_vector_index(engine: Engine) -> None:

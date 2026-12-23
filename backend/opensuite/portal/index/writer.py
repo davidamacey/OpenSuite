@@ -143,7 +143,13 @@ def relabel_statement(source_id: int, external_ids: Sequence[str]) -> Update:
 def pending_statement(limit: int) -> Select[int, str]:
     """Q-embed: the partial index ``ix_item_needs_embedding``."""
     # A face's speaker repeats its label.
-    text = func.concat_ws(" ", Item.label, func.nullif(Item.speaker, Item.label), Item.text)
+    # concat_ws skips NULLs only, so an empty text would leave a trailing space.
+    text = func.concat_ws(
+        " ",
+        func.nullif(Item.label, ""),
+        func.nullif(Item.speaker, Item.label),
+        func.nullif(Item.text, ""),
+    )
     return (
         select(Item.id, func.left(text, MAX_EMBED_CHARS))
         .where(Item.needs_embedding)

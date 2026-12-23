@@ -65,7 +65,8 @@ JOIN source s ON s.producer_id = p.id
 """
 _TRACKS = """
 INSERT INTO track (asset_id, kind, fingerprint)
-SELECT a.id, kind, 'f' FROM asset a CROSS JOIN unnest(ARRAY['transcript', 'event', 'face']) AS kind
+SELECT a.id, k.kind, 'f' FROM asset a
+CROSS JOIN unnest(ARRAY['transcript', 'event', 'face']) AS k(kind)
 """
 # Words are skewed (cube of a uniform number), so some are common and most are rare. The
 # reference to n in the lateral subquery makes it run again for every row. As the writer stores
