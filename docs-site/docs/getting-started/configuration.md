@@ -27,6 +27,8 @@ run `docker compose restart api`. A bad file stops the API at start and the log 
 | `host` | Empty by default: **Open** uses the address you typed to reach the page. Set a host name for an app that answers only to certain names. |
 | `health`, `health_port` | The path (and port, if not `port`) that answers 2xx when the app works. |
 | `tls_verify` | `false` for an app with a self-signed certificate. |
+| `open_url` | Optional whole address (`https://name/`) that **Open** and search results use instead of `scheme`, `host` and `port`, for an app [behind a home gate](first-run.md#behind-the-home-gate). Unset: the link is built from the fields above. |
+| `health_url` | Optional whole address the server checks instead of `health` on `OPENSUITE_PROBE_HOST`, such as the app's container on a shared Docker network. |
 | `expected` | `false` shows "Not installed" rather than "Down" while nothing answers. |
 
 Search results open in an app through the same list: the entry's `id` must be `opentranscribe`,

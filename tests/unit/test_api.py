@@ -8,8 +8,10 @@ from pathlib import Path
 import httpx
 import pytest
 import respx
+import yaml
 from fastapi.testclient import TestClient
 
+from conftest import app_entry, registry_data
 from opensuite.main import create_app
 from opensuite.settings import Settings
 
@@ -108,3 +110,25 @@ def test_not_ready_before_the_first_round(config_dir: Path) -> None:
             assert test_client.get("/readyz").status_code == 503
             found = cards(test_client, host="box")
     assert {v["status"] for v in found.values()} == {"unknown"}
+
+
+def test_an_app_behind_a_gate_opens_and_is_checked_at_its_own_addresses(tmp_path: Path) -> None:
+    gated = app_entry(
+        "gated",
+        open_url="https://gated.home.example.org/",
+        health_url="http://gated-web:8080/health",
+    )
+    data = registry_data(gated, app_entry("direct", port=1001))
+    (tmp_path / "apps.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    settings = Settings(config_dir=tmp_path, probe_host=PROBE_HOST, probe_interval_s=60)
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("http://gated-web:8080/health").respond(200)
+        mock.get(host=PROBE_HOST).respond(200)
+        with TestClient(create_app(settings)) as test_client:
+            wait_until_ready(test_client)
+            found = cards(test_client, host="suite.home.example.org")
+    assert (found["gated"]["status"], found["gated"]["url"]) == (
+        "up",
+        "https://gated.home.example.org/",
+    )
+    assert found["direct"]["url"] == "http://suite.home.example.org:1001/"

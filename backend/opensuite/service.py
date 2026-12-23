@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .links import app_url
 from .prober import Prober, Status
 from .registry import AppEntry, Registry
 from .schemas import AppOut, AppsOut, GroupOut
@@ -27,7 +26,7 @@ def _app_out(app: AppEntry, prober: Prober, hostname: str) -> AppOut:
         status=result.status,
         status_label=STATUS_LABELS[result.status],
         checked_at=result.checked_at,
-        url=app_url(app.host or hostname, app.scheme, app.port, app.path) if installed else None,
+        url=app.link(hostname) if installed else None,
     )
 
 

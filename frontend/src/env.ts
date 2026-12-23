@@ -8,5 +8,9 @@ export const variables = defineEnvVars({
   OPENSUITE_REQUIRE_SIGNIN: {
     schema: optional,
     description: 'false opens the portal pages without the household passphrase.'
+  },
+  OPENSUITE_SIGNOUT_URL: {
+    schema: optional,
+    description: 'The sign-out page of a gate in front. Empty: no link.'
   }
 });

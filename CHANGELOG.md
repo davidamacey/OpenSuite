@@ -12,6 +12,9 @@ All notable changes to this project are written here. The format follows
   searchable and can be asked about. It needs the secret file `ring_read_token`;
   `OPENSUITE_RING_PLACE` names the place. A migration adds it to the database. An `.env` with its
   own `OPENSUITE_ENABLED_PRODUCERS` needs `ring-detector` added.
+- Running behind a home sign-in gate: `docker-compose.gate.yaml` (with `OPENSUITE_GATE_DOMAIN`),
+  `open_url` and `health_url` per app in `config/apps.yaml`, and a "Sign out" link to the gate's
+  sign-out page (`OPENSUITE_SIGNOUT_URL`). All are off by default.
 
 ### Changed
 

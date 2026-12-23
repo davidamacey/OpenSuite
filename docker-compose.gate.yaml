@@ -1,0 +1,36 @@
+# Put OpenSuite behind a home sign-in gate (a reverse proxy that signs people in and serves it at
+# https://suite.<OPENSUITE_GATE_DOMAIN>). The gate creates the network homelab_gate; start it first.
+#   docker compose -f docker-compose.yaml -f docker-compose.gate.yaml up -d
+# or with one line in .env:
+#   COMPOSE_FILE=docker-compose.yaml:docker-compose.gate.yaml
+# Set OPENSUITE_GATE_DOMAIN in .env. Without this file everything is as before.
+# Docs: "Behind the home gate" in docs-site/docs/getting-started/first-run.md.
+
+services:
+  web:
+    # The gate is the only way in: nothing but this server reaches the port.
+    ports: !override ["127.0.0.1:5573:3000"]
+    networks:
+      default: {}
+      gate: {}
+    environment:
+      # Not `api`: another project on the gate's network may have a service of that name.
+      OPENSUITE_API_URL: http://opensuite-api:8000
+      ORIGIN: https://suite.${OPENSUITE_GATE_DOMAIN:?set OPENSUITE_GATE_DOMAIN in .env}
+      # The gate has signed the visitor in; the household passphrase would be a second prompt.
+      OPENSUITE_REQUIRE_SIGNIN: "false"
+      OPENSUITE_SIGNOUT_URL: ${OPENSUITE_SIGNOUT_URL:-https://auth.${OPENSUITE_GATE_DOMAIN}/logout}
+
+  api:
+    networks:
+      default:
+        aliases: [opensuite-api]
+      # For the health_url checks of apps that no longer publish a port.
+      gate: {}
+    environment:
+      OPENSUITE_REQUIRE_SIGNIN: "false"
+
+networks:
+  gate:
+    name: homelab_gate
+    external: true

@@ -55,6 +55,13 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_REQUIRE_SIGNIN` | `true` | true or false | Ask for the household passphrase on every portal page. Home stays open either way. |
 | `OPENSUITE_SESSION_MAX_AGE_S` | `2592000` | whole number | Seconds a sign-in lasts (30 days). |
 
+## Behind a home sign-in gate
+
+| Variable | Default | Type | Meaning |
+| --- | --- | --- | --- |
+| `OPENSUITE_GATE_DOMAIN` | empty | text | Domain of the household's gate, such as home.example.org: the page is served over HTTPS as suite.&#60;this&#62;. Read only with docker-compose.gate.yaml, which needs it. |
+| `OPENSUITE_SIGNOUT_URL` | empty | text | Address of the gate's sign-out page; a "Sign out" link to it shows in the header. Empty: no link. When this is empty, docker-compose.gate.yaml uses /logout on auth.&#60;OPENSUITE_GATE_DOMAIN&#62;. |
+
 ## Embeddings
 
 | Variable | Default | Type | Meaning |

@@ -99,3 +99,61 @@ docker compose ps
 `migrate` runs once, creates the database tables and exits. Open the page, sign in and look at the
 **Status** page: it shows each account's last synchronisation. The first pass over a large library
 takes hours; search finds what is already indexed.
+
+## Behind the home gate
+
+Optional. A home sign-in gate is a reverse proxy in front of all the household's apps: each person
+signs in once, and every app has its own name, such as `https://suite.home.<domain>`. OpenSuite does
+not include one. `docker-compose.gate.yaml` expects a gate that:
+
+- has created the Docker network `homelab_gate` (start the gate before OpenSuite);
+- sends `suite.home.<domain>` to the container `opensuite-web-1:3000` on that network, only after a
+  sign-in;
+- has a sign-out page at `https://auth.home.<domain>/logout`;
+
+and names under `home.<domain>` that resolve to the server on your home network.
+
+### 1. Turn the overlay on
+
+In `.env`:
+
+```text
+OPENSUITE_GATE_DOMAIN=home.<domain>
+COMPOSE_FILE=docker-compose.yaml:docker-compose.gate.yaml
+```
+
+With published images, list `docker-compose.prod.yml` in `COMPOSE_FILE` too, and add
+`docker-compose.override.yaml` if you have one.
+
+The overlay publishes the web page on `127.0.0.1` only, so `OPENSUITE_BIND` and `ORIGIN` from `.env`
+no longer apply. It sets `ORIGIN` to the gate's name, switches the household passphrase off, shows a
+**Sign out** link to the gate's sign-out page and puts the web and API containers on `homelab_gate`.
+
+### 2. Give each app its address
+
+```bash
+cp config/apps.example.yaml config/apps.yaml   # unless you have one already
+```
+
+Uncomment the `open_url` and `health_url` lines, put your domain for `<domain>` and check each
+container name against that app's own compose file ([the fields](configuration.md#the-list-of-apps)).
+
+- Give every app an `open_url`, or a `host`. The gate tells the browser to use HTTPS for
+  `suite.home.<domain>` on every port, so a plain-HTTP link built on that name no longer opens. For an
+  app that is not behind the gate yet, set `host` to the server's home-network address.
+- An app that accepts only certain host names must accept its container name, or the check of its
+  `health_url` fails.
+
+### 3. Start
+
+```bash
+docker compose up -d
+docker compose restart api   # after a later change to config/apps.yaml
+```
+
+With the passphrase off, OpenSuite trusts whatever reaches it: the gate, programs on the server and
+other containers on `homelab_gate` and the Hearth network can search without signing in. Attach only
+containers you trust to those networks.
+
+To go back, remove `docker-compose.gate.yaml` from `COMPOSE_FILE`, comment the `open_url` lines out
+and run `docker compose up -d`.

@@ -13,6 +13,12 @@ export function safeNext(next: string | null): string {
   return url.origin === here ? url.pathname + url.search : '/search';
 }
 
+/** The link to a gate's sign-out page: a web address, or nothing. */
+export function signOutLink(value: string | undefined): string | null {
+  if (!value || !/^https?:\/\//i.test(value)) return null;
+  return URL.parse(value)?.href ?? null;
+}
+
 /** An asset's public id, as the API writes it. */
 export function isAssetId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -82,3 +83,52 @@ def test_a_host_override_is_a_bare_host(host: str) -> None:
 def test_a_host_override_with_anything_else_is_refused(host: str) -> None:
     with pytest.raises(ValueError, match="host name or address alone"):
         Registry.model_validate(registry_data(app_entry(host=host)))
+
+
+def test_open_url_and_health_url_are_unset_by_default() -> None:
+    app = Registry.model_validate(registry_data()).apps[0]
+    assert (app.open_url, app.health_url) == ("", "")
+
+
+@pytest.mark.parametrize("field", ["open_url", "health_url"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "hearth.home.example.org",
+        "javascript:alert(1)",
+        "ftp://files.example.org/",
+        "https://someone:secret@example.org/",
+        "https://",
+    ],
+)
+def test_an_address_that_is_not_a_plain_web_address_is_refused(field: str, value: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        Registry.model_validate(registry_data(app_entry(**{field: value})))
+
+
+def test_the_link_falls_back_to_the_port_on_the_visitors_host() -> None:
+    app = Registry.model_validate(registry_data(app_entry(path="/library"))).apps[0]
+    assert app.link("nas") == "http://nas:1234/library"
+    assert app.link_to("/files/1", "nas") == "http://nas:1234/files/1"
+
+
+def test_open_url_wins_over_host_port_and_path() -> None:
+    entry = app_entry(host="other", path="/library", open_url="https://photos.example.org/library")
+    app = Registry.model_validate(registry_data(entry)).apps[0]
+    assert app.link("nas") == "https://photos.example.org/library"
+    # A page inside the app is on the same origin, not under the Open link's path.
+    assert app.link_to("/files/1?t=3", "nas") == "https://photos.example.org/files/1?t=3"
+
+
+def test_the_example_sets_no_gate_address() -> None:
+    apps = load_registry(ROOT / "config").apps
+    assert [a.id for a in apps if a.open_url or a.health_url] == []
+
+
+def test_every_app_of_the_example_has_a_gate_address_ready_to_uncomment(tmp_path: Path) -> None:
+    text = (ROOT / "config" / "apps.example.yaml").read_text(encoding="utf-8")
+    enabled = re.sub(r"^( +)# (open_url|health_url): ", r"\1\2: ", text, flags=re.MULTILINE)
+    (tmp_path / "apps.yaml").write_text(enabled.replace("<domain>", "example.org"), "utf-8")
+    apps = load_registry(tmp_path).apps
+    pattern = re.compile(r"https://[a-z-]+\.home\.example\.org/.*")
+    assert [a.id for a in apps if not pattern.fullmatch(a.open_url)] == []

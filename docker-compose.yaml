@@ -254,6 +254,8 @@ services:
       OPENSUITE_REQUIRE_SIGNIN: ${OPENSUITE_REQUIRE_SIGNIN:-true}
       # The address people type. SvelteKit refuses a form (sign-in) posted from any other origin.
       ORIGIN: ${ORIGIN:-http://127.0.0.1:5573}
+      # Where "Sign out" goes when a gate in front signs people in. Empty: no such link.
+      OPENSUITE_SIGNOUT_URL: ${OPENSUITE_SIGNOUT_URL:-}
     depends_on:
       api: { condition: service_healthy }
     mem_limit: 512m
