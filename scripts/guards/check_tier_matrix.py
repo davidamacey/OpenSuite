@@ -7,6 +7,8 @@ omission. Checks (no baseline; fix the file):
 * every tracked test file matches a ``paths`` glob of some tier;
 * every ``paths`` glob matches at least one tracked file (a stale glob fails);
 * every tier has a non-empty ``description``, ``runs`` and a ``needs`` list;
+* every ``runs`` command is one that ``scripts/wave.sh`` runs: it appears there, outside comment
+  lines, once the ``timeout N`` bounds are taken out;
 * every marker registered in ``[tool.pytest.ini_options] markers`` of ``pyproject.toml`` is named by a
   tier's ``markers`` list, and every tier marker is registered.
 
@@ -21,6 +23,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from _baseline import load_config, repo_root, tracked
 
@@ -49,6 +52,30 @@ def glob_re(pattern: str) -> re.Pattern[str]:
     return re.compile(f"^{out}$")
 
 
+def wave_commands(root: Path) -> str:
+    """The wave script without its comment lines and ``timeout N`` bounds; empty when missing."""
+    path = root / "scripts/wave.sh"
+    if not path.exists():
+        return ""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    return re.sub(r"\btimeout \d+ ", "", code)
+
+
+def field_errors(name: str, tier: dict[str, Any], wave: str) -> list[str]:
+    errors = [
+        f"tier {name}: `{field}` is empty (say what runs it)"
+        for field in ("description", "runs")
+        if not str(tier.get(field, "")).strip()
+    ]
+    runs = str(tier.get("runs", "")).strip()
+    if runs and runs not in wave:
+        errors.append(f"tier {name}: `{runs}` is not run by scripts/wave.sh")
+    if "needs" not in tier:
+        errors.append(f"tier {name}: no `needs` list (use [] when it needs nothing)")
+    return errors
+
+
 def registered_markers(root: Path) -> set[str]:
     path = root / "pyproject.toml"
     if not path.exists():
@@ -75,15 +102,12 @@ def main() -> int:
     errors: list[str] = []
     globs: dict[str, list[re.Pattern[str]]] = {}
     tier_markers: set[str] = set()
+    wave = wave_commands(root)
     for name, tier in tiers.items():
-        for field in ("description", "runs"):
-            if not str(tier.get(field, "")).strip():
-                errors.append(f"tier {name}: `{field}` is empty (say what runs it)")
-        if "needs" not in tier:
-            errors.append(f"tier {name}: no `needs` list (use [] when it needs nothing)")
+        errors += field_errors(name, tier, wave)
         globs[name] = [glob_re(p) for p in tier.get("paths", [])]
         tier_markers |= set(tier.get("markers", []))
-        for pattern, rx in zip(tier.get("paths", []), globs[name]):
+        for pattern, rx in zip(tier.get("paths", []), globs[name], strict=True):
             if not any(rx.match(f) for f in files):
                 errors.append(f"tier {name}: path {pattern!r} matches no tracked file (stale)")
     errors += [

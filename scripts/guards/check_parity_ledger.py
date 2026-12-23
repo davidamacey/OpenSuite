@@ -5,7 +5,8 @@ Compares the test ids of every changed test file at ``--base`` with the same fil
 for an id that is gone and has no ledger row. Test ids: Python ``path::Class.test_name``, Rust
 ``path::fn_name`` after ``#[test]``, TypeScript and JavaScript ``path::title`` of ``it(`` and ``test(``.
 
-Ledger: ``tests/parity/ledger/*.tsv`` (or ``Tests/``, whichever test folder the repo has), one row per line, ``<test id><TAB><replacement id or reason>``;
+Ledger: ``tests/parity/ledger/*.tsv`` (or ``Tests/``, whichever test folder the repo has),
+one row per line, ``<test id><TAB><replacement id or reason>``;
 ``#`` lines are comments. The ledger is read at the head, so the commit that deletes a test carries its row.
 
 Modes: default is the staged change against HEAD (the commit hook). In CI use

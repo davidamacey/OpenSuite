@@ -1,0 +1,4 @@
+# The project's rules at the kit's line length: these files come from claude-setup, which formats
+# at 120 columns, and stay comparable with it.
+extend = "../../pyproject.toml"
+line-length = 120

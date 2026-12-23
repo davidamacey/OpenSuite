@@ -1,24 +1,25 @@
 # Test tiers. Every test file and every pytest marker belongs to one. A tier says what runs it and
 # what it needs, so a test with no tier is a failure and not a silent omission.
+# `runs` is the command as scripts/wave.sh writes it, without its `timeout N`: the guard checks it.
 # Globs: ** crosses directories.
 
 [tier.unit]
 description = "Offline tests of the API, the registry, the probes and the repo's own scripts."
-runs = ".venv/bin/pytest"
+runs = ".venv/bin/pytest tests/unit tests/contract"
 needs = []
 paths = ["tests/unit/**"]
 markers = []
 
 [tier.contract]
 description = "Each producer adapter against a fake of its producer, and the HTTP error mapping."
-runs = ".venv/bin/pytest"
+runs = ".venv/bin/pytest tests/unit tests/contract"
 needs = []
 paths = ["tests/contract/**", "tests/fakes/**"]
 markers = []
 
 [tier.db]
 description = "Migrations, repositories and query plans on a real PostgreSQL."
-runs = ".venv/bin/pytest tests/db -m db"
+runs = ".venv/bin/pytest tests/db -v -m db"
 needs = ["docker"]
 paths = ["tests/db/**"]
 markers = ["db"]

@@ -97,8 +97,8 @@ def main() -> int:
         plan = bool(PLANS.search(rel))
         for n, line, fenced in doc_lines(text):
             if not fenced:
-                for target in LINK.findall(line):
-                    target = target.split("#")[0]
+                for link in LINK.findall(line):
+                    target = link.split("#")[0]
                     if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("/"):
                         continue
                     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(rel), target))

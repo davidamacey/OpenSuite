@@ -7,6 +7,9 @@
 #
 # The owner's stack, .env, secrets and data are not touched. The embedding weights are read from
 # OPENSUITE_MODELS_DIR (or its default).
+#
+# OPENSUITE_E2E_PREBUILT=1 (set by `scripts/wave.sh all` after its images step) uses the api, web and
+# postgres images already built from this tree and builds only the fakes. Unset, all are built.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -71,7 +74,9 @@ passphrase="e2e-$(head -c 12 /dev/urandom | od -An -v -tx1 | tr -d ' \n')"
 docker network inspect "$network" > /dev/null 2>&1 || docker network create "$network" > /dev/null
 
 # The fakes are built on top of the API image, so that one comes first.
-timeout 1800 "${portal[@]}" build api web postgres
+if [[ "${OPENSUITE_E2E_PREBUILT:-}" != 1 ]]; then
+    timeout 1800 "${portal[@]}" build api web postgres
+fi
 timeout 900 "${portal[@]}" build fake-llm
 timeout 900 "${portal[@]}" up -d --wait --wait-timeout 600
 timeout 300 "${home[@]}" up -d --wait --wait-timeout 120

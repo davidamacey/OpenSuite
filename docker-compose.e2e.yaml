@@ -5,7 +5,7 @@ name: opensuite-e2e-portal
 
 x-fake: &fake
   image: opensuite-fakes:dev
-  # `fake-llm` builds the image; the three fake apps only use it.
+  # scripts/e2e.sh builds the image through `fake-llm`; `up` only uses it.
   pull_policy: never
   restart: "no"
   read_only: true
@@ -114,7 +114,6 @@ services:
 
   fake-llm:
     <<: *fake
-    pull_policy: build
     build:
       context: ./tests
       dockerfile: fakes/Dockerfile

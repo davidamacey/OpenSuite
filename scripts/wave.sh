@@ -8,7 +8,8 @@
 #   scripts/wave.sh images   build the images and pass them through the Trivy gate
 #   scripts/wave.sh e2e      browser tests with fake producers and a fake model
 #   scripts/wave.sh live     start the real stack and compare the producers' answers (needs secrets)
-#   scripts/wave.sh all      every step but `live`; a failed step does not stop the others
+#   scripts/wave.sh all      every step but `live`; a failed step does not stop the others. When the
+#                            images step built them, e2e reuses those images (scripts/e2e.sh)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,9 +35,10 @@ step_db() (
         nice -n 19 .venv/bin/python scripts/bench_search.py --items 1000000
 )
 
+# Returns 3 when the build failed, 1 when an image did not pass the gate.
 step_images() {
     local image status=0
-    timeout 3600 docker compose build
+    timeout 3600 docker compose build || return 3
     # Other projects scan on this host too: an in-memory scan cache does not wait for their lock.
     export TRIVY_CACHE_BACKEND="${TRIVY_CACHE_BACKEND:-memory}"
     for image in opensuite-api:dev opensuite-web:dev opensuite-postgres:dev; do
@@ -66,10 +68,18 @@ case "${1:-}" in
         ;;
     all)
         failed=()
+        unset OPENSUITE_E2E_PREBUILT
         for name in hooks unit db images e2e; do
             echo "=== wave: $name"
             # A child process, so that `set -e` still stops a step at its first failure.
-            "$root/scripts/wave.sh" "$name" || failed+=("$name")
+            status=0
+            "$root/scripts/wave.sh" "$name" || status=$?
+            [[ "$status" -eq 0 ]] || failed+=("$name")
+            # Built, even if the gate then failed: e2e tests the images the gate saw. After a failed
+            # build the flag stays unset, so that e2e never runs on images of an earlier run.
+            if [[ "$name" == images && "$status" -le 1 ]]; then
+                export OPENSUITE_E2E_PREBUILT=1
+            fi
         done
         if [[ ${#failed[@]} -gt 0 ]]; then
             echo "wave: failed: ${failed[*]}" >&2

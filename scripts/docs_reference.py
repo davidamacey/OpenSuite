@@ -101,7 +101,8 @@ def code(value: str) -> str:
 def env_variables(text: str) -> list[Variable]:
     """The variables of ``.env.example``; one comment block describes the names under it."""
     found: list[Variable] = []
-    section, comment, described = "", [], ""
+    section, described = "", ""
+    comment: list[str] = []
     for line in text.splitlines():
         if line.startswith("## "):
             section, comment, described = line[3:].strip(), [], ""
