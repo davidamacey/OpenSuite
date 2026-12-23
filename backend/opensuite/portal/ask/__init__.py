@@ -17,6 +17,10 @@ class LlmUnavailableError(Exception):
     """The model is off, or did not answer in time."""
 
 
+class LlmRefusedError(Exception):
+    """The model declined to answer this question."""
+
+
 @dataclass(frozen=True)
 class Message:
     """One chat message."""
@@ -37,6 +41,7 @@ class LlmClient(Protocol):
 
         Raises:
             LlmUnavailableError: it cannot be reached or is too slow.
+            LlmRefusedError: it declined, possibly after some text.
         """
         ...
 

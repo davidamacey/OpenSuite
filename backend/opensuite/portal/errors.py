@@ -10,6 +10,7 @@ ErrorCode = Literal[
     "busy",
     "cursor_invalid",
     "index_unavailable",
+    "llm_refused",
     "llm_unavailable",
     "not_found",
     "not_ready",
