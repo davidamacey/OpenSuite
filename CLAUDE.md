@@ -10,13 +10,13 @@ git-ignored `.env` and `config/apps.yaml`.
 | Path | What |
 | --- | --- |
 | `backend/opensuite/` | FastAPI API: `registry` (YAML), `prober` (health checks), `links`, `service`, `routes` |
-| `frontend/` | SvelteKit 2 + Svelte 5, adapter-node; `src/routes/v1/apps` passes the API on to the browser |
+| `frontend/` | SvelteKit 3 + Svelte 5, adapter-node; `src/routes/v1/apps` passes the API on to the browser |
 | `config/apps.example.yaml` | The committed app list: ports and paths only |
 | `contracts/openapi.json` | Generated contract; `frontend/src/lib/api/schema.d.ts` is generated from it |
 | `tests/unit/` | Offline tests (`.venv/bin/pytest`) |
 | `tests/e2e/` | Browser tests with their own throw-away stack (`scripts/e2e.sh`) |
 
-Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `maintenance`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). No GPU: embeddings run on the CPU, Ask uses Hearth's Glimmer.
+Services: `web` on 5573 (`OPENSUITE_BIND`), `api` on 127.0.0.1:5574; the portal adds `worker`, `maintenance`, `beat`, `migrate`, PostgreSQL 18 with VectorChord and Redis (unpublished). No GPU: embeddings run on the CPU, Ask uses Claude Haiku through the Anthropic API (`OPENSUITE_LLM_PROVIDER=openai` keeps a local model).
 
 ## Commands
 
