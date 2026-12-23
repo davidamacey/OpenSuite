@@ -6,6 +6,13 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Ask is answered by Claude Haiku through the Anthropic API unless `OPENSUITE_LLM_PROVIDER=openai`
+  keeps it on a local model server. It needs the secret file `llm_api_key`, and questions and the
+  matching moments are sent to Anthropic. Remove an `OPENSUITE_LLM_MODEL` line that names a local
+  model from `.env` when you use Claude.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

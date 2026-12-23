@@ -9,7 +9,11 @@ sidebar_position: 5
 3. Send numbered blocks to the model with instructions to answer only from them, to cite each claim
    and to treat the text inside the blocks as data, never as instructions.
 4. Stream the answer as server-sent events: `citations` first, then `delta`, then `done`, or `error`
-   when no model answers. The model's reasoning is not forwarded.
+   when no model answers or it declines. The model's reasoning is not forwarded.
+
+`OPENSUITE_LLM_PROVIDER` picks the model: Claude through the Anthropic SDK (`anthropic`, the
+default) or an OpenAI-compatible server (`openai`). `OPENSUITE_LLM_REASONING_EFFORT` sets how much
+either one thinks.
 
 Citation numbers that point at nothing are dropped. The request is bounded by
 `OPENSUITE_LLM_FIRST_TOKEN_TIMEOUT_S` and `OPENSUITE_LLM_TIMEOUT_S`, and the number running at once

@@ -12,6 +12,16 @@ the moment it comes from. The moments are listed under the answer as cards.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.
 - Each question stands on its own: there is no follow-up conversation yet.
 - Two questions can be answered at once. A third is asked to wait.
+- A model can decline a question. Ask then says so and shows the moments.
+
+## Who answers
+
+Ask uses Claude Haiku by default: put an Anthropic API key in `secrets/llm_api_key` (create it in
+the Claude Console, [platform.claude.com](https://platform.claude.com)). To use a local model instead
+set `OPENSUITE_LLM_PROVIDER=openai` and `OPENSUITE_LLM_URL`/`OPENSUITE_LLM_MODEL`.
+
+With Claude, each question and the text of the matching moments are sent to Anthropic. See
+[security](../architecture/security.md#what-leaves-your-server).
 
 ## "The answering model is not available right now"
 

@@ -10,8 +10,8 @@ Documentation: <https://davidamacey.github.io/OpenSuite/> (source in [`docs-site
   from a phone.
 - **Search**: find a moment across recordings, sounds, photos and videos, and open the right app at
   that second.
-- **Ask**: a question in plain words, answered by a language model on your server with numbered
-  citations.
+- **Ask**: a question in plain words, answered with numbered citations by Claude (questions and
+  matching moments are sent to Anthropic) or by a model on your server.
 - **Open WebUI tool**: the same search from a chat.
 
 It reads [OpenTranscribe](docs-site/docs/apps/opentranscribe.md),

@@ -16,6 +16,18 @@ scripts/make_secrets.sh
 The first script writes the random secrets. The second asks for the household passphrase and keeps
 only its hash (10 characters or more). [Secrets](secrets.md) lists every file.
 
+Ask uses Claude Haiku by default: put an Anthropic API key in `secrets/llm_api_key` (create it in
+the Claude Console, [platform.claude.com](https://platform.claude.com)). To use a local model instead
+set `OPENSUITE_LLM_PROVIDER=openai` and `OPENSUITE_LLM_URL`/`OPENSUITE_LLM_MODEL`.
+
+```bash
+(umask 077 && cat > secrets/llm_api_key)   # paste the key, press Enter, then Ctrl-D
+```
+
+With Claude, questions and the matching moments are sent to Anthropic
+([what leaves your server](../architecture/security.md#what-leaves-your-server)). Without a key,
+everything else works and Ask shows the matching moments only.
+
 ## 2. Fetch the embedding model
 
 ```bash
