@@ -2,6 +2,8 @@
 
 One home page, one search and one place to ask across the media apps on your own server.
 
+Documentation: <https://davidamacey.github.io/OpenSuite/> (source in [`docs-site/`](docs-site/)).
+
 - **Home**: every app, what it is for, whether it answers right now and a button that opens it, also
   from a phone.
 - **Search**: find a moment across recordings, sounds, photos and videos, and open the right app at
