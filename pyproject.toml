@@ -20,7 +20,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PL", "PT"]
 python_version = "3.12"
 strict = true
 files = ["backend/opensuite", "tests"]
-mypy_path = "backend:.:tests/unit:tests/e2e"
+mypy_path = "backend:.:tests/unit:tests/e2e:tests/db"
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
