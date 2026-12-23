@@ -87,3 +87,26 @@ jobs:
         run: docker compose --env-file /dev/null build "${{ matrix.service }}"
       - name: Scan
         run: scripts/release/trivy_gate.sh image "opensuite-${{ matrix.service }}:dev"
+
+  # The database tier on the stack's own PostgreSQL image, which a service container cannot build.
+  # The 1,000,000 item search benchmark of `scripts/wave.sh db` stays on the development machine.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the project tools
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+      - name: Database tests
+        run: |
+          OPENSUITE_TEST_DB_CPUS="$(nproc)"
+          export OPENSUITE_TEST_DB_CPUS
+          trap 'scripts/db_stack.sh down' EXIT
+          scripts/db_stack.sh up > /dev/null
+          eval "$(scripts/db_stack.sh env)"
+          .venv/bin/pytest tests/db -v -m db
