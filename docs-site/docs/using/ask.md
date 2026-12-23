@@ -15,6 +15,8 @@ other moments that matched follow under **Also matched**.
 - The model is told to answer only from those moments and to say when they do not answer. It is
   told that the page shows what it cites, so it points you to a picture by its number.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.
+- The model is told today's date and time, so it can read "yesterday" or "this week". Set
+  `OPENSUITE_TIMEZONE` to your time zone, such as `America/New_York`; without it the time is UTC.
 - Each question stands on its own: there is no follow-up conversation yet.
 - Two questions can be answered at once. A third is asked to wait.
 - A model can decline a question. Ask then says so and shows the moments.

@@ -6,7 +6,8 @@ sidebar_position: 5
 
 1. Run the search with the question and keep the top `OPENSUITE_ASK_MAX_MOMENTS` moments.
 2. Read 30 seconds around each, in one query, and cut each block to a fixed length.
-3. Send numbered blocks to the model with instructions to answer only from them, to cite each claim
+3. Send today's date and time (`OPENSUITE_TIMEZONE`) and the numbered blocks to the model, in the user
+   message so that the system prompt stays the same, with instructions to answer only from them, to cite each claim
    and to treat the text inside the blocks as data, never as instructions.
 4. Stream the answer as server-sent events: `citations` first, then `delta`, then `done`, or `error`
    when no model answers or it declines. The model's reasoning is not forwarded.

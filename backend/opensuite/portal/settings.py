@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
     AnyHttpUrl,
@@ -43,6 +44,14 @@ class MissingSecretError(ValueError):
 def secret_variable(name: str) -> str:
     """The variable that names the file of a secret."""
     return f"{ENV_PREFIX}{name.upper()}_FILE"
+
+
+def _zone_exists(name: str) -> bool:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return False
+    return True
 
 
 def read_secret(name: str) -> str | None:
@@ -192,6 +201,7 @@ class PortalSettings(BaseSettings):
     llm_first_token_timeout_s: float = Field(default=30.0, gt=0, le=600)
     ask_max_moments: int = Field(default=12, ge=1, le=50)
     ask_concurrency: int = Field(default=2, ge=1, le=16)
+    timezone: str = Field(default="", max_length=80)
 
     @classmethod
     def settings_customise_sources(
@@ -235,6 +245,17 @@ class PortalSettings(BaseSettings):
     @model_validator(mode="after")
     def _model_of_the_provider(self) -> Self:
         self.llm_model = self.llm_model or _DEFAULT_MODELS[self.llm_provider]
+        return self
+
+    @model_validator(mode="after")
+    def _household_time_zone(self) -> Self:
+        if self.timezone:
+            if not _zone_exists(self.timezone):
+                raise ValueError("timezone: not a time zone name, such as America/New_York")
+            return self
+        # TZ may also hold a POSIX rule or a file's path, which name no zone here.
+        system = os.environ.get("TZ", "")
+        self.timezone = system if system and _zone_exists(system) else "UTC"
         return self
 
     def secret(self, name: str) -> str:

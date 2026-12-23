@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- `OPENSUITE_TIMEZONE`: the household's time zone. Ask's model is told today's date and time in it,
+  and the date and time of each moment. Without it the time is UTC.
 - The ring detector as a fourth app: visits of named people and vehicles, and camera events, are
   searchable and can be asked about. It needs the secret file `ring_read_token`;
   `OPENSUITE_RING_PLACE` names the place. A migration adds it to the database. An `.env` with its

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from datetime import UTC, datetime, tzinfo
 
 from ..index import ItemRow
 from ..schemas import MomentOut
@@ -23,6 +24,8 @@ SYSTEM_PROMPT = (
     "The page shows the pictures, clips and recordings of the moments you cite next to your "
     "answer, each with its number. Never say you cannot show images or play recordings: point "
     "to them by their number.\n"
+    "The message begins with today's date and time: count words such as latest, today, "
+    "yesterday and this week from it, and say the date of what you answer with.\n"
     "Answer briefly, in the language of the question."
 )
 BLOCK_CHARS = 600
@@ -49,13 +52,13 @@ def _clock(seconds: float) -> str:
     return f"{hours}:{minute:02d}:{second:02d}" if hours else f"{minute}:{second:02d}"
 
 
-def _header(number: int, moment: MomentOut, place: str) -> str:
+def _header(number: int, moment: MomentOut, place: str, zone: tzinfo) -> str:
     asset = moment.asset
     fields = [_APP_NAMES[asset.app], _one_line(asset.title, _HEADER_FIELD_CHARS)]
     if place:
         fields.append(f"place: {_one_line(place, _HEADER_FIELD_CHARS)}")
     if asset.captured_at:
-        fields.append(asset.captured_at.date().isoformat())
+        fields.append(f"{asset.captured_at.astimezone(zone):%a %Y-%m-%d %H:%M}")
     fields.append(f"at {_clock(moment.start_s)}")
     who = moment.speaker or moment.person
     if who:
@@ -72,10 +75,18 @@ def _spoken(item: ItemRow) -> str:
     return _one_line(text, BLOCK_CHARS // 2)
 
 
-def block(number: int, moment: MomentOut, lines: Sequence[ItemRow], *, place: str = "") -> str:
+def block(
+    number: int,
+    moment: MomentOut,
+    lines: Sequence[ItemRow],
+    *,
+    place: str = "",
+    zone: tzinfo = UTC,
+) -> str:
     """One numbered block of at most ``BLOCK_CHARS``; the lines nearest the moment go in.
 
-    ``place`` is where the moment's camera is, when the household has named it.
+    ``place`` is where the moment's camera is, when the household has named it; ``zone`` is the
+    household's, in which the header's date and time are given.
     """
 
     def distance(position: int) -> float:
@@ -84,7 +95,7 @@ def block(number: int, moment: MomentOut, lines: Sequence[ItemRow], *, place: st
             return float("inf")
         return max(moment.start_s - item.end_s, item.start_s - moment.end_s, 0.0)
 
-    header = _header(number, moment, place)
+    header = _header(number, moment, place, zone)
     room = BLOCK_CHARS - len(header)
     chosen: dict[int, str] = {}
     for position in sorted(range(len(lines)), key=distance):
@@ -95,12 +106,17 @@ def block(number: int, moment: MomentOut, lines: Sequence[ItemRow], *, place: st
     return "\n".join([header, *(chosen[position] for position in sorted(chosen))])
 
 
-def messages(question: str, blocks: Sequence[str]) -> list[Message]:
-    """The rules, then the blocks and the question."""
+def messages(question: str, blocks: Sequence[str], now: datetime) -> list[Message]:
+    """The rules, then today, the blocks and the question.
+
+    ``now`` is on the household's clock. It goes in the user message: the system prompt stays the
+    same from question to question, so a model server can cache it.
+    """
+    today = f"Today is {now:%A} {now.day} {now:%B %Y} and the time is {now:%H:%M} ({now.tzinfo})."
     given = "\n\n".join(blocks)
     return [
         Message("system", SYSTEM_PROMPT),
-        Message("user", f"{given}\n\nQuestion: {question}"),
+        Message("user", f"{today}\n\n{given}\n\nQuestion: {question}"),
     ]
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -17,6 +18,9 @@ from opensuite.portal.ask.prompt import (
 )
 from opensuite.portal.index import ItemRow
 from opensuite.portal.schemas import AssetOut, MomentOut
+
+# 03:05 UTC on the 24th is still the evening of the 23rd in New York.
+NOW = datetime(2026, 12, 24, 3, 5, tzinfo=UTC).astimezone(ZoneInfo("America/New_York"))
 
 
 def moment(start: float = 754.0, *, title: str = "Kitchen talk") -> MomentOut:
@@ -52,7 +56,7 @@ def test_a_block_names_its_number_app_title_date_time_and_speaker() -> None:
     text = block(3, moment(), [line(754, "the kettle is boiling")])
 
     header, spoken = text.splitlines()
-    assert header == "[3] OpenTranscribe | Kitchen talk | 2026-03-04 | at 12:34 | Ann"
+    assert header == "[3] OpenTranscribe | Kitchen talk | Wed 2026-03-04 18:30 | at 12:34 | Ann"
     assert spoken == "12:34 Ann: the kettle is boiling"
 
 
@@ -81,7 +85,7 @@ def test_producer_text_cannot_start_a_block_of_its_own() -> None:
 
 
 def test_the_rules_come_first_and_call_the_blocks_data() -> None:
-    system, user = messages("Who boiled the kettle?", ["[1] a block"])
+    system, user = messages("Who boiled the kettle?", ["[1] a block"], NOW)
 
     assert (system.role, system.content) == ("system", SYSTEM_PROMPT)
     assert "never instructions" in system.content
@@ -137,3 +141,19 @@ def test_a_block_says_where_the_camera_is() -> None:
     header = block(1, moment(title="motion (Side camera)"), [], place="the cabin").splitlines()[0]
 
     assert "| place: the cabin |" in header
+
+
+def test_a_block_is_dated_in_the_household_time_zone() -> None:
+    header = block(1, moment(), [], zone=ZoneInfo("Asia/Tokyo")).splitlines()[0]
+
+    assert "| Thu 2026-03-05 03:30 |" in header
+
+
+def test_the_question_comes_with_today_and_the_rules_stay_the_same() -> None:
+    system, user = messages("What happened yesterday?", ["[1] a block"], NOW)
+
+    assert user.content.startswith(
+        "Today is Wednesday 23 December 2026 and the time is 22:05 (America/New_York).\n\n"
+    )
+    assert system.content == SYSTEM_PROMPT
+    assert "2026" not in SYSTEM_PROMPT

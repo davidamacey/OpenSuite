@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Sequence
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -21,6 +22,7 @@ from opensuite.portal.index import ItemRow, Window
 from opensuite.portal.schemas import AskEvent, AskIn, SearchFilters
 
 MESSAGES = [Message("system", "rules"), Message("user", "question")]
+NOW = datetime(2026, 12, 24, 3, 5, tzinfo=UTC)
 
 
 class FakeLlm:
@@ -49,7 +51,9 @@ def reader_with_a_line() -> MemoryReader:
 
 def ask_service(reader: MemoryReader, llm: FakeLlm, **values: object) -> Ask:
     search = search_service(reader, **values)
-    return Ask(search, reader, llm, AskGate(2), settings(**values))
+    service = Ask(search, reader, llm, AskGate(2), settings(**values))
+    service.clock = lambda: NOW
+    return service
 
 
 async def events(service: Ask, q: str = "kettle") -> list[AskEvent]:
@@ -124,7 +128,17 @@ async def test_a_ring_moment_names_the_place_even_when_its_words_do_not() -> Non
     await events(ask_service(reader, llm, ring_place="the cabin"))
 
     blocks = llm.asked[0][1].content.split("\n\n")
-    assert [("place: the cabin" in b) for b in blocks[:2]] == [True, False]
+    assert [("place: the cabin" in b) for b in blocks[1:3]] == [True, False]
+
+
+async def test_the_model_is_told_the_time_on_the_household_clock() -> None:
+    llm = FakeLlm("ok")
+
+    await events(ask_service(reader_with_a_line(), llm, timezone="America/New_York"))
+
+    sent = llm.asked[0][1].content
+    assert "Today is Wednesday 23 December 2026 and the time is 22:05 (America/New_York)." in sent
+    assert "| Sun 2026-03-01 07:00 |" in sent  # captured 12:00 UTC
 
 
 async def test_with_nothing_found_the_model_is_not_asked() -> None:

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from prometheus_client import Histogram
 
@@ -36,6 +38,10 @@ ASK_SECONDS = Histogram(
 AROUND_S = 30.0
 BUSY_RETRY_S = 5
 NOTHING_FOUND = "I found nothing in the archive about that."
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 class AskGate:
@@ -77,6 +83,8 @@ class Ask:
         self._llm = llm
         self._gate = gate
         self._settings = settings
+        self.clock: Callable[[], datetime] = _now
+        self._zone = ZoneInfo(settings.timezone)
 
     def slot(self) -> AbstractAsyncContextManager[None]:
         """Hold one of the few places."""
@@ -105,7 +113,7 @@ class Ask:
         lines = await self._reader.context(windows)
         pairs = zip(shown, lines, strict=True)
         return [
-            block(number, moment, around, place=self._place(moment))
+            block(number, moment, around, place=self._place(moment), zone=self._zone)
             for number, (moment, around) in enumerate(pairs, 1)
         ]
 
@@ -127,7 +135,8 @@ class Ask:
             raise LlmUnavailableError
         blocks = await self._blocks(moments, shown)
         citations = CitationFilter(len(moments))
-        async for piece in self._llm.stream(messages(q, blocks)):
+        asked = messages(q, blocks, self.clock().astimezone(self._zone))
+        async for piece in self._llm.stream(asked):
             if text := citations.feed(piece):
                 yield AskDelta(text=text)
         if rest := citations.flush():
