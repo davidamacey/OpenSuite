@@ -157,3 +157,13 @@ def test_sessions_use_their_own_redis_database(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("OPENSUITE_REDIS_URL", "redis://:pw@example.org:6380/0")
 
     assert redis_url(PortalSettings()) == "redis://:pw@example.org:6380/1"
+
+
+def test_the_engine_keeps_statement_parameters_out_of_logs_and_errors(
+    clean_environment: Path,
+) -> None:
+    # Parameters carry search text and names; SQLAlchemy's hide_parameters keeps them out of
+    # INFO logs and StatementError messages (docs.sqlalchemy.org/en/21/core/engines.html).
+    (clean_environment / "db_password").write_text("x")
+    engine = create_engine(PortalSettings())
+    assert engine.sync_engine.hide_parameters is True
