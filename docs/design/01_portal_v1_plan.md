@@ -634,3 +634,26 @@ readiness of §9 is not built and `routes.py` of Home belongs to no lane.
 
 Migration test: `MIGRATION_TEST_URL=postgresql+psycopg://...` pointing at a PostgreSQL 18 with VectorChord, then
 `.venv/bin/pytest tests/db -m db`.
+
+## 20. Wave result and deployment (2026-12-23)
+
+Merged to `main` (`487cb0c` plus docs). On the merged tree: 502 unit and contract tests, 33 web unit
+tests, 52 database tests, 49 browser tests at 1440 and 430, every hook in both stages and the Trivy
+gate on the three images all pass.
+
+Search speed at 1M items (`scripts/bench_search.py --items 1000000`, run at `nice 19`):
+
+| Run | Host load (48 cores) | Median | p95 | Max |
+| --- | --- | --- | --- | --- |
+| before the fixes | 50–95 | 674 ms | 1941 ms | 2364 ms |
+| after the fixes (latency lane) | 50–90 | 121 ms | 273 ms | 383 ms |
+| wave on merged `main` | about 48 | 139 ms | 327 ms | 417 ms |
+
+The target is p95 ≤ 300 ms. The two runs after the fixes sit either side of it on a host whose cores
+are all busy with other projects, so the target is **not proven**: rerun the bench when the load is
+low before calling it met. Recall of the sized vector index is unmeasured: the bench's random vectors
+cannot judge it, and the live index is far below the 100 000 rows where sizing starts.
+
+Deployed from `main` with `docker compose up -d --build` on 2026-12-23. OpenAudio is indexed (223
+recordings, 592 lines); OpenTranscribe, OpenProcessor and sign-in wait for the owner steps in
+`docs-site/docs/getting-started/first-run.md`.
