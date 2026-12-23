@@ -184,7 +184,8 @@ class Server:
 
     def client(self, **values: object) -> OpenAiLlm:
         transport = httpx2.MockTransport(self.handle)
-        return OpenAiLlm(settings(**values), httpx2.AsyncClient(transport=transport))
+        config = settings(llm_provider="openai", **values)
+        return OpenAiLlm(config, httpx2.AsyncClient(transport=transport))
 
 
 async def answer_of(llm: OpenAiLlm) -> list[str]:

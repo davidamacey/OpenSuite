@@ -42,6 +42,7 @@ services:
       OPENSUITE_OA_URL: http://fake-openaudio:8000
       OPENSUITE_OP_URL: http://fake-openprocessor:8000
       OPENSUITE_OP_LIBRARIES: family:op_key_family
+      OPENSUITE_LLM_PROVIDER: openai
       OPENSUITE_LLM_URL: http://fake-llm:8000/v1
       OPENSUITE_SYNC_INTERVAL_S: "15"
     volumes:

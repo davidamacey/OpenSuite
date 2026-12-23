@@ -1,6 +1,7 @@
 """Questions: the best moments go to the language model, which answers with citations.
 
-``llm`` implements :class:`LlmClient`, ``service`` implements :class:`AskService`.
+``anthropic_llm`` and ``llm`` (OpenAI-compatible) implement :class:`LlmClient`, ``service``
+implements :class:`AskService`.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ class Message:
 
 
 class LlmClient(Protocol):
-    """The language model server. It is used, never started or stopped."""
+    """The answering model. It is used, never started or stopped."""
 
     async def available(self) -> bool:
         """A cheap, cached check."""

@@ -130,8 +130,9 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 
 | Variable | Default | Type | Meaning |
 | --- | --- | --- | --- |
-| `OPENSUITE_LLM_URL` | `http://vllm-glimmer-gptq:8000/v1` | URL | OpenAI-compatible address of the language model. OpenSuite never starts or stops it. |
-| `OPENSUITE_LLM_MODEL` | `muse-glimmer-gptq` | text | Model name the server serves. |
+| `OPENSUITE_LLM_PROVIDER` | `anthropic` | `anthropic` or `openai` | Who answers: anthropic (Claude, needs the secret file llm_api_key) or openai (a local OpenAI-compatible model server). |
+| `OPENSUITE_LLM_URL` | `http://vllm-glimmer-gptq:8000/v1` | URL | Provider openai only: address of the local model server. OpenSuite never starts or stops it. |
+| `OPENSUITE_LLM_MODEL` | empty | text | Model name. Empty: claude-haiku-5-5 with anthropic, muse-glimmer-gptq with openai. |
 | `OPENSUITE_LLM_REASONING_EFFORT` | `low` | `low` or `medium` or `high` or `xhigh` | Reasoning effort: low, medium, high or xhigh. |
 | `OPENSUITE_LLM_TIMEOUT_S` | `120` | number | Longest a whole answer may take, in seconds. |
 | `OPENSUITE_LLM_FIRST_TOKEN_TIMEOUT_S` | `30` | number | Longest wait for the first word, in seconds. |
@@ -157,6 +158,6 @@ Docker, `OPENSUITE_<NAME>_FILE` names the file.
 | `tool_token_sha256` | `scripts/make_secrets.sh` | SHA-256 of the Open WebUI tool's token. The token itself is in `secrets-hearth/`. |
 | `household_passphrase_argon2` | `scripts/set_passphrase.py` | Argon2 hash of the household passphrase. |
 | `ot_password` | You | Password of the OpenTranscribe reader account. |
-| `llm_api_key` | You, only if needed | Key of the language model server. |
+| `llm_api_key` | You | Anthropic API key for Ask. With the provider `openai`, the model server's key, if it asks for one. |
 | `op_key_<slug>` | You | Reader key of one OpenProcessor library, named in `OPENSUITE_OP_LIBRARIES`. |
 | `oa_token` | You, only if needed | OpenAudio read token, once that app issues one. While it is set, previews are off. |

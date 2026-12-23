@@ -14,7 +14,7 @@
 #   op_key_<slug>    one per OpenProcessor library
 #   oa_token         optional: OpenAudio has no sign-in today. Add it only when that app issues a
 #                    read token: while it is set, previews in the browser are off.
-#   llm_api_key      optional: only if the model server asks for one
+#   llm_api_key      the Anthropic API key that Ask answers with (or a local model server's key)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
