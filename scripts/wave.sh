@@ -21,6 +21,7 @@ step_hooks() {
 
 step_unit() {
     timeout 900 .venv/bin/pytest tests/unit tests/contract -v
+    (cd frontend && timeout 600 npm test)
 }
 
 # In a subshell: its variables and its trap end with it.

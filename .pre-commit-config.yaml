@@ -215,7 +215,7 @@ repos:
         files: ^frontend/
       - id: eslint
         name: eslint (frontend)
-        entry: bash -c 'cd frontend && exec node_modules/.bin/eslint .'
+        entry: bash -c 'cd frontend && exec node_modules/.bin/eslint . --max-warnings 0'
         language: system
         pass_filenames: false
         files: ^frontend/

@@ -56,5 +56,7 @@ jobs:
         run: .venv/bin/pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure
       - name: Tests
         run: .venv/bin/pytest -v
+      - name: Web unit tests
+        run: cd frontend && npm test
       - name: Build the web app
         run: cd frontend && npm run build
