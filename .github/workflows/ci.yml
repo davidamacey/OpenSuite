@@ -62,3 +62,28 @@ jobs:
         run: cd frontend && npm test
       - name: Build the web app
         run: cd frontend && npm run build
+
+  # Each image is built and put through the Trivy gate (scripts/release/trivy_gate.sh and its
+  # reasoned allowlist), one per runner.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [postgres, api, web]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Trivy (the archive checked against its release checksum)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" \
+            | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: docker compose --env-file /dev/null build "${{ matrix.service }}"
+      - name: Scan
+        run: scripts/release/trivy_gate.sh image "opensuite-${{ matrix.service }}:dev"
