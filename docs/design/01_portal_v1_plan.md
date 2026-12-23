@@ -611,7 +611,7 @@ Adapters (L1, L2):
   the count is unchanged). `fetch(ref)` must work from `external_id` and `kind` alone (rolling refresh).
 - `media()` (new) gives the preview's player URL as an `AppPath`; `thumbnail()` raises `ProducerNotFound` if none.
 - Raise `AssetSkipped` for a pending redaction; `ProducerNotFound` is a 404.
-- Use `ProducerHttp`: identifiers go in `path={...}`, never in the template (templates are logged). A JSON array
+- Use `ProducerHttp(url, Bounds(...))`: identifiers go in `path={...}`, never in the template (templates are logged). A JSON array
   needs a `RootModel`. A producer-given absolute URL must be reduced to its path (other origins are refused).
   OpenTranscribe: `post_paths=("/api/auth/login",)`, no token refresh call (sign in again).
 - Emit no title track: the writer makes the `title` item from `AssetDoc.title`.
