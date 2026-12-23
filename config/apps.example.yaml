@@ -13,11 +13,13 @@
 #   open_url          whole address the browser opens, for an app reached by its own name, such as
 #                     behind a sign-in gate. Wins over host, port and path
 #   health_url        whole address the server checks instead of health on OPENSUITE_PROBE_HOST,
-#                     such as the app's container on a shared Docker network
+#                     such as the app's container on a Docker network the api container is on
 #
-# The commented open_url and health_url lines below are for an install behind a home gate
-# (docs: "Behind the home gate"): copy this file to apps.yaml, uncomment them and put your domain
-# for <domain>. Container names are those of each app's own compose file; check yours.
+# Behind a home gate (docs: "Behind the home gate") open_url is required for every app: without it
+# the card links to plain HTTP on the gate's name, which the browser refuses. Copy this file to
+# apps.yaml, uncomment the lines below and put your domain for <domain>; leave out an app the gate
+# does not serve. Each health_url needs the api container on that app's network (Hearth's already
+# is); container names are those of each app's own compose file, so check yours.
 title: OpenSuite
 
 groups:

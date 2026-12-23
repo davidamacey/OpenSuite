@@ -3,12 +3,16 @@
 #   docker compose -f docker-compose.yaml -f docker-compose.gate.yaml up -d
 # or with one line in .env:
 #   COMPOSE_FILE=docker-compose.yaml:docker-compose.gate.yaml
-# Set OPENSUITE_GATE_DOMAIN in .env. Without this file everything is as before.
+# Set OPENSUITE_GATE_DOMAIN and OPENSUITE_GATE_SECRET_FILE in .env. Without this file everything is
+# as before.
 # Docs: "Behind the home gate" in docs-site/docs/getting-started/first-run.md.
 
 services:
   web:
-    # The gate is the only way in: nothing but this server reaches the port.
+    # The secret file is mode 600: read it as its owner, like the backend containers.
+    user: "${OPENSUITE_UID:-1000}:${OPENSUITE_GID:-1000}"
+    # The gate is the only way in: nothing but this server reaches the port, and the page answers
+    # only requests that carry the gate's secret.
     ports: !override ["127.0.0.1:5573:3000"]
     networks:
       default: {}
@@ -20,13 +24,19 @@ services:
       # The gate has signed the visitor in; the household passphrase would be a second prompt.
       OPENSUITE_REQUIRE_SIGNIN: "false"
       OPENSUITE_SIGNOUT_URL: ${OPENSUITE_SIGNOUT_URL:-https://auth.${OPENSUITE_GATE_DOMAIN}/logout}
+      OPENSUITE_GATE_SECRET_FILE: /run/secrets/gate_secret
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_GATE_SECRET_FILE:?set OPENSUITE_GATE_SECRET_FILE in .env}
+        target: /run/secrets/gate_secret
+        read_only: true
+        bind: { create_host_path: false }
 
+  # Not on the gate's network: only the web page is served through the gate.
   api:
     networks:
       default:
         aliases: [opensuite-api]
-      # For the health_url checks of apps that no longer publish a port.
-      gate: {}
     environment:
       OPENSUITE_REQUIRE_SIGNIN: "false"
 

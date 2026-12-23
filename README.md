@@ -92,7 +92,7 @@ the log names the problem.
 | `health`, `health_port` | The path (and port, if not `port`) that answers 2xx when the app works. |
 | `tls_verify` | `false` for an app with a self-signed certificate. |
 | `open_url` | Optional whole address **Open** and search results use instead, for an app behind a [home sign-in gate](docs-site/docs/getting-started/first-run.md#behind-the-home-gate). |
-| `health_url` | Optional whole address the server checks instead, such as the app's container on a shared Docker network. |
+| `health_url` | Optional whole address the server checks instead, such as the app's container on a Docker network the API container is on. |
 | `expected` | `false` shows "Not installed" rather than "Down" while nothing answers. |
 
 Each app is checked every 30 seconds with a 3 second limit. **Slow** is an answer that took more

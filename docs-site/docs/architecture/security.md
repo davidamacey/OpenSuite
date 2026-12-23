@@ -37,7 +37,8 @@ The passphrase is stored as an Argon2 hash. Sessions are random tokens, stored h
 `HttpOnly`, `SameSite=Strict` cookie. Sign-in attempts are limited.
 `OPENSUITE_REQUIRE_SIGNIN=false` removes the sign-in altogether; only do that on a network where
 everyone may see everything, or [behind a home gate](../getting-started/first-run.md#behind-the-home-gate)
-that signs people in before they reach the page.
+that signs people in before they reach the page. With `OPENSUITE_GATE_SECRET_FILE` the web server
+refuses requests that did not come through that gate; the API does not ask for that secret.
 
 ## Credentials to the apps
 

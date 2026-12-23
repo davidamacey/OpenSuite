@@ -30,8 +30,8 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_DATA_DIR` | empty | text | Host folder for the Postgres data. Empty: the Docker named volume opensuite_pgdata. |
 | `OPENSUITE_MODELS_DIR` | `/mnt/nas/ai/models/opensuite` | path | Host folder with the embedding weights, mounted read-only. |
 | `OPENSUITE_SECRETS_DIR` | `./secrets` | text | Host folder with the secret files, mounted read-only. |
-| `OPENSUITE_UID` | `1000` | whole number | User and group the backend containers run as: the owner of the secret files (`id -u`, `id -g`). |
-| `OPENSUITE_GID` | `1000` | whole number | User and group the backend containers run as: the owner of the secret files (`id -u`, `id -g`). |
+| `OPENSUITE_UID` | `1000` | whole number | User and group the backend containers (and, behind a gate, the web container) run as: the owner of the secret files (`id -u`, `id -g`). |
+| `OPENSUITE_GID` | `1000` | whole number | User and group the backend containers (and, behind a gate, the web container) run as: the owner of the secret files (`id -u`, `id -g`). |
 | `OPENSUITE_HEARTH_NETWORK` | `run_openwebui_oi_net` | text | Existing Docker network of Hearth, where Glimmer, OpenTranscribe and OpenProcessor are. |
 
 ## Database and Redis
@@ -60,6 +60,7 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | Variable | Default | Type | Meaning |
 | --- | --- | --- | --- |
 | `OPENSUITE_GATE_DOMAIN` | empty | text | Domain of the household's gate, such as home.example.org: the page is served over HTTPS as suite.&#60;this&#62;. Read only with docker-compose.gate.yaml, which needs it. |
+| `OPENSUITE_GATE_SECRET_FILE` | empty | text | File with the secret the gate sends in the X-Gate-Secret header, on this server, mode 600 and at least 32 characters. docker-compose.gate.yaml needs it: the page then refuses any other request. |
 | `OPENSUITE_SIGNOUT_URL` | empty | text | Address of the gate's sign-out page; a "Sign out" link to it shows in the header. Empty: no link. When this is empty, docker-compose.gate.yaml uses /logout on auth.&#60;OPENSUITE_GATE_DOMAIN&#62;. |
 
 ## Embeddings

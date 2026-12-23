@@ -14,7 +14,8 @@ All notable changes to this project are written here. The format follows
   own `OPENSUITE_ENABLED_PRODUCERS` needs `ring-detector` added.
 - Running behind a home sign-in gate: `docker-compose.gate.yaml` (with `OPENSUITE_GATE_DOMAIN`),
   `open_url` and `health_url` per app in `config/apps.yaml`, and a "Sign out" link to the gate's
-  sign-out page (`OPENSUITE_SIGNOUT_URL`). All are off by default.
+  sign-out page (`OPENSUITE_SIGNOUT_URL`). All are off by default. Behind the gate the web server
+  answers only requests with the gate's secret (`OPENSUITE_GATE_SECRET_FILE`).
 
 ### Changed
 

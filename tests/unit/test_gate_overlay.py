@@ -32,11 +32,22 @@ def test_the_web_page_is_published_on_loopback_only() -> None:
     assert "!override" in (ROOT / "docker-compose.gate.yaml").read_text(encoding="utf-8")
 
 
-def test_the_web_page_and_the_api_join_the_gates_network() -> None:
+def test_only_the_web_page_joins_the_gates_network() -> None:
     data = overlay()
     assert data["networks"]["gate"] == {"name": "homelab_gate", "external": True}
-    for service in ("web", "api"):
-        assert "gate" in data["services"][service]["networks"], service
+    assert "gate" in data["services"]["web"]["networks"]
+    assert "gate" not in data["services"]["api"]["networks"]
+
+
+def test_the_web_page_reads_the_gates_secret_and_will_not_start_without_it() -> None:
+    web = overlay()["services"]["web"]
+    assert web["environment"]["OPENSUITE_GATE_SECRET_FILE"] == "/run/secrets/gate_secret"
+    [mount] = web["volumes"]
+    assert mount["source"].startswith("${OPENSUITE_GATE_SECRET_FILE:?")
+    assert (mount["target"], mount["read_only"]) == ("/run/secrets/gate_secret", True)
+    assert mount["bind"] == {"create_host_path": False}
+    # The file is mode 600: the container reads it as its owner.
+    assert web["user"] == "${OPENSUITE_UID:-1000}:${OPENSUITE_GID:-1000}"
 
 
 def test_nobody_is_asked_to_sign_in_twice() -> None:
@@ -48,7 +59,7 @@ def test_nobody_is_asked_to_sign_in_twice() -> None:
     assert "https://auth.${OPENSUITE_GATE_DOMAIN}/logout" in web["OPENSUITE_SIGNOUT_URL"]
 
 
-def test_the_web_page_reaches_its_own_api_on_a_shared_network() -> None:
+def test_the_web_page_reaches_its_own_api_by_a_name_no_other_project_has() -> None:
     """Other projects on the gate's network may have a service called ``api`` too."""
     services = overlay()["services"]
     assert services["web"]["environment"]["OPENSUITE_API_URL"] == "http://opensuite-api:8000"

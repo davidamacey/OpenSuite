@@ -109,6 +109,7 @@ not include one. `docker-compose.gate.yaml` expects a gate that:
 - has created the Docker network `homelab_gate` (start the gate before OpenSuite);
 - sends `suite.home.<domain>` to the container `opensuite-web-1:3000` on that network, only after a
   sign-in;
+- adds the header `X-Gate-Secret` with a secret of its own for OpenSuite to each of those requests;
 - has a sign-out page at `https://auth.home.<domain>/logout`;
 
 and names under `home.<domain>` that resolve to the server on your home network.
@@ -119,6 +120,7 @@ In `.env`:
 
 ```text
 OPENSUITE_GATE_DOMAIN=home.<domain>
+OPENSUITE_GATE_SECRET_FILE=/path/to/the/gate/secret/for/opensuite
 COMPOSE_FILE=docker-compose.yaml:docker-compose.gate.yaml
 ```
 
@@ -127,7 +129,13 @@ With published images, list `docker-compose.prod.yml` in `COMPOSE_FILE` too, and
 
 The overlay publishes the web page on `127.0.0.1` only, so `OPENSUITE_BIND` and `ORIGIN` from `.env`
 no longer apply. It sets `ORIGIN` to the gate's name, switches the household passphrase off, shows a
-**Sign out** link to the gate's sign-out page and puts the web and API containers on `homelab_gate`.
+**Sign out** link to the gate's sign-out page and puts the web container (not the API) on
+`homelab_gate`.
+
+The web page then answers `403` to any request without the gate's secret, apart from its health
+check, so nothing that reaches it without passing the gate is served. The secret file holds at least
+32 characters and belongs to `OPENSUITE_UID`; the server does not start if it cannot read it. The
+app's program files and background pictures are served without the secret.
 
 ### 2. Give each app its address
 
@@ -138,9 +146,12 @@ cp config/apps.example.yaml config/apps.yaml   # unless you have one already
 Uncomment the `open_url` and `health_url` lines, put your domain for `<domain>` and check each
 container name against that app's own compose file ([the fields](configuration.md#the-list-of-apps)).
 
-- Give every app an `open_url`, or a `host`. The gate tells the browser to use HTTPS for
-  `suite.home.<domain>` on every port, so a plain-HTTP link built on that name no longer opens. For an
-  app that is not behind the gate yet, set `host` to the server's home-network address.
+- **Every app needs an `open_url`.** The gate tells the browser to use HTTPS for
+  `suite.home.<domain>` on every port, so the plain-HTTP link a card gets without one does not open.
+  Add an app the gate does not serve yet to the gate first, or leave it out of `apps.yaml`.
+- The API container checks the apps, and it is not on `homelab_gate`. For a `health_url` with a
+  container name, the API has to be on that container's network: it is on Hearth's already; add
+  others under `api.networks` in `docker-compose.override.yaml`.
 - An app that accepts only certain host names must accept its container name, or the check of its
   `health_url` fails.
 
@@ -151,9 +162,8 @@ docker compose up -d
 docker compose restart api   # after a later change to config/apps.yaml
 ```
 
-With the passphrase off, OpenSuite trusts whatever reaches it: the gate, programs on the server and
-other containers on `homelab_gate` and the Hearth network can search without signing in. Attach only
-containers you trust to those networks.
+With the passphrase off, the API trusts whatever reaches it: programs on the server and containers on
+the Hearth network can search without signing in. Attach only containers you trust to that network.
 
 To go back, remove `docker-compose.gate.yaml` from `COMPOSE_FILE`, comment the `open_url` lines out
 and run `docker compose up -d`.
