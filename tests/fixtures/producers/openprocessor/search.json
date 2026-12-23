@@ -1,0 +1,66 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_search.py::LibrarySearch (GET L/search); library_moment.py::VideoMoment"
+  },
+  "body": {
+    "next_cursor": null,
+    "total": 2,
+    "total_capped": false,
+    "total_unknown": false,
+    "photos": [
+      {
+        "image_id": "000000000000000000000000000000b1",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000b1/thumbnail",
+        "taken_local": "2026-06-01T20:00:00",
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "video",
+        "analysis_words": null,
+        "duration_s": 95.5,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": {
+          "t_s": 41.0,
+          "time_words": "0:41",
+          "start_s": 40.0,
+          "end_s": 42.0,
+          "why": "picture",
+          "why_words": "What is in the picture matches.",
+          "frame": null
+        },
+        "score": 0.41
+      },
+      {
+        "image_id": "000000000000000000000000000000a1",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000a1/thumbnail",
+        "taken_local": "2026-06-01T20:00:00",
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "photo",
+        "analysis_words": null,
+        "duration_s": null,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": null,
+        "score": 0.38
+      }
+    ],
+    "query_echo": "birthday cake",
+    "collections": []
+  }
+}

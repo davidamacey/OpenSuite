@@ -1,0 +1,38 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_video_analysis.py::VideoPeople, by image id (GET L/videos/{id}/people)"
+  },
+  "body": {
+    "000000000000000000000000000000b1": {
+      "image_id": "000000000000000000000000000000b1",
+      "people": [
+        {
+          "person_id": "00000000-0000-7000-8000-000000000032",
+          "name": "Rui",
+          "cover_url": null,
+          "spans": [
+            {
+              "start_s": 12.0,
+              "end_s": 20.0,
+              "words": "0:12 to 0:20"
+            }
+          ]
+        },
+        {
+          "person_id": "00000000-0000-7000-8000-000000000033",
+          "name": null,
+          "cover_url": null,
+          "spans": [
+            {
+              "start_s": 1.0,
+              "end_s": 2.0,
+              "words": "0:01 to 0:02"
+            }
+          ]
+        }
+      ],
+      "note": ""
+    }
+  }
+}

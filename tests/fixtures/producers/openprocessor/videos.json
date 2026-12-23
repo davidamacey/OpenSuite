@@ -1,0 +1,55 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_video.py::VideoDetail, by image id (GET L/videos/{id}); objects: library_video_analysis.py::VideoObject"
+  },
+  "body": {
+    "000000000000000000000000000000b1": {
+      "image_id": "000000000000000000000000000000b1",
+      "file_name": "party.mp4",
+      "folder": "Trips/2026",
+      "taken_local": "2026-06-01T20:00:00",
+      "start_utc": "2026-06-01T19:00:00Z",
+      "duration_s": 95.5,
+      "start_offset_s": 0.0,
+      "width": 1920,
+      "height": 1080,
+      "rotation_deg": 0,
+      "frame_rate": 29.97,
+      "bitrate_bps": 8000000,
+      "codec_label": "H.264",
+      "file_path": "/curation/projects/family/library/videos/000000000000000000000000000000b1/file",
+      "probe_types": [],
+      "has_track": false,
+      "track_id": null,
+      "analysis": null,
+      "poster_url": null,
+      "storyboard_url": null,
+      "captions": [],
+      "objects": [
+        {
+          "class_name": "birthday_cake",
+          "words": "A birthday cake, seen 2 times.",
+          "spans": [
+            {
+              "start_s": 3.0,
+              "end_s": 9.0,
+              "words": "0:03 to 0:09"
+            },
+            {
+              "start_s": 40.0,
+              "end_s": 44.0,
+              "words": "0:40 to 0:44"
+            }
+          ]
+        }
+      ],
+      "transcript": {
+        "state": "off",
+        "words": "Transcripts are off."
+      },
+      "trim": null,
+      "highlight": null
+    }
+  }
+}
