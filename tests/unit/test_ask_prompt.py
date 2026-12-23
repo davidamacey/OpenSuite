@@ -9,6 +9,7 @@ import pytest
 
 from opensuite.portal.ask.prompt import (
     BLOCK_CHARS,
+    PROMPT_VERSION,
     SYSTEM_PROMPT,
     CitationFilter,
     block,
@@ -117,3 +118,9 @@ def test_a_bracket_that_may_still_be_a_citation_is_held_back() -> None:
 
     assert citations.feed("See [") == "See "
     assert citations.feed("2] now") == "[2] now"
+
+
+def test_the_answer_speaks_of_recordings_and_photos_not_of_blocks() -> None:
+    # Live, 2026-12-23: Claude Haiku answered "The labels in blocks [1]-[4] list meow".
+    assert "cannot see the blocks" in SYSTEM_PROMPT
+    assert PROMPT_VERSION >= 2
