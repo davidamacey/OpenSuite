@@ -198,10 +198,13 @@ def _any_word(words: str) -> ColumnElement[Any]:
     return cast(func.replace(all_words, " & ", " | "), TSQUERY)
 
 
-def newest_statement(words: str, filters: SearchFilters, limit: int) -> Query:
+def newest_statement(
+    words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+) -> Query:
     """Q-newest: the newest assets with an item that holds one of the words, one item of each.
 
-    Without words, the newest assets. ``ix_asset_captured_at_id`` gives them in time order and
+    Without words, the newest assets; ``external_prefix`` keeps those whose producer's identifier
+    starts with it. ``ix_asset_captured_at_id`` gives them in time order and
     ``ix_item_asset_id_start_s`` each one's items; for a rare word the planner may start from
     ``ix_item_search`` instead. Undated assets are never the newest.
     """
@@ -220,6 +223,7 @@ def newest_statement(words: str, filters: SearchFilters, limit: int) -> Query:
             Asset.captured_at.is_not(None),
             exists(select(Item.id).where(*matches).correlate(Asset)),
             *_asset_filters(filters),
+            *([Asset.external_id.startswith(external_prefix)] if external_prefix else []),
         )
         .order_by(Asset.captured_at.desc(), Asset.id.desc())
         .limit(limit)
@@ -465,9 +469,11 @@ class SqlIndexReader:
         statement = nearest_statement(vector, model, filters, limit)
         return [_candidate(row) for row in await self._rows(statement)]
 
-    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Candidate]:
+    async def newest(
+        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+    ) -> list[Candidate]:
         """The newest assets that hold one of the words, newest first."""
-        statement = newest_statement(words, filters, limit)
+        statement = newest_statement(words, filters, limit, external_prefix)
         return [_candidate(row) for row in await self._rows(statement)]
 
     async def by_external_ids(

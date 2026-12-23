@@ -182,7 +182,9 @@ async def test_the_latest_picture_is_looked_for_among_photos_and_videos() -> Non
 
 async def test_with_no_newest_match_the_newest_of_anything_is_given() -> None:
     class Unmatched(MemoryReader):
-        async def newest(self, words: str, filters: SearchFilters, limit: int) -> Any:
+        async def newest(
+            self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+        ) -> Any:
             self.recent_asked.append((words, list(filters.kind)))
             return [] if words else [candidate(1, asset(3), 10)]
 

@@ -1,0 +1,65 @@
+{
+  "provenance": {
+    "producer": "OpenRingDetector main 7930d76; read from source, nothing run.",
+    "schema": "ring_detector/api/schemas.py::Overview"
+  },
+  "body": {
+    "cameras": [
+      {
+        "uuid": "00000000-0000-7000-8000-000000000031",
+        "name": "Driveway",
+        "model": "stickup_cam",
+        "battery": null,
+        "snapshot_at": "2026-12-15T18:50:00Z",
+        "snapshot_pending": false,
+        "snapshot_requested_at": null,
+        "snapshot_error": null,
+        "last_motion_at": null,
+        "picture": {
+          "at": "2026-12-15T18:50:00Z",
+          "event": null
+        }
+      },
+      {
+        "uuid": "00000000-0000-7000-8000-000000000032",
+        "name": "Porch",
+        "model": "stickup_cam",
+        "battery": null,
+        "snapshot_at": null,
+        "snapshot_pending": false,
+        "snapshot_requested_at": null,
+        "snapshot_error": null,
+        "last_motion_at": "2026-12-15T18:40:00Z",
+        "picture": {
+          "at": "2026-12-15T18:40:00Z",
+          "event": "00000000-0000-7000-8000-000000000003"
+        }
+      },
+      {
+        "uuid": "00000000-0000-7000-8000-000000000033",
+        "name": "Side",
+        "model": "stickup_cam",
+        "battery": null,
+        "snapshot_at": null,
+        "snapshot_pending": false,
+        "snapshot_requested_at": null,
+        "snapshot_error": null,
+        "last_motion_at": null,
+        "picture": null
+      }
+    ],
+    "here_now": [],
+    "to_pay": [],
+    "known_lately": [],
+    "today": {
+      "starts_at": "2026-12-15T05:00:00Z",
+      "ends_at": "2026-12-16T05:00:00Z",
+      "counts": {},
+      "marks": [],
+      "visits": []
+    },
+    "notable": [],
+    "scenes": [],
+    "last_event_at": null
+  }
+}

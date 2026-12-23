@@ -115,6 +115,7 @@ class MemoryReader:
         sources: Sequence[SourceRow] = (),
     ) -> None:
         self.recent: list[Candidate] = []
+        self.recent_of: tuple[str | None, int, str] | None = None
         self.recent_asked: list[tuple[str, list[str]]] = []
         self.found = list(lexical)
         self.close = list(nearest)
@@ -133,8 +134,11 @@ class MemoryReader:
     ) -> list[Candidate]:
         return self.close[:limit]
 
-    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Candidate]:
+    async def newest(
+        self, words: str, filters: SearchFilters, limit: int, external_prefix: str = ""
+    ) -> list[Candidate]:
         self.recent_asked.append((words, list(filters.kind)))
+        self.recent_of = (filters.app, limit, external_prefix)
         return self.recent[:limit]
 
     async def by_external_ids(

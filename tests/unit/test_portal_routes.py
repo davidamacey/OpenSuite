@@ -51,8 +51,12 @@ SIGNED_IN_ROUTES = [
     ("GET", f"/v1/assets/{ASSET}/thumbnail", None),
     ("POST", "/v1/ask", {"q": "where is the dog"}),
     ("GET", "/v1/index/status", None),
+    ("GET", "/v1/cameras?q=latest", None),
+    ("GET", f"/v1/cameras/{ASSET}/picture", None),
     ("DELETE", "/v1/session", None),
 ]
+# Answered by a producer or in the stream, not by the store.
+NOT_FROM_THE_STORE = ("/v1/ask", f"/v1/cameras/{ASSET}/picture")
 
 
 class NoSessions:
@@ -87,6 +91,7 @@ def stand_in_services(app: FastAPI) -> None:
         routes.get_search_service,
         routes.get_library_service,
         routes.get_ask_service,
+        routes.get_camera_service,
     ):
         app.dependency_overrides[provider] = lambda: None
 
@@ -120,7 +125,8 @@ def unreachable(config_dir: Path, **portal: object) -> FastAPI:
 
 
 @pytest.mark.parametrize(
-    ("method", "url", "body"), [route for route in SIGNED_IN_ROUTES if route[1] != "/v1/ask"]
+    ("method", "url", "body"),
+    [route for route in SIGNED_IN_ROUTES if route[1] not in NOT_FROM_THE_STORE],
 )
 def test_every_route_reaches_its_service_and_says_when_the_store_is_down(
     config_dir: Path, method: str, url: str, body: dict[str, str] | None
@@ -281,6 +287,8 @@ def test_the_contract_lists_every_portal_route_with_typed_errors(config_dir: Pat
         "/v1/assets/{asset}/thumbnail": {"get"},
         "/v1/ask": {"post"},
         "/v1/index/status": {"get"},
+        "/v1/cameras": {"get"},
+        "/v1/cameras/{camera}/picture": {"get"},
     }
 
     for path, methods in expected.items():

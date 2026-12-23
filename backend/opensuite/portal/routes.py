@@ -29,15 +29,19 @@ from .auth import LoginLimiter, SessionStore, ToolTokenVerifier
 from .auth.limits import LoginLimits, redis_storage
 from .auth.sessions import RedisSessions
 from .auth.tool_token import HashedToolToken
+from .cameras import Cameras
 from .errors import ErrorCode, PortalError
 from .index import IndexReader
 from .index.reader import STORE_ERRORS, SqlIndexReader
 from .producers.base import ProducerAdapter
+from .producers.models import ProducerKey
 from .producers.registry import build_adapters
 from .resources import PortalResources
 from .schemas import (
+    MAX_QUERY_CHARS,
     AskEvent,
     AskIn,
+    CamerasOut,
     ContextOut,
     ErrorEnvelope,
     SearchOut,
@@ -220,6 +224,13 @@ def get_ask_service(
     return Ask(search, reader, parts.llm, parts.gate, resources.settings)
 
 
+def get_camera_service(
+    resources: Resources, search: Annotated[Search, Depends(_search)]
+) -> Cameras:
+    """The cameras beside a question."""
+    return Cameras(search, resources.settings)
+
+
 def get_hostname(
     host: Annotated[str, Header()] = "",
     x_forwarded_host: Annotated[str | None, Header()] = None,
@@ -373,6 +384,37 @@ async def ask(
     """Answer a question from the archive, with numbered citations, as server-sent events."""
     async for event in service.answer(body, host=hostname):
         yield ServerSentEvent(event=event.event, data=event)
+
+
+@router.get("/v1/cameras", dependencies=SIGNED_IN)
+async def cameras_now(
+    service: Annotated[Cameras, Depends(get_camera_service)],
+    hostname: Hostname,
+    q: Annotated[str, Query(min_length=1, max_length=MAX_QUERY_CHARS)],
+    app: ProducerKey | None = None,
+) -> CamerasOut:
+    """The cameras' latest pictures and the newest events, when the words ask for them."""
+    return await service.overview(q, app, host=hostname)
+
+
+@router.get(
+    "/v1/cameras/{camera}/picture",
+    dependencies=SIGNED_IN,
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+async def camera_picture(
+    camera: UUID,
+    service: Annotated[Cameras, Depends(get_camera_service)],
+    event: UUID | None = None,
+) -> Response:
+    """A camera's picture in full, fetched from the detector: an event's poster or a snapshot."""
+    picture = await service.picture(camera, event)
+    return Response(
+        picture.content,
+        media_type=picture.content_type,
+        headers={"Cache-Control": "private, max-age=30", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/v1/index/status", dependencies=SIGNED_IN)
