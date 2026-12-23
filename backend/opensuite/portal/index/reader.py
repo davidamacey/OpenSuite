@@ -125,9 +125,17 @@ def _with_source(statement: Query) -> Query:
     )
 
 
-def _candidates(statement: Query, filters: SearchFilters) -> Query:
+def _described(statement: Query) -> Query:
     joined = _with_source(statement.join(Asset, Asset.id == Item.asset_id))
-    return joined.outerjoin(Person, Person.id == Item.person_id).where(*_item_filters(filters))
+    return joined.outerjoin(Person, Person.id == Item.person_id)
+
+
+def _candidates(statement: Query, filters: SearchFilters) -> Query:
+    return _described(statement).where(*_item_filters(filters))
+
+
+def _reads_asset(filters: SearchFilters) -> bool:
+    return bool(_asset_filters(filters)) or any(CHIPS[kind][1] for kind in filters.kind)
 
 
 def _candidate_columns() -> Query:
@@ -147,14 +155,25 @@ def _words(q: str) -> ColumnElement[Any]:
 
 
 def lexical_statement(q: str, filters: SearchFilters, limit: int) -> Query:
-    """Q-lex: ``ix_item_search``."""
-    rank = func.ts_rank_cd(Item.search, _words(q), 32)
-    return (
-        _candidates(_candidate_columns().select_from(Item), filters)
-        .where(Item.search.bool_op("@@")(_words(q)))
+    """Q-lex: ``ix_item_search``.
+
+    A common word matches a large share of the items, and each match is ranked. They are ranked
+    on the item alone, joined to their assets only where a filter needs it, and only the best
+    ``limit`` are described: joining every match first doubled the time at 1 M items.
+    """
+    rank = func.ts_rank_cd(Item.search, _words(q), 32).label("rank")
+    matches = select(Item.id, rank).select_from(Item)
+    if _reads_asset(filters):
+        matches = _with_source(matches.join(Asset, Asset.id == Item.asset_id))
+    best = (
+        matches.where(Item.search.bool_op("@@")(_words(q)), *_item_filters(filters))
         .order_by(rank.desc(), Item.id)
         .limit(limit)
+        .subquery("best")
     )
+    return _described(
+        _candidate_columns().select_from(best).join(Item, Item.id == best.c.id)
+    ).order_by(best.c.rank.desc(), best.c.id)
 
 
 def nearest_statement(

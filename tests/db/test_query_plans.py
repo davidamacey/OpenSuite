@@ -76,10 +76,17 @@ def one(engine: Engine, sql: str) -> Any:
 def test_the_words_are_found_through_the_gin_index(engine: Engine) -> None:
     nodes = explain(engine, reader.lexical_statement(RARE, ANY, 200))
 
-    # Hits join their assets (one row per recording or photo, far fewer than items). With a few
-    # hundred hits PostgreSQL hashes the whole asset table rather than look each one up, which is
-    # cheaper (measured: 10k assets, 3.7 ms of a 17 ms query). Items are never read whole; the
-    # latency at scale is bench_search.py's check.
+    # Only the best matches are joined to their assets, each by its key.
+    assert_served_by(nodes, "ix_item_search")
+    assert_served_by(nodes, "pk_asset")
+
+
+def test_filtered_words_are_found_through_the_gin_index(engine: Engine) -> None:
+    nodes = explain(engine, reader.lexical_statement(RARE, SearchFilters(app="openaudio"), 200))
+
+    # A filter on the asset joins every match to its asset (one row per recording or photo, far
+    # fewer than items). With a few hundred matches PostgreSQL hashes the whole asset table rather
+    # than look each one up, which is cheaper (measured: 10k assets, 3.7 ms of a 17 ms query).
     assert_served_by(nodes, "ix_item_search", large={"item", "item_embedding"})
 
 
