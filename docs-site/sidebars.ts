@@ -46,6 +46,7 @@ const sidebars: SidebarsConfig = {
       'development/testing',
       'development/contract',
       'development/lanes',
+      'development/releasing',
     ]),
     category('Reference', ['reference/configuration', 'reference/api']),
   ],
