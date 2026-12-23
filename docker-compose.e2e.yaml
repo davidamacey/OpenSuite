@@ -1,0 +1,132 @@
+# Overlay for the portal's browser tests: fake producers and a fake language model in place of the
+# real ones, throw-away data, secrets and network. Run it through scripts/e2e.sh, which passes
+# `--env-file /dev/null` so that nothing of the owner's .env reaches it.
+name: opensuite-e2e-portal
+
+x-fake: &fake
+  image: opensuite-fakes:dev
+  # `fake-llm` builds the image; the three fake apps only use it.
+  pull_policy: never
+  restart: "no"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [default]
+  mem_limit: 512m
+  cpus: 1
+  pids_limit: 128
+
+x-backend: &backend
+  restart: "no"
+  env_file: !reset []
+
+services:
+  postgres:
+    restart: "no"
+    volumes: !reset []
+    tmpfs: ["/var/lib/postgresql"]
+
+  redis:
+    restart: "no"
+
+  migrate:
+    <<: *backend
+
+  api:
+    <<: *backend
+    ports: !reset []
+    environment: &fakes-env
+      OPENSUITE_OT_URL: http://fake-opentranscribe:8000
+      OPENSUITE_OT_USERNAME: opensuite-reader
+      OPENSUITE_OA_URL: http://fake-openaudio:8000
+      OPENSUITE_OP_URL: http://fake-openprocessor:8000
+      OPENSUITE_OP_LIBRARIES: family:op_key_family
+      OPENSUITE_LLM_URL: http://fake-llm:8000/v1
+      OPENSUITE_SYNC_INTERVAL_S: "15"
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_E2E_CONFIG_DIR:?run scripts/e2e.sh}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:?run scripts/e2e.sh}
+        target: /run/secrets
+        read_only: true
+
+  worker:
+    <<: *backend
+    environment: *fakes-env
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_E2E_CONFIG_DIR:?run scripts/e2e.sh}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:?run scripts/e2e.sh}
+        target: /run/secrets
+        read_only: true
+
+  maintenance:
+    <<: *backend
+    environment: *fakes-env
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_E2E_CONFIG_DIR:?run scripts/e2e.sh}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:?run scripts/e2e.sh}
+        target: /run/secrets
+        read_only: true
+
+  beat:
+    <<: *backend
+    environment: *fakes-env
+    volumes:
+      - type: bind
+        source: ${OPENSUITE_E2E_CONFIG_DIR:?run scripts/e2e.sh}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${OPENSUITE_SECRETS_DIR:?run scripts/e2e.sh}
+        target: /run/secrets
+        read_only: true
+
+  web:
+    restart: "no"
+    ports: !override ["127.0.0.1:5594:3000"]
+    environment:
+      ORIGIN: http://127.0.0.1:5594
+      OPENSUITE_REQUIRE_SIGNIN: "true"
+
+  fake-opentranscribe:
+    <<: *fake
+    environment: { FAKE_APP: opentranscribe }
+
+  fake-openaudio:
+    <<: *fake
+    environment: { FAKE_APP: openaudio }
+
+  fake-openprocessor:
+    <<: *fake
+    environment: { FAKE_APP: openprocessor }
+
+  fake-llm:
+    <<: *fake
+    pull_policy: build
+    build:
+      context: ./tests
+      dockerfile: fakes/Dockerfile
+    environment: { FAKE_APP: llm }
+    # The browser tests switch the model off and on here (POST /_llm/down, /_llm/up).
+    ports: ["127.0.0.1:5595:8000"]
+
+networks:
+  hearth:
+    name: opensuite-e2e-hearth
+
+volumes:
+  # Renamed so that no command on this project can reach the real index.
+  opensuite_pgdata: !override
+    name: opensuite-e2e-unused

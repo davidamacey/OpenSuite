@@ -1,26 +1,254 @@
 name: opensuite
 
+# Non-secret settings come from .env (every variable is in .env.example), secrets from files in
+# ./secrets (scripts/make_secrets.sh). Only `web` may listen beyond this server.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 x-service: &service
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
-  logging:
-    driver: json-file
-    options: { max-size: 10m, max-file: "3" }
+  logging: *logging
+
+# The API, the worker, the scheduler and the migration step: one image, different commands.
+x-backend: &backend
+  <<: *service
+  image: opensuite-api:dev
+  # The secret files are mode 600 and owned by whoever ran scripts/make_secrets.sh: the containers
+  # read them as that user. Never 0.
+  user: "${OPENSUITE_UID:-1000}:${OPENSUITE_GID:-1000}"
+  env_file:
+    - { path: .env, required: false }
+  environment:
+    # Paths and names inside the containers; these win over .env.
+    OPENSUITE_CONFIG_DIR: /config
+    OPENSUITE_MODELS_DIR: /models
+    OPENSUITE_PROBE_HOST: ${OPENSUITE_PROBE_HOST:-host.docker.internal}
+    # Not the bare service names: the Hearth network may have a `postgres` or `redis` of its own.
+    OPENSUITE_DB_HOST: ${OPENSUITE_DB_HOST:-opensuite-postgres}
+    OPENSUITE_REDIS_URL: ${OPENSUITE_REDIS_URL:-redis://opensuite-redis:6379/0}
+    # Empty keeps the code's default.
+    OPENSUITE_SYNC_DELETE_FLOOR: ${OPENSUITE_SYNC_DELETE_FLOOR:-}
+    # The embedding weights are read from the mounted folder; nothing is downloaded at run time.
+    HF_HUB_OFFLINE: "1"
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  # A missing source is an error, never an empty folder created by Docker. The secrets come as one
+  # folder because some are optional and their names vary (ot_password, op_key_<slug>, oa_token,
+  # llm_api_key): a compose `secrets:` entry for a missing file would stop `up`.
+  volumes:
+    - ./config:/config:ro
+    - type: bind
+      source: ${OPENSUITE_SECRETS_DIR:-./secrets}
+      target: /run/secrets
+      read_only: true
+      bind: { create_host_path: false }
+    - type: bind
+      source: ${OPENSUITE_MODELS_DIR:-/mnt/nas/ai/models/opensuite}
+      target: /models
+      read_only: true
+      bind: { create_host_path: false }
 
 services:
-  api:
+  postgres:
     <<: *service
-    build: ./backend
-    image: opensuite-api:dev
-    ports: ["127.0.0.1:5574:8000"]
+    build: ./docker/postgres
+    image: opensuite-postgres:dev
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vchord
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - maintenance_work_mem=512MB
     environment:
-      OPENSUITE_CONFIG_DIR: /config
-      OPENSUITE_PROBE_HOST: ${OPENSUITE_PROBE_HOST:-host.docker.internal}
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    volumes: ["./config:/config:ro"]
+      POSTGRES_USER: ${OPENSUITE_DB_USER:-opensuite}
+      POSTGRES_DB: ${OPENSUITE_DB_NAME:-opensuite}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    # The entrypoint starts as root to own the data folder, then runs the server as `postgres`.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    tmpfs: [/tmp, /var/run/postgresql]
+    volumes: ["${OPENSUITE_DATA_DIR:-opensuite_pgdata}:/var/lib/postgresql"]
+    networks:
+      default:
+        aliases: [opensuite-postgres]
+    healthcheck:
+      # Over TCP: the server that only initialises a new data folder listens on the socket alone.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+      retries: 5
+    stop_grace_period: 60s
+    shm_size: 512m
+    mem_limit: 4g
+    cpus: 4
+    pids_limit: 256
+
+  redis:
+    <<: *service
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: redis
+    # Nothing is kept on disk: a restart signs everybody out and the scheduler queues the work again.
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    tmpfs: [/tmp, /data]
+    networks:
+      default:
+        aliases: [opensuite-redis]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_interval: 1s
+      start_period: 10s
+      retries: 5
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 128
+
+  migrate:
+    <<: *backend
+    # `api` builds the image; the three other backend services only use it.
+    pull_policy: never
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    # It needs the database password and nothing else.
+    volumes: []
+    secrets: [db_password]
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+
+  api:
+    <<: *backend
+    build: ./backend
+    ports: ["127.0.0.1:5574:8000"]
+    networks:
+      default:
+      hearth:
+        # The Open WebUI tool calls http://opensuite-api:8000.
+        aliases: [opensuite-api]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+
+  worker:
+    <<: *backend
+    pull_policy: never
+    # The worker's task processes lower their own priority.
+    command:
+      - celery
+      - -A
+      - opensuite.portal.sync.celery_app
+      - worker
+      - -Q
+      - sync,embed
+      - --concurrency
+      - "2"
+    networks: [default, hearth]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A opensuite.portal.sync.celery_app inspect ping -d "celery@$$HOSTNAME" --timeout 10
+      interval: 60s
+      timeout: 30s
+      start_period: 90s
+      start_interval: 5s
+      retries: 3
+    stop_grace_period: 60s
+    mem_limit: 4g
+    cpus: ${OPENSUITE_WORKER_CPUS:-4}
+    pids_limit: 512
+
+  # One slot for the hourly vector index check; a rebuild runs in Postgres, this only waits.
+  maintenance:
+    <<: *backend
+    pull_policy: never
+    command:
+      - celery
+      - -A
+      - opensuite.portal.sync.celery_app
+      - worker
+      - -Q
+      - maintenance
+      - --concurrency
+      - "1"
+      - -n
+      - maintenance@%h
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A opensuite.portal.sync.celery_app inspect ping -d "maintenance@$$HOSTNAME" --timeout 10
+      interval: 60s
+      timeout: 30s
+      start_period: 90s
+      start_interval: 5s
+      retries: 3
+    stop_grace_period: 60s
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+
+  beat:
+    <<: *backend
+    pull_policy: never
+    command:
+      - celery
+      - -A
+      - opensuite.portal.sync.celery_app
+      - beat
+      - --schedule
+      - /tmp/celerybeat-schedule
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      # The scheduler rewrites its schedule file every few minutes while it ticks.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import glob,os,time;
+          assert time.time()-max(map(os.path.getmtime,glob.glob('/tmp/celerybeat-schedule*')))<900
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 5s
+      retries: 3
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
 
   web:
     <<: *service
@@ -29,5 +257,27 @@ services:
     ports: ["${OPENSUITE_BIND:-127.0.0.1}:5573:3000"]
     environment:
       OPENSUITE_API_URL: http://api:8000
+      OPENSUITE_REQUIRE_SIGNIN: ${OPENSUITE_REQUIRE_SIGNIN:-true}
+      # The address people type. SvelteKit refuses a form (sign-in) posted from any other origin.
+      ORIGIN: ${ORIGIN:-http://127.0.0.1:5573}
     depends_on:
       api: { condition: service_healthy }
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+
+networks:
+  default: {}
+  # Glimmer, OpenTranscribe, OpenProcessor and the Open WebUI tool are on Hearth's network.
+  hearth:
+    name: ${OPENSUITE_HEARTH_NETWORK:-run_openwebui_oi_net}
+    external: true
+
+volumes:
+  # Used unless OPENSUITE_DATA_DIR names a host folder. `docker compose down -v` deletes it.
+  opensuite_pgdata:
+    name: opensuite_pgdata
+
+secrets:
+  db_password:
+    file: ${OPENSUITE_SECRETS_DIR:-./secrets}/db_password

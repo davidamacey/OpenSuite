@@ -1,0 +1,32 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_people.py::PersonCard (GET L/people answers People: next_cursor, total, total_capped, total_unknown, people)"
+  },
+  "body": [
+    {
+      "person_id": "00000000-0000-7000-8000-000000000031",
+      "name": "Ana",
+      "hidden": false,
+      "photo_count": 4,
+      "cover_url": "/curation/projects/family/library/faces/000000000000000000000000000000f1/thumbnail",
+      "pinned": false
+    },
+    {
+      "person_id": "00000000-0000-7000-8000-000000000032",
+      "name": "Rui",
+      "hidden": false,
+      "photo_count": 4,
+      "cover_url": "/curation/projects/family/library/faces/000000000000000000000000000000f1/thumbnail",
+      "pinned": false
+    },
+    {
+      "person_id": "00000000-0000-7000-8000-000000000033",
+      "name": null,
+      "hidden": false,
+      "photo_count": 4,
+      "cover_url": "/curation/projects/family/library/faces/000000000000000000000000000000f1/thumbnail",
+      "pinned": false
+    }
+  ]
+}

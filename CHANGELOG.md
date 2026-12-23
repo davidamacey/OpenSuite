@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to this project are written here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Home: one page for every app, with live status, an Open link for the visitor's host, painted
+  backgrounds for each part of the day and a phone layout.
+- Search across OpenTranscribe, OpenAudio and OpenProcessor: read-only synchronisation into a local
+  index, full-text and meaning search on the CPU, results as moments with deep links.
+- Ask: a streamed answer with numbered citations from a language model on the server.
+- Household sign-in for search and Ask.
+- Open WebUI tool with `search_archive` and `list_apps`.
+- Compose stack with PostgreSQL 18 and VectorChord, Redis, a migration step, a worker and a
+  scheduler; secrets as files.
+- Throw-away stacks for database and browser tests, and a script that runs the test wave.
+- Documentation site, with reference pages generated from the code.
+
+### Security
+
+- Only the web server can listen beyond the server itself; containers are read-only, drop their
+  capabilities and serve as ordinary users.
+- Requests to the apps are limited to reads by the client itself.

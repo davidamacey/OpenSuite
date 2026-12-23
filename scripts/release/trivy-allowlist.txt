@@ -21,3 +21,18 @@ CVE-2026-154739 # libsqlite3 FTS5: neither app runs SQL
 CVE-2026-154740 # libsqlite3 FTS5: neither app runs SQL
 CVE-2026-16742 # systemd-homed service: not in the images, only client libraries are
 CVE-2026-9538 # Perl Archive::Tar: neither app runs Perl
+
+# Accepted 2026-12-23: the PostgreSQL image (pgvector's PostgreSQL 18 on Debian 13, plus VectorChord),
+# packages with no fixed version yet. The server publishes no port, sits only on OpenSuite's own
+# compose network, signs in with scram passwords (the image default; no GSSAPI or Kerberos), runs
+# with no-new-privileges, and is sent SQL only by OpenSuite's own code with bound parameters.
+CVE-2026-6653 # libxml2: the mingw (Windows) build; this is the Linux package
+CVE-2026-74860 # libxml2 Python bindings: not installed in the image
+CVE-2026-86138 # libxml2 parser: reached only by SQL xml functions on attacker XML; the app sends no XML
+CVE-2026-86140 # libxml2 parser: reached only by SQL xml functions on attacker XML; the app sends no XML
+CVE-2026-86142 # libxml2 xmlXPtrEval: XPointer is reached only through SQL xml functions; the app sends none
+CVE-2026-86143 # libxml2 integer overflow: reached only by SQL xml functions; the app sends no XML
+CVE-2026-86144 # libxml2 external entities: reached only by SQL xml functions; the app sends no XML
+CVE-2026-137717 # krb5 KDC stack exhaustion: no KDC runs; the server does not use GSSAPI
+CVE-2026-144713 # krb5 auth_to_local mapping: used only by GSSAPI sign-in, which is not configured
+CVE-2026-144715 # krb5 kadmind overflow: kadmind is not in the image and nothing runs it

@@ -1,0 +1,32 @@
+{
+  "provenance": {
+    "producer": "OpenAudio main a4f4be0d415d; read from source, nothing run.",
+    "schema": "backend/app/schemas/speakers.py::Identity (GET /api/v1/identities, Page)"
+  },
+  "body": [
+    {
+      "id": "00000000-0000-7000-8000-000000000021",
+      "name": "Ana",
+      "notes": null,
+      "verified": true,
+      "appearance_count": 2,
+      "created_at": "2026-10-01T00:00:00Z"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000022",
+      "name": "Rui",
+      "notes": null,
+      "verified": true,
+      "appearance_count": 2,
+      "created_at": "2026-10-01T00:00:00Z"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000023",
+      "name": "Grandpa",
+      "notes": null,
+      "verified": true,
+      "appearance_count": 2,
+      "created_at": "2026-10-01T00:00:00Z"
+    }
+  ]
+}

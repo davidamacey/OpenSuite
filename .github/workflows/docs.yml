@@ -1,0 +1,76 @@
+# Builds docs-site/ on a pull request or a push to main that touches it. Publishing to GitHub Pages
+# is off until the owner switches it on: the deploy job needs the repository variable
+# DOCS_DEPLOY set to "true".
+#
+# One-time owner setup (nothing here does it): Settings > Pages > Source "GitHub Actions";
+# Settings > Secrets and variables > Actions > Variables > DOCS_DEPLOY = true; then run this
+# workflow by hand (Actions > docs > Run workflow, branch main). The site is built for the url and
+# baseUrl in docs-site/site.config.ts: change them if the repository is renamed or moved.
+#
+# Actions are pinned by full commit SHA with the tag in a comment. Whether the reference pages match
+# the code is the docs-reference-current hook's job (ci.yml).
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs-site/**"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs-site/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: docs-site/.nvmrc
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs-site/build
+
+  deploy:
+    # Only a push to (or a manual run on) main may publish, and only once the owner allows it.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && vars.DOCS_DEPLOY == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

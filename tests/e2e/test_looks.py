@@ -34,6 +34,10 @@ TEXT_RUNS = """() => {
     const parent = node.parentElement;
     if (!node.textContent.trim() || parent.closest('.visually-hidden, script, style')) continue;
     if (getComputedStyle(parent).display === 'none') continue;
+    // Screen-reader-only text sits in a 1x1 clipped box (SvelteKit's route announcer reads each new
+    // page title there: svelte.dev/docs/kit/accessibility); its range still reports the full width.
+    const holder = parent.getBoundingClientRect();
+    if (holder.width <= 1 || holder.height <= 1) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     add(id++, range.getClientRects(), getComputedStyle(parent), node.textContent.trim());

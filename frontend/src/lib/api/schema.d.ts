@@ -64,6 +64,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Answer a question from the archive, with numbered citations, as server-sent events.
+         */
+        post: operations["ask_v1_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/{asset}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Asset Context
+         * @description An asset's lines around one time, and how to play or open it.
+         */
+        get: operations["asset_context_v1_assets__asset__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/{asset}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Asset Thumbnail
+         * @description A small picture, fetched from the app that has it.
+         */
+        get: operations["asset_thumbnail_v1_assets__asset__thumbnail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/index/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Index Status
+         * @description Each account's last synchronisation.
+         */
+        get: operations["index_status_v1_index_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Moments that match, across the apps.
+         */
+        get: operations["search_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign In
+         * @description Exchange the household passphrase for a session token.
+         */
+        post: operations["sign_in_v1_session_post"];
+        /**
+         * Sign Out
+         * @description End the session.
+         */
+        delete: operations["sign_out_v1_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -105,12 +229,179 @@ export interface components {
             title: string;
         };
         /**
+         * AskCitations
+         * @description First event: the moments the answer may cite, numbered from 1 in this order.
+         */
+        AskCitations: {
+            /** Moments */
+            moments: components["schemas"]["MomentOut"][];
+            /**
+             * Type
+             * @default citations
+             * @constant
+             */
+            type: "citations";
+        };
+        /**
+         * AskDelta
+         * @description A piece of the answer.
+         */
+        AskDelta: {
+            /** Text */
+            text: string;
+            /**
+             * Type
+             * @default delta
+             * @constant
+             */
+            type: "delta";
+        };
+        /**
+         * AskDone
+         * @description The answer is complete; ``cited`` are the citation numbers it used.
+         */
+        AskDone: {
+            /** Cited */
+            cited: number[];
+            /**
+             * Type
+             * @default done
+             * @constant
+             */
+            type: "done";
+        };
+        /**
+         * AskFailed
+         * @description The answer cannot be written; the citations still stand.
+         */
+        AskFailed: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
+            /**
+             * Type
+             * @default error
+             * @constant
+             */
+            type: "error";
+        };
+        /**
+         * AskIn
+         * @description A question for the archive.
+         */
+        AskIn: {
+            filters?: components["schemas"]["SearchFilters"];
+            /** Q */
+            q: string;
+        };
+        /**
+         * AssetOut
+         * @description An indexed recording, sound, photo or video.
+         */
+        AssetOut: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "opentranscribe" | "openaudio" | "openprocessor";
+            /** Captured At */
+            captured_at: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "recording" | "audio" | "photo" | "video";
+            /** Title */
+            title: string;
+        };
+        /**
+         * ContextItemOut
+         * @description One line around the moment.
+         */
+        ContextItemOut: {
+            /** End S */
+            end_s: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: ("transcript" | "summary" | "event" | "emotion" | "label" | "caption" | "ocr" | "object" | "face") | "title";
+            /** Label */
+            label: string | null;
+            /** Speaker */
+            speaker: string | null;
+            /** Start S */
+            start_s: number | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ContextOut
+         * @description An asset around one time.
+         */
+        ContextOut: {
+            asset: components["schemas"]["AssetOut"];
+            /** Items */
+            items: components["schemas"]["ContextItemOut"][];
+            media: components["schemas"]["MediaOut"] | null;
+            /** Open */
+            open: string | null;
+        };
+        /**
+         * ErrorEnvelope
+         * @description A refused request.
+         */
+        ErrorEnvelope: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "bad_filter" | "bad_request" | "busy" | "cursor_invalid" | "index_unavailable" | "llm_unavailable" | "not_found" | "not_ready" | "rate_limited" | "signin_failed" | "signin_required";
+            /** Message */
+            message: string;
+        };
+        /**
          * ErrorOut
          * @description A refused request.
          */
         ErrorOut: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * FacetOut
+         * @description One value of a facet and how many of the top results have it.
+         */
+        FacetOut: {
+            /** Count */
+            count: number;
+            /** Value */
+            value: string;
+        };
+        /**
+         * FacetsOut
+         * @description Counted over the fused candidates, not over the whole index.
+         */
+        FacetsOut: {
+            /** App */
+            app: components["schemas"]["FacetOut"][];
+            /** Kind */
+            kind: components["schemas"]["FacetOut"][];
+            /** Speaker */
+            speaker: components["schemas"]["FacetOut"][];
+            /** Year */
+            year: components["schemas"]["FacetOut"][];
         };
         /**
          * GroupOut
@@ -138,11 +429,150 @@ export interface components {
             status: string;
         };
         /**
+         * MediaOut
+         * @description What the preview plays or shows; ``url`` is None when only Open works.
+         */
+        MediaOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "audio" | "video" | "image";
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * MomentOut
+         * @description A place in an asset that matched.
+         *
+         *     ``marks`` are the matched character ranges of ``snippet``. ``open`` is None when the app is
+         *     not in the app list.
+         */
+        MomentOut: {
+            asset: components["schemas"]["AssetOut"];
+            /** End S */
+            end_s: number;
+            /** Has Thumbnail */
+            has_thumbnail: boolean;
+            /** Key */
+            key: string;
+            /** Marks */
+            marks: [
+                number,
+                number
+            ][];
+            /** Open */
+            open: string | null;
+            /** Person */
+            person: string | null;
+            /** Reasons */
+            reasons: ("said" | "summary" | "sound" | "label" | "face" | "object" | "text" | "title")[];
+            /** Snippet */
+            snippet: string;
+            /** Speaker */
+            speaker: string | null;
+            /** Start S */
+            start_s: number;
+        };
+        /**
+         * SearchFilters
+         * @description What narrows a search or a question.
+         */
+        SearchFilters: {
+            /** App */
+            app?: ("opentranscribe" | "openaudio" | "openprocessor") | null;
+            /** From */
+            from?: string | null;
+            /** Kind */
+            kind?: ("said" | "sound" | "photo" | "video" | "face" | "text")[];
+            /** Speaker */
+            speaker?: string | null;
+            /** To */
+            to?: string | null;
+        };
+        /**
+         * SearchOut
+         * @description One page of moments. ``partial`` names the producers whose live search did not answer.
+         */
+        SearchOut: {
+            facets: components["schemas"]["FacetsOut"];
+            /** Index Age S */
+            index_age_s: number | null;
+            /** Moments */
+            moments: components["schemas"]["MomentOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Partial */
+            partial: ("opentranscribe" | "openaudio" | "openprocessor")[];
+        };
+        /**
+         * SessionIn
+         * @description Sign in with the household passphrase.
+         */
+        SessionIn: {
+            /**
+             * Passphrase
+             * Format: password
+             */
+            passphrase: string;
+        };
+        /**
+         * SessionOut
+         * @description A signed-in session; the web keeps the token in its cookie.
+         */
+        SessionOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Token */
+            token: string;
+        };
+        /**
+         * SourceStatusOut
+         * @description The synchronisation of one account.
+         */
+        SourceStatusOut: {
+            /** Account */
+            account: string;
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "opentranscribe" | "openaudio" | "openprocessor";
+            /** Asset Count */
+            asset_count: number;
+            /** Item Count */
+            item_count: number;
+            /** Last Attempt At */
+            last_attempt_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Name */
+            name: string;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "never" | "ok" | "backing_off" | "auth_failed" | "delete_guard";
+        };
+        /**
          * Status
          * @description What the last check of an app found.
          * @enum {string}
          */
         Status: "unknown" | "up" | "slow" | "down" | "not_installed";
+        /**
+         * StatusOut
+         * @description The state of the index.
+         */
+        StatusOut: {
+            /** Sources */
+            sources: components["schemas"]["SourceStatusOut"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -251,6 +681,316 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_v1_ask_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+                host?: string;
+                "x-forwarded-host"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["AskCitations"] | components["schemas"]["AskDelta"] | components["schemas"]["AskDone"] | components["schemas"]["AskFailed"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    asset_context_v1_assets__asset__context_get: {
+        parameters: {
+            query?: {
+                t?: number;
+                span?: number;
+            };
+            header?: {
+                authorization?: string;
+                host?: string;
+                "x-forwarded-host"?: string | null;
+            };
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    asset_thumbnail_v1_assets__asset__thumbnail_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    index_status_v1_index_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_v1_search_get: {
+        parameters: {
+            query: {
+                kind?: ("said" | "sound" | "photo" | "video" | "face" | "text")[];
+                app?: ("opentranscribe" | "openaudio" | "openprocessor") | null;
+                from?: string | null;
+                to?: string | null;
+                speaker?: string | null;
+                q: string;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: {
+                authorization?: string;
+                host?: string;
+                "x-forwarded-host"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    sign_in_v1_session_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-forwarded-for"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    sign_out_v1_session_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

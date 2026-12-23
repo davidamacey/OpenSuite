@@ -1,0 +1,6 @@
+extend = "../../pyproject.toml"
+
+# Open WebUI builds a tool's description from the method's signature, so each argument the model
+# may fill is a parameter of its own.
+[lint.extend-per-file-ignores]
+"opensuite_tools.py" = ["PLR0913", "PLR0917"]

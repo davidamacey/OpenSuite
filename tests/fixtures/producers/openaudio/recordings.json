@@ -1,0 +1,80 @@
+{
+  "provenance": {
+    "producer": "OpenAudio main a4f4be0d415d; read from source, nothing run.",
+    "schema": "backend/app/schemas/recordings.py::Recording; newest created_at first (backend/app/services/recordings.py::list_recordings)"
+  },
+  "body": [
+    {
+      "id": "00000000-0000-7000-8000-000000000001",
+      "parent_id": null,
+      "derivation": "original",
+      "name": "Sunday kitchen",
+      "original_filename": "Sunday kitchen.m4a",
+      "origin": "upload",
+      "status": "ready",
+      "error": null,
+      "duration_s": 182.5,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 1234567,
+      "container": "mp4",
+      "codec": "aac",
+      "collection_ids": [],
+      "analyses": [
+        "transcription",
+        "events",
+        "vad"
+      ],
+      "duplicate_count": 0,
+      "speech_mos": null,
+      "created_at": "2026-11-03T10:15:00.123456Z",
+      "updated_at": "2026-11-04T09:00:00Z"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000002",
+      "parent_id": null,
+      "derivation": "original",
+      "name": "Garden birds",
+      "original_filename": "Garden birds.m4a",
+      "origin": "upload",
+      "status": "ready",
+      "error": null,
+      "duration_s": 20.0,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 1234567,
+      "container": "mp4",
+      "codec": "aac",
+      "collection_ids": [],
+      "analyses": [
+        "events"
+      ],
+      "duplicate_count": 0,
+      "speech_mos": null,
+      "created_at": "2026-10-01T07:00:00Z",
+      "updated_at": "2026-10-01T07:05:00Z"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000003",
+      "parent_id": null,
+      "derivation": "original",
+      "name": "Broken upload",
+      "original_filename": "Broken upload.m4a",
+      "origin": "upload",
+      "status": "failed",
+      "error": null,
+      "duration_s": null,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 1234567,
+      "container": "mp4",
+      "codec": "aac",
+      "collection_ids": [],
+      "analyses": [],
+      "duplicate_count": 0,
+      "speech_mos": null,
+      "created_at": "2026-09-01T07:00:00Z",
+      "updated_at": "2026-09-01T07:00:01Z"
+    }
+  ]
+}
