@@ -14,3 +14,10 @@ frontend/.svelte-kit/
 config/apps.yaml
 
 test-results/
+
+# Secrets (scripts/make_secrets.sh), scratch files and the docs site's build.
+secrets/
+secrets-hearth/
+.claude/tmp/
+docs-site/build/
+docs-site/.docusaurus/
