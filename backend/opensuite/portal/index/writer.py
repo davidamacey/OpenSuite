@@ -191,9 +191,9 @@ def asset_count_statement(source_id: int) -> Select[int]:
 
 def doomed_statement(
     source_id: int, seen: Collection[str], skipped_groups: Collection[str]
-) -> Select[int]:
+) -> Select[int, str]:
     """The source's assets that were not listed; reads the source through its unique index."""
-    return select(Asset.id).where(
+    return select(Asset.id, Asset.external_id).where(
         Asset.source_id == source_id,
         Asset.external_id != all_(_array(Asset.external_id, seen)),
         Asset.group_key != all_(_array(Asset.group_key, skipped_groups)),
@@ -593,8 +593,12 @@ class PostgresIndexWriter:
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
+        folded: Collection[str] = (),
     ) -> int:
         """Delete what a complete enumeration did not list.
+
+        ``folded`` assets are part of another one now: nothing of theirs is lost, so the guard
+        leaves them out of both sides of its share.
 
         Raises:
             DeleteGuardError: that would be more than ``max_fraction`` of the source's assets
@@ -602,11 +606,13 @@ class PostgresIndexWriter:
         """
         async with self._sessions() as session:
             total = (await session.execute(asset_count_statement(source_id))).scalar_one()
-            doomed = list(await session.scalars(doomed_statement(source_id, seen, skipped_groups)))
-        if trips_delete_guard(
-            len(doomed), total, max_fraction=max_fraction, floor=self.delete_floor
-        ):
-            raise DeleteGuardError(f"{len(doomed)} of {total} assets are no longer listed")
+            found = await session.execute(doomed_statement(source_id, seen, skipped_groups))
+            unseen = found.all()
+        doomed = [asset_id for asset_id, _ in unseen]
+        lost = sum(external_id not in folded for _, external_id in unseen)
+        held = total - (len(doomed) - lost)
+        if trips_delete_guard(lost, held, max_fraction=max_fraction, floor=self.delete_floor):
+            raise DeleteGuardError(f"{lost} of {held} assets are no longer listed")
         for batch in batched(doomed, DELETE_BATCH):
             async with self._sessions.begin() as session:
                 items = (await session.execute(item_count_statement(batch))).scalar_one()

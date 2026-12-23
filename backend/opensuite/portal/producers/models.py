@@ -49,6 +49,16 @@ class GroupRef(_Model):
     skipped: bool = False
 
 
+class FoldedRef(_Model):
+    """A record that is not an asset of its own: the assets named in ``into`` say all of it.
+
+    Its stored asset, if any, goes once those are saved, and is not counted as a lost one.
+    """
+
+    external_id: str = Field(min_length=1, max_length=200)
+    into: tuple[str, ...] = Field(min_length=1)
+
+
 class ItemDoc(_Model):
     """One searchable thing in an asset. Untimed items have neither start nor end."""
 

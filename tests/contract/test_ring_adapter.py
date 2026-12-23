@@ -22,7 +22,13 @@ from opensuite.portal.producers.base import (
     ProducerShapeError,
     ProducerUnavailable,
 )
-from opensuite.portal.producers.models import AssetDoc, AssetLink, AssetRef, ItemDoc
+from opensuite.portal.producers.models import (
+    AssetDoc,
+    AssetLink,
+    AssetRef,
+    FoldedRef,
+    ItemDoc,
+)
 from opensuite.portal.producers.registry import build_adapters
 from opensuite.portal.producers.ring import RingAdapter, create_adapters
 from opensuite.portal.settings import PortalSettings
@@ -93,17 +99,154 @@ def items(doc: AssetDoc, kind: str) -> list[ItemDoc]:
     return [item for track in doc.tracks if track.kind == kind for item in track.items]
 
 
+def house(events: list[dict[str, Any]], visits: list[dict[str, Any]]) -> httpx.MockTransport:
+    """A detector with these rows; a visit's detail is its row, without notes or clips."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/api/events":
+            return httpx.Response(200, json={"items": events, "next": None})
+        if path == "/api/visits":
+            return httpx.Response(200, json={"items": visits, "next": None})
+        if path == "/api/system":
+            return httpx.Response(200, json=load("system"))
+        uuid = path.rsplit("/", 1)[1]
+        row = next(v for v in visits if v["uuid"] == uuid)
+        return httpx.Response(200, json=row | {"notes": "", "clips": []})
+
+    return httpx.MockTransport(answer)
+
+
+def event_row(uuid: str, **over: Any) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = load("events")
+    row = next(e for e in rows if e["uuid"] == CLEANING.partition(":")[2])
+    return row | {"uuid": uuid.partition(":")[2]} | over
+
+
+def stay_row(**over: Any) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = load("visits")
+    row = next(v for v in rows if v["uuid"] == STAY.partition(":")[2])
+    return row | over
+
+
+async def walked(
+    transport: httpx.AsyncBaseTransport,
+) -> tuple[list[str], dict[str, tuple[str, ...]]]:
+    """The identifiers listed as assets, and those folded with the visits that hold them."""
+    async with adapter(transport) as ring:
+        found = [entry async for entry in ring.enumerate({})]
+    return (
+        [e.external_id for e in found if isinstance(e, AssetRef)],
+        {e.external_id: e.into for e in found if isinstance(e, FoldedRef)},
+    )
+
+
+@pytest.mark.parametrize(
+    ("over", "held"),
+    [
+        ({"occurred_at": "2026-12-15T15:05:00Z"}, True),  # the arrival itself
+        ({"occurred_at": "2026-12-15T18:40:00Z"}, True),  # the departure itself
+        ({"occurred_at": "2026-12-15T15:04:59Z"}, False),
+        ({"occurred_at": "2026-12-15T18:40:01Z"}, False),
+        ({"subjects": []}, False),  # nobody named: not part of anyone's visit
+        ({"subjects": ["gardener"]}, False),
+        ({"subjects": ["gardener", "housekeeper"]}, False),  # the gardener would be lost
+    ],
+)
+async def test_an_event_is_part_of_a_visit_when_all_it_names_were_on_one(
+    over: dict[str, Any], held: bool
+) -> None:
+    listed_ids, folded = await walked(house([event_row(CLEANING, **over)], [stay_row()]))
+
+    assert folded == ({CLEANING: (STAY,)} if held else {})
+    assert listed_ids == ([STAY] if held else [STAY, CLEANING])
+
+
+async def test_a_visit_that_goes_on_holds_every_later_event_of_its_subject() -> None:
+    later = event_row(CLEANING, occurred_at="2026-12-16T01:00:00Z")
+
+    _, folded = await walked(house([later], [stay_row(departed_at=None)]))
+
+    assert folded == {CLEANING: (STAY,)}
+
+
+async def test_the_visit_carries_what_its_events_saw() -> None:
+    first = event_row(CLEANING)
+    second = event_row(
+        DEER,
+        occurred_at="2026-12-15T16:00:00Z",
+        camera="Porch",
+        labels={"person": 1, "package": 1},
+        alerts=["Package"],
+        summary="She takes a parcel in.",
+    )
+    transport = house([second, first], [stay_row()])
+
+    async with adapter(transport) as ring:
+        refs = await listed(ring)
+        doc = await ring.fetch(refs[0])
+
+    assert [r.external_id for r in refs] == [STAY]
+    said = items(doc, "caption")
+    assert [i.text for i in said[1:]] == [
+        "housekeeper at the cabin, seen by the Driveway camera on Tuesday 15 December 2026 at "
+        "10:05. A woman carries a bucket to the door.",
+        "housekeeper at the cabin, seen by the Porch camera on Tuesday 15 December 2026 at "
+        "11:00. She takes a parcel in.",
+    ]
+    assert {i.person_external_id for i in said} == {HOUSEKEEPER}
+    assert [(i.label, i.person_external_id) for i in items(doc, "label")] == [
+        ("housekeeper", HOUSEKEEPER),
+        ("known", None),
+        ("Package", None),
+    ]
+    assert [i.label for i in items(doc, "object")] == ["person", "car", "package"]
+
+
+async def test_a_new_event_in_a_visit_indexes_the_visit_again() -> None:
+    async def fingerprint(events: list[dict[str, Any]]) -> str:
+        async with adapter(house(events, [stay_row()])) as ring:
+            return (await listed(ring))[0].fingerprint
+
+    one = [event_row(CLEANING)]
+
+    assert await fingerprint(one) == await fingerprint(one)
+    assert await fingerprint(one) != await fingerprint([])
+    assert await fingerprint(one) != await fingerprint([event_row(CLEANING, summary="Else.")])
+
+
+async def test_a_visit_without_an_arrival_clip_borrows_a_picture_from_its_clips() -> None:
+    clips = [
+        {"uuid": str(SIDE), "has_poster": True, "shows_subject": False},
+        {"uuid": str(PORCH), "has_poster": False, "shows_subject": True},
+        {"uuid": str(DEER_EVENT), "has_poster": True, "shows_subject": True},
+    ]
+    detail = load("visit_details")[VAN_VISIT.partition(":")[2]] | {"clips": clips}
+    asked: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        if request.url.path.endswith("/poster"):
+            return httpx.Response(200, content=PICTURE, headers={"Content-Type": "image/jpeg"})
+        return httpx.Response(200, json=detail)
+
+    async with adapter(httpx.MockTransport(answer)) as ring:
+        await ring.thumbnail(VAN_VISIT)
+
+    assert asked[-1] == f"/api/events/{DEER_EVENT}/poster"
+
+
 async def test_visits_then_events_are_listed_across_pages() -> None:
     recorder = Recorder(fake(page_size=1))
 
     async with adapter(recorder) as ring:
         refs = await listed(ring)
 
+    # CLEANING is part of STAY, so it is not an asset of its own.
     assert [(r.external_id, r.kind) for r in refs] == [
         (VAN_VISIT, "video"),
         (STAY, "video"),
         (DEER, "video"),
-        (CLEANING, "video"),
         (QUIET, "photo"),
     ]
     assert {r.url.params["limit"] for r in recorder.sent} == {"100"}

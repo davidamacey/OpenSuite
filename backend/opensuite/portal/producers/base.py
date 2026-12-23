@@ -17,6 +17,7 @@ from .models import (
     AssetLink,
     AssetRef,
     CameraDoc,
+    FoldedRef,
     GroupRef,
     LiveHit,
     MediaLink,
@@ -64,7 +65,9 @@ class ProducerAdapter(Protocol):
     key: ProducerKey
     account: str
 
-    def enumerate(self, known_groups: Mapping[str, int]) -> AsyncIterator[AssetRef | GroupRef]:
+    def enumerate(
+        self, known_groups: Mapping[str, int]
+    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef]:
         """Every live asset.
 
         An adapter whose enumeration has groups yields one :class:`GroupRef` per group, and may

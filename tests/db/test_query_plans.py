@@ -119,7 +119,7 @@ def test_the_newest_matches_are_read_in_time_order(engine: Engine, words: str) -
 def test_the_newest_events_of_one_app_read_no_items_whole(engine: Engine) -> None:
     only = SearchFilters(app="openaudio")
 
-    nodes = explain(engine, reader.newest_statement("", only, 5, "ext-"))
+    nodes = explain(engine, reader.newest_statement("", only, 5))
 
     assert_served_by(nodes, "ix_item_asset_id_start_s", large={"item", "item_embedding"})
 

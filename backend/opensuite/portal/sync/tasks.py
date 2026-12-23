@@ -45,7 +45,7 @@ from ..producers.base import (
     ProducerShapeError,
     ProducerUnavailable,
 )
-from ..producers.models import AssetRef, GroupRef, PersonDoc, ProducerKey
+from ..producers.models import AssetRef, FoldedRef, GroupRef, PersonDoc, ProducerKey
 from ..producers.registry import build_adapters
 from ..settings import PortalSettings
 from .backoff import BACKOFF_BASE_S
@@ -103,6 +103,8 @@ class _Pass:
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     seen: set[str] = field(default_factory=set)
     fetched: set[str] = field(default_factory=set)
+    failed: set[str] = field(default_factory=set)  # listed, but not saved as it now is
+    folded: list[FoldedRef] = field(default_factory=list)
     groups: dict[str, int] = field(default_factory=dict)
     skipped_groups: set[str] = field(default_factory=set)
     held_groups: set[str] = field(default_factory=set)  # an asset in them is still to be fetched
@@ -168,12 +170,14 @@ async def _fetch_and_save(state: _Pass, ref: AssetRef) -> bool:
     try:
         doc = await state.adapter.fetch(ref)
     except (AssetSkipped, ProducerNotFound):
+        state.failed.add(ref.external_id)
         state.held_groups.add(ref.group)
         return False
     except (ProducerUnavailable, ProducerShapeError) as error:
         state.failure_streak += 1
         if state.failure_streak >= MAX_CONSECUTIVE_FAILURES:
             raise
+        state.failed.add(ref.external_id)
         state.held_groups.add(ref.group)
         state.bad_asset = state.bad_asset or error
         return False
@@ -199,6 +203,9 @@ async def _sync_listing(state: _Pass, known_groups: Mapping[str, int]) -> None:
             state.groups[entry.name] = entry.count
             if entry.skipped:
                 state.skipped_groups.add(entry.name)
+            continue
+        if isinstance(entry, FoldedRef):
+            state.folded.append(entry)
             continue
         state.seen.add(entry.external_id)
         page.append(entry)
@@ -226,10 +233,13 @@ async def _sync(state: _Pass, known_groups: Mapping[str, int], settings: PortalS
     await _sync_listing(state, known_groups)
     if state.partial:
         return  # the listing may be incomplete: nothing can be called deleted
+    # What is folded into an asset that was not saved stays until that asset says it.
+    kept = {f.external_id for f in state.folded if state.failed.intersection(f.into)}
     try:
         state.deleted = await state.writer.delete_unseen(
             state.source_id,
-            seen=state.seen,
+            seen=state.seen | kept,
+            folded={f.external_id for f in state.folded} - kept,
             skipped_groups=state.skipped_groups,
             max_fraction=settings.sync_max_delete_fraction,
         )

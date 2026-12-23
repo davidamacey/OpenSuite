@@ -90,7 +90,7 @@ async def test_the_cameras_and_the_five_newest_events() -> None:
     assert driveway.picture == f"/v1/cameras/{UUID(int=31)}/picture"
     assert (side.picture, side.picture_at) == (None, None)
     assert [m.asset.id.int for m in out.events] == [7]
-    assert reader.recent_of == ("ring-detector", 5, "event:")
+    assert reader.recent_of == ("ring-detector", 5)
     assert out.partial == []
 
 
