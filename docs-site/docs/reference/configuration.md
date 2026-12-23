@@ -85,7 +85,7 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 
 | Variable | Default | Type | Meaning |
 | --- | --- | --- | --- |
-| `OPENSUITE_ENABLED_PRODUCERS` | `opentranscribe,openaudio,openprocessor,ring-detector` | comma-separated list | Apps to index, comma separated: opentranscribe, openaudio, openprocessor, ring-detector. |
+| `OPENSUITE_ENABLED_PRODUCERS` | `opentranscribe,openaudio,openprocessor,ring-detector,openpapers` | comma-separated list | Apps to index, comma separated: opentranscribe, openaudio, openprocessor, ring-detector, openpapers. |
 | `OPENSUITE_SYNC_INTERVAL_S` | `120` | whole number | Seconds between two passes over an account. |
 | `OPENSUITE_SYNC_REFRESH_PER_PASS` | `25` | whole number | Assets fetched again per pass, oldest first, to catch edits that no listing shows. |
 | `OPENSUITE_SYNC_FULL_EVERY_S` | `86400` | whole number | Seconds between two full passes over OpenProcessor's timeline. |
@@ -132,6 +132,14 @@ default. Secrets are files (see [secrets](../getting-started/secrets.md)).
 | `OPENSUITE_RING_PLACE` | empty | text | What the household calls the place the cameras watch, such as "the cabin". It goes into the indexed words, so that a question can name it. Empty: only the camera's name does. |
 | `OPENSUITE_RING_TIMEOUT_S` | `15` | number | Seconds to wait for an answer. |
 | `OPENSUITE_RING_MAX_RPS` | `5` | number | Most requests per second. |
+
+## OpenPapers
+
+| Variable | Default | Type | Meaning |
+| --- | --- | --- | --- |
+| `OPENSUITE_PAPERS_URL` | `http://openpapers-api:8000/` | URL | Address of its API. It is read only while the secret file papers_token is there (OpenPapers' feed token: principal opensuite, scope suite:feed). Only documents the whole family may see are in its feed. |
+| `OPENSUITE_PAPERS_TIMEOUT_S` | `15` | number | Seconds to wait for an answer. |
+| `OPENSUITE_PAPERS_MAX_RPS` | `5` | number | Most requests per second. |
 
 ## Search
 

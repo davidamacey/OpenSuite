@@ -231,7 +231,8 @@
               "opentranscribe",
               "openaudio",
               "openprocessor",
-              "ring-detector"
+              "ring-detector",
+              "openpapers"
             ],
             "title": "App",
             "type": "string"
@@ -269,7 +270,8 @@
               "recording",
               "audio",
               "photo",
-              "video"
+              "video",
+              "document"
             ],
             "title": "Kind",
             "type": "string"
@@ -363,7 +365,8 @@
                 "opentranscribe",
                 "openaudio",
                 "openprocessor",
-                "ring-detector"
+                "ring-detector",
+                "openpapers"
               ],
               "type": "string"
             },
@@ -410,7 +413,10 @@
                   "caption",
                   "ocr",
                   "object",
-                  "face"
+                  "face",
+                  "text",
+                  "table",
+                  "email"
                 ],
                 "type": "string"
               },
@@ -775,7 +781,8 @@
                 "face",
                 "object",
                 "text",
-                "title"
+                "title",
+                "doc"
               ],
               "type": "string"
             },
@@ -828,7 +835,8 @@
                   "opentranscribe",
                   "openaudio",
                   "openprocessor",
-                  "ring-detector"
+                  "ring-detector",
+                  "openpapers"
                 ],
                 "type": "string"
               },
@@ -858,11 +866,12 @@
                 "photo",
                 "video",
                 "face",
-                "text"
+                "text",
+                "doc"
               ],
               "type": "string"
             },
-            "maxItems": 6,
+            "maxItems": 7,
             "title": "Kind",
             "type": "array"
           },
@@ -936,7 +945,8 @@
                 "opentranscribe",
                 "openaudio",
                 "openprocessor",
-                "ring-detector"
+                "ring-detector",
+                "openpapers"
               ],
               "type": "string"
             },
@@ -1004,7 +1014,8 @@
               "opentranscribe",
               "openaudio",
               "openprocessor",
-              "ring-detector"
+              "ring-detector",
+              "openpapers"
             ],
             "title": "App",
             "type": "string"
@@ -1590,7 +1601,8 @@
                     "opentranscribe",
                     "openaudio",
                     "openprocessor",
-                    "ring-detector"
+                    "ring-detector",
+                    "openpapers"
                   ],
                   "type": "string"
                 },
@@ -1815,11 +1827,12 @@
                   "photo",
                   "video",
                   "face",
-                  "text"
+                  "text",
+                  "doc"
                 ],
                 "type": "string"
               },
-              "maxItems": 6,
+              "maxItems": 7,
               "title": "Kind",
               "type": "array"
             }
@@ -1835,7 +1848,8 @@
                     "opentranscribe",
                     "openaudio",
                     "openprocessor",
-                    "ring-detector"
+                    "ring-detector",
+                    "openpapers"
                   ],
                   "type": "string"
                 },

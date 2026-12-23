@@ -1,0 +1,72 @@
+{
+  "provenance": {
+    "producer": "OpenPapers commit 184a36e, tests/fixtures/suite/asset.json (its own API on synthetic documents).",
+    "schema": "contracts/suite-feed.schema.json#/$defs/FeedAsset"
+  },
+  "body": {
+    "external_id": "00000000-0000-7000-8000-000000000011",
+    "kind": "document",
+    "title": "Boiler manual",
+    "captured_at": "2025-11-20T12:00:00Z",
+    "link": {
+      "page_path": "/d/00000000-0000-7000-8000-000000000011"
+    },
+    "content_sha256": "36bde66f289a35683683b041c6d8f418a5f36607b547da25d00ad55891e80b88",
+    "tracks": [
+      {
+        "kind": "text",
+        "model": "docling-r1",
+        "items": [
+          {
+            "text": "Bleed the radiator.",
+            "label": "Boiler > Care",
+            "page": 1,
+            "region": [
+              0.1,
+              0.2,
+              0.9,
+              0.25
+            ],
+            "origin": "model"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "model": "docling-r1",
+        "items": [
+          {
+            "text": "| part | price |",
+            "label": "Boiler > Parts",
+            "page": 1,
+            "region": [
+              0.1,
+              0.2,
+              0.9,
+              0.25
+            ],
+            "origin": "model"
+          }
+        ]
+      },
+      {
+        "kind": "ocr",
+        "model": "docling-r1",
+        "items": [
+          {
+            "text": "Read from the scan.",
+            "label": null,
+            "page": 2,
+            "region": [
+              0.1,
+              0.2,
+              0.9,
+              0.25
+            ],
+            "origin": "model"
+          }
+        ]
+      }
+    ]
+  }
+}

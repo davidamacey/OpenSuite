@@ -102,3 +102,15 @@ def test_facets_count_the_moments_that_have_each_value() -> None:
     assert counts(found.year) == {"2026": 2}
     # A face's person is not a speaker: the speaker filter would find nothing for that name.
     assert counts(found.speaker) == {"Ann": 2}
+
+
+def test_a_passage_of_a_document_is_a_document_reason_and_chip() -> None:
+    paper = asset(producer="openpapers", kind="document")
+    passage = Hit(asset=paper, kind="text", start_s=None, end_s=None, item_id=1)
+    table = Hit(asset=paper, kind="table", start_s=None, end_s=None, item_id=2)
+    scan = Hit(asset=paper, kind="ocr", start_s=None, end_s=None, item_id=3)
+
+    [moment] = build([fused(passage, 0.3), fused(table, 0.2), fused(scan, 0.1)], gap_s=5)
+
+    assert moment.reasons == ["doc", "text"]
+    assert moment.chips == {"doc", "text"}

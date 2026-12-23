@@ -5,7 +5,8 @@ export const APP_NAMES: Record<ProducerKey, string> = {
   opentranscribe: 'OpenTranscribe',
   openaudio: 'OpenAudio',
   openprocessor: 'OpenProcessor',
-  'ring-detector': 'Ring Detector'
+  'ring-detector': 'Ring Detector',
+  openpapers: 'OpenPapers'
 };
 
 export const KIND_LABELS: Record<SearchKind, string> = {
@@ -14,7 +15,8 @@ export const KIND_LABELS: Record<SearchKind, string> = {
   photo: 'Photos',
   video: 'Video',
   face: 'Faces',
-  text: 'Text'
+  text: 'Text',
+  doc: 'Documents'
 };
 
 export const REASON_LABELS: Record<Moment['reasons'][number], string> = {
@@ -25,7 +27,8 @@ export const REASON_LABELS: Record<Moment['reasons'][number], string> = {
   face: 'Face',
   object: 'Object',
   text: 'Text in picture',
-  title: 'Title'
+  title: 'Title',
+  doc: 'Document'
 };
 
 export const SOURCE_STATES: Record<SourceStatus['state'], string> = {

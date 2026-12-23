@@ -103,6 +103,16 @@ apps:
     # open_url: https://ring.home.<domain>/
     # health_url: http://ringdetector-web-1:8080/api/health
 
+  - id: openpapers
+    name: OpenPapers
+    group: house
+    icon: book
+    description: The household's documents, searchable, with every passage on its page.
+    port: 5873
+    health: /healthz
+    # open_url: https://papers.home.<domain>/
+    # health_url: http://openpapers-api:8000/healthz
+
   # The check asks the upload service; Open goes to the Phones page of the photo library,
   # which is where a phone is connected.
   - id: phone-upload

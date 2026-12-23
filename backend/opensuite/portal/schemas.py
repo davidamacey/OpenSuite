@@ -12,9 +12,9 @@ from .errors import ErrorCode
 from .producers.models import AssetKind, ProducerKey, TrackKind
 
 # The facet chips of the results page.
-SearchKind = Literal["said", "sound", "photo", "video", "face", "text"]
+SearchKind = Literal["said", "sound", "photo", "video", "face", "text", "doc"]
 # Why a moment matched.
-Reason = Literal["said", "summary", "sound", "label", "face", "object", "text", "title"]
+Reason = Literal["said", "summary", "sound", "label", "face", "object", "text", "title", "doc"]
 ItemKind = TrackKind | Literal["title"]
 SourceState = Literal["never", "ok", "backing_off", "auth_failed", "delete_guard"]
 
@@ -48,7 +48,7 @@ class SearchFilters(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
-    kind: list[SearchKind] = Field(default_factory=list, max_length=6)
+    kind: list[SearchKind] = Field(default_factory=list, max_length=7)
     app: ProducerKey | None = None
     date_from: date | None = Field(default=None, alias="from")
     date_to: date | None = Field(default=None, alias="to")

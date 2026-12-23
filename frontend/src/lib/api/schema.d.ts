@@ -345,7 +345,7 @@ export interface components {
              * App
              * @enum {string}
              */
-            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector";
+            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers";
             /** Captured At */
             captured_at: string | null;
             /** Duration S */
@@ -359,7 +359,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "recording" | "audio" | "photo" | "video";
+            kind: "recording" | "audio" | "photo" | "video" | "document";
             /** Title */
             title: string;
         };
@@ -397,7 +397,7 @@ export interface components {
             /** Events */
             events: components["schemas"]["MomentOut"][];
             /** Partial */
-            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector")[];
+            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers")[];
         };
         /**
          * ContextItemOut
@@ -412,7 +412,7 @@ export interface components {
              */
             id: string;
             /** Kind */
-            kind: ("transcript" | "summary" | "event" | "emotion" | "label" | "caption" | "ocr" | "object" | "face") | "title";
+            kind: ("transcript" | "summary" | "event" | "emotion" | "label" | "caption" | "ocr" | "object" | "face" | "text" | "table" | "email") | "title";
             /** Label */
             label: string | null;
             /** Speaker */
@@ -542,7 +542,7 @@ export interface components {
             /** Person */
             person: string | null;
             /** Reasons */
-            reasons: ("said" | "summary" | "sound" | "label" | "face" | "object" | "text" | "title")[];
+            reasons: ("said" | "summary" | "sound" | "label" | "face" | "object" | "text" | "title" | "doc")[];
             /** Snippet */
             snippet: string;
             /** Speaker */
@@ -556,11 +556,11 @@ export interface components {
          */
         SearchFilters: {
             /** App */
-            app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
+            app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers") | null;
             /** From */
             from?: string | null;
             /** Kind */
-            kind?: ("said" | "sound" | "photo" | "video" | "face" | "text")[];
+            kind?: ("said" | "sound" | "photo" | "video" | "face" | "text" | "doc")[];
             /** Speaker */
             speaker?: string | null;
             /** To */
@@ -579,7 +579,7 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             /** Partial */
-            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector")[];
+            partial: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers")[];
         };
         /**
          * SessionIn
@@ -616,7 +616,7 @@ export interface components {
              * App
              * @enum {string}
              */
-            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector";
+            app: "opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers";
             /** Asset Count */
             asset_count: number;
             /** Item Count */
@@ -902,7 +902,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
+                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers") | null;
             };
             header?: {
                 authorization?: string;
@@ -1030,8 +1030,8 @@ export interface operations {
     search_v1_search_get: {
         parameters: {
             query: {
-                kind?: ("said" | "sound" | "photo" | "video" | "face" | "text")[];
-                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector") | null;
+                kind?: ("said" | "sound" | "photo" | "video" | "face" | "text" | "doc")[];
+                app?: ("opentranscribe" | "openaudio" | "openprocessor" | "ring-detector" | "openpapers") | null;
                 from?: string | null;
                 to?: string | null;
                 speaker?: string | null;
