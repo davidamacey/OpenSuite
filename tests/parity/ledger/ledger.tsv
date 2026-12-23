@@ -1,1 +1,2 @@
 # Parity ledger: one row per deleted or renamed test. <test id><TAB><replacement id or reason>
+tests/unit/test_portal_routes.py::test_a_part_not_built_yet_answers_not_ready	tests/unit/test_portal_routes.py::test_every_route_reaches_its_service_and_says_when_the_store_is_down

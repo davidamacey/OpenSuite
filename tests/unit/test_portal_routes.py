@@ -1,22 +1,35 @@
-"""The portal routes' wiring: sign-in, the error envelope and what is not built yet."""
+"""The portal routes: their wiring, sign-in, the tool's token and the error envelope."""
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 
 import pytest
+import yaml
+from argon2 import PasswordHasher
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from limits.aio.storage import MemoryStorage
+from redis.asyncio import Redis
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
+from test_fusion import FakeAdapter, MemoryReader, MemoryRedis, asset, candidate
 
+from conftest import app_entry, registry_data
 from opensuite import main
-from opensuite.portal import routes
+from opensuite.portal import embed, routes
 from opensuite.portal.auth import Session
+from opensuite.portal.auth.limits import LoginLimits
+from opensuite.portal.auth.sessions import RedisSessions
+from opensuite.portal.auth.tool_token import HashedToolToken
 from opensuite.portal.errors import PortalError
+from opensuite.portal.producers.models import ProducerKey
+from opensuite.portal.producers.registry import ADAPTER_FACTORIES
 from opensuite.portal.schemas import (
     AskDelta,
     AskDone,
@@ -26,7 +39,7 @@ from opensuite.portal.schemas import (
     SearchOut,
     SearchParams,
 )
-from opensuite.portal.settings import PortalSettings
+from opensuite.portal.settings import MissingSecretError, PortalSettings
 from opensuite.settings import Settings
 
 ASSET = uuid4()
@@ -84,16 +97,111 @@ def client(config_dir: Path) -> Iterator[TestClient]:
         yield http
 
 
-@pytest.mark.parametrize(("method", "url", "body"), SIGNED_IN_ROUTES)
-def test_a_part_not_built_yet_answers_not_ready(
+def no_weights(_: PortalSettings) -> None:
+    raise OSError("no weights here")
+
+
+@pytest.fixture(autouse=True)
+def no_embedding_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embed, "EMBEDDER_FACTORY", "test_portal_routes:no_weights")
+
+
+def unreachable(config_dir: Path, **portal: object) -> FastAPI:
+    """The portal with nothing behind it: closed ports for the database and Redis."""
+    closed: dict[str, object] = {
+        "require_signin": False,
+        "session_secret": "session-secret",
+        "enabled_producers": "",
+        "db_host": "127.0.0.1",
+        "db_port": 1,
+        "redis_url": "redis://127.0.0.1:1/0",
+    }
+    return app_for(config_dir, **closed | portal)
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "body"), [route for route in SIGNED_IN_ROUTES if route[1] != "/v1/ask"]
+)
+def test_every_route_reaches_its_service_and_says_when_the_store_is_down(
     config_dir: Path, method: str, url: str, body: dict[str, str] | None
 ) -> None:
-    with TestClient(app_for(config_dir, require_signin=False)) as http:
+    with TestClient(unreachable(config_dir)) as http:
         response = http.request(method, url, json=body, headers=BEARER)
 
     assert response.status_code == 503
-    assert response.json()["code"] == "not_ready"
+    assert response.json()["code"] == "index_unavailable"
     assert response.headers["retry-after"]
+
+
+def test_a_question_with_the_index_down_says_so_in_the_stream(config_dir: Path) -> None:
+    with TestClient(unreachable(config_dir)) as http:
+        response = http.post("/v1/ask", json={"q": "dog"})
+
+    assert response.status_code == 200
+    assert 'event: error\ndata: {"type":"error","code":"index_unavailable"}' in response.text
+
+
+def test_the_two_places_are_shared_by_every_request(config_dir: Path) -> None:
+    app = unreachable(config_dir)
+    with TestClient(app) as http:
+        http.post("/v1/ask", json={"q": "dog"})
+        portal, gate = http.portal, app.state.portal_parts.gate
+        assert portal
+
+        with (
+            portal.wrap_async_context_manager(gate.slot()),
+            portal.wrap_async_context_manager(gate.slot()),
+        ):
+            full = http.post("/v1/ask", json={"q": "dog"})
+        free = http.post("/v1/ask", json={"q": "dog"})
+
+    assert (full.status_code, full.json()["code"]) == (429, "busy")
+    assert free.status_code == 200
+
+
+class Closing(FakeAdapter):
+    closed = False
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+BUILT: list[Closing] = []
+
+
+def working_adapters(_: PortalSettings) -> list[Closing]:
+    BUILT.append(Closing("opentranscribe"))
+    return BUILT[-1:]
+
+
+def broken_adapters(_: PortalSettings) -> list[Closing]:
+    raise MissingSecretError("secret ot_password is not set")
+
+
+def test_the_search_is_wired_to_the_adapters_the_app_list_and_the_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    listed = registry_data(app_entry("opentranscribe", port=5173))
+    (tmp_path / "apps.yaml").write_text(yaml.safe_dump(listed), encoding="utf-8")
+    factories: tuple[tuple[ProducerKey, str], ...] = (
+        ("opentranscribe", "working"),
+        ("openaudio", "broken"),
+    )
+    for key, factory in factories:
+        monkeypatch.setitem(ADAPTER_FACTORIES, key, f"test_portal_routes:{factory}_adapters")
+    app = unreachable(tmp_path, enabled_producers="openaudio,opentranscribe")
+    reader = MemoryReader(lexical=[candidate(1, asset(1), 12)])
+    app.dependency_overrides[routes.get_reader] = lambda: reader
+    BUILT.clear()
+
+    with TestClient(app) as http:
+        first = http.get("/v1/search?q=dog", headers={"X-Forwarded-Host": "nas.example.org"})
+        http.get("/v1/search?q=dog")
+
+    assert first.status_code == 200
+    [moment] = first.json()["moments"]
+    assert moment["open"] == "http://nas.example.org:5173/reader/ext-1?t=12"
+    assert [adapter.closed for adapter in BUILT] == [True]
 
 
 @pytest.mark.parametrize(("method", "url", "body"), SIGNED_IN_ROUTES)
@@ -343,3 +451,139 @@ def test_no_free_place_is_an_answer_and_not_a_stream(config_dir: Path) -> None:
     assert status == 429
     assert headers["retry-after"] == "5"
     assert '"busy"' in text
+
+
+def household_settings(**values: object) -> PortalSettings:
+    hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    return PortalSettings.model_validate(
+        {
+            "session_secret": "session-secret",
+            "household_passphrase_argon2": hasher.hash("open sesame"),
+            "tool_token_sha256": hashlib.sha256(b"tool-token").hexdigest(),
+        }
+        | values
+    )
+
+
+def real_sessions(redis: MemoryRedis, **values: object) -> RedisSessions:
+    return RedisSessions(cast(Redis, redis), household_settings(**values))
+
+
+async def test_a_session_lives_until_sign_out_and_only_its_hash_is_stored() -> None:
+    redis = MemoryRedis()
+    sessions = real_sessions(redis, session_max_age_s=600)
+
+    session = await sessions.login("open sesame")
+
+    assert session is not None
+    assert len(session.token) >= 32
+    assert await sessions.verify(session.token)
+    [(key, kept)] = redis.values.items()
+    assert session.token not in key + kept.decode()
+    assert redis.expiry[key] == 600
+    assert 590 < (session.expires_at - datetime.now(UTC)).total_seconds() <= 600
+    await sessions.logout(session.token)
+    assert not await sessions.verify(session.token)
+
+
+async def test_another_token_or_passphrase_opens_nothing() -> None:
+    redis = MemoryRedis()
+    sessions = real_sessions(redis)
+
+    assert await sessions.login("open says me") is None
+    assert redis.values == {}
+    assert not await sessions.verify("")
+    assert not await sessions.verify("guess")
+    assert not await sessions.verify("x" * 10_000)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        {"session_secret": None},
+        {"household_passphrase_argon2": None},
+        {"household_passphrase_argon2": "not-a-hash"},
+    ],
+)
+async def test_sign_in_without_its_secrets_is_not_ready(missing: dict[str, str | None]) -> None:
+    with pytest.raises(PortalError) as refused:
+        await real_sessions(MemoryRedis(), **missing).login("open sesame")
+
+    assert (refused.value.status, refused.value.code) == (503, "not_ready")
+
+
+@pytest.mark.parametrize(
+    ("configured", "token", "accepted"),
+    [(True, "tool-token", True), (True, "tool-toke", False), (False, "tool-token", False)],
+)
+def test_the_tool_token_is_compared_by_its_hash(
+    configured: bool, token: str, accepted: bool
+) -> None:
+    values = {} if configured else {"tool_token_sha256": None}
+
+    assert HashedToolToken(household_settings(**values)).verify(token) is accepted
+
+
+async def test_five_tries_a_minute_for_each_visitor() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    first = [await limits.hit("one") for _ in range(5)]
+    sixth = await limits.hit("one")
+
+    assert first == [None] * 5
+    assert sixth is not None
+    assert 1 <= sixth <= 60
+    assert await limits.hit("two") is None
+
+
+async def test_thirty_tries_an_hour_for_everyone_together() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    allowed = [await limits.hit(f"visitor-{n // 5}") for n in range(30)]
+    over = await limits.hit("someone-new")
+
+    assert allowed == [None] * 30
+    assert over is not None
+    assert 3500 < over <= 3600
+
+
+async def test_refused_tries_do_not_use_up_the_household_limit() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    for _ in range(100):
+        await limits.hit("noisy")
+
+    assert await limits.hit("quiet") is None
+
+
+def a_search() -> Searches:
+    return Searches()
+
+
+def test_the_tool_reads_and_a_person_signs_in_and_out_through_the_routes(
+    config_dir: Path,
+) -> None:
+    redis = MemoryRedis()
+    config = household_settings()
+    sessions = RedisSessions(cast(Redis, redis), config)
+    app = app_for(config_dir)
+    app.dependency_overrides[routes.get_session_store] = lambda: sessions
+    app.dependency_overrides[routes.get_tool_tokens] = lambda: HashedToolToken(config)
+    app.dependency_overrides[routes.get_login_limiter] = lambda: LoginLimits(MemoryStorage())
+    app.dependency_overrides[routes.get_search_service] = a_search
+    app.dependency_overrides[routes.get_library_service] = lambda: None
+    tool = {"Authorization": "Bearer tool-token"}
+
+    with TestClient(app) as http:
+        signed_in = http.post("/v1/session", json={"passphrase": "open sesame"})
+        person = {"Authorization": f"Bearer {signed_in.json()['token']}"}
+        by_person = http.get("/v1/search?q=dog", headers=person)
+        by_tool = http.get("/v1/search?q=dog", headers=tool)
+        tool_elsewhere = http.get("/v1/index/status", headers=tool)
+        signed_out = http.delete("/v1/session", headers=person)
+        after = http.get("/v1/search?q=dog", headers=person)
+
+    assert (by_person.status_code, by_tool.status_code) == (200, 200)
+    assert tool_elsewhere.status_code == 401
+    assert (signed_out.status_code, after.status_code) == (204, 401)
+    assert redis.values == {}
