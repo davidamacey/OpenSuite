@@ -33,6 +33,8 @@ scripts/scan_images.sh
 - Labels, status words and links are served by the API; the frontend renders them.
 - A wire change: edit the Pydantic models, then export the contract and `npm run types` in the same
   commit.
-- `scripts/guards/` come from the claude-setup kit. One local change:
-  `check_parity_ledger.py` passes before the first commit (the kit copy crashes without a `HEAD`).
+- `scripts/guards/` come from the claude-setup kit. Local changes: `check_parity_ledger.py` passes
+  before the first commit (the kit copy crashes without a `HEAD`); the guards are typed for mypy
+  (`scripts` is in its `files`); `check_tier_matrix.py` also fails when `scripts/wave.sh` does not
+  run a tier's `runs` command. Offer each back to the kit.
 - Conventional commits; hooks are never skipped.
