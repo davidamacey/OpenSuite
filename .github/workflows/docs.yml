@@ -1,4 +1,5 @@
-# Builds docs-site/ on a pull request or a push to main that touches it. Publishing to GitHub Pages
+# Builds docs-site/ on a pull request or a push to any branch that touches it: the docs-site-build
+# hook does not build in CI, so this workflow is the check there. Publishing to GitHub Pages
 # is off until the owner switches it on: the deploy job needs the repository variable
 # DOCS_DEPLOY set to "true".
 #
@@ -13,12 +14,12 @@ name: docs
 
 on:
   push:
-    branches: [main]
+    # Every branch, no tags: path filters are not applied to a tag push.
+    branches: ["**"]
     paths:
       - "docs-site/**"
       - ".github/workflows/docs.yml"
   pull_request:
-    branches: [main]
     paths:
       - "docs-site/**"
       - ".github/workflows/docs.yml"
@@ -27,9 +28,10 @@ on:
 permissions:
   contents: read
 
+# Publishing runs from main queue in one group; every other ref (branch or pull request) has its own.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.event.pull_request.number) || 'pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('docs-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -53,6 +55,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
         with:
           path: docs-site/build
 
