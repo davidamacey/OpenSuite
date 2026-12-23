@@ -62,14 +62,6 @@ apps:
     health: /healthz
     expected: false
 
-  - id: scarlet
-    name: Scarlet
-    group: media_ai
-    icon: video
-    description: Try simple video editing in the browser (early test version).
-    port: 8040
-    health: /health
-
   - id: hearth
     name: Hearth
     group: house
