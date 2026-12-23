@@ -36,6 +36,8 @@ x-backend: &backend
     OPENSUITE_SYNC_DELETE_FLOOR: ${OPENSUITE_SYNC_DELETE_FLOOR:-}
     # The embedding weights are read from the mounted folder; nothing is downloaded at run time.
     HF_HUB_OFFLINE: "1"
+    # Only docker-compose.gate.yaml says there is a gate: a path left in .env does not.
+    OPENSUITE_GATE_SECRET_FILE: ""
   extra_hosts: ["host.docker.internal:host-gateway"]
   # A missing source is an error, never an empty folder created by Docker. The secrets come as one
   # folder because some are optional and their names vary (ot_password, op_key_<slug>, oa_token,
@@ -254,6 +256,8 @@ services:
       OPENSUITE_REQUIRE_SIGNIN: ${OPENSUITE_REQUIRE_SIGNIN:-true}
       # The address people type. SvelteKit refuses a form (sign-in) posted from any other origin.
       ORIGIN: ${ORIGIN:-http://127.0.0.1:5573}
+      # Where "Sign out" goes when a gate in front signs people in. Empty: no such link.
+      OPENSUITE_SIGNOUT_URL: ${OPENSUITE_SIGNOUT_URL:-}
     depends_on:
       api: { condition: service_healthy }
     mem_limit: 512m

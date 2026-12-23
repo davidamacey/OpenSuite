@@ -20,3 +20,5 @@ sidebar_position: 2
   files of 10 MB.
 - **Metrics**: Prometheus counters of the API at `http://127.0.0.1:5574/metrics`, from the server
   only.
+  Behind a [home gate](../getting-started/first-run.md#behind-the-home-gate) they need the
+  `X-Web-Token` header with the content of `secrets/web_api_token`.

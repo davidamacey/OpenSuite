@@ -1,13 +1,27 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
-import { OPENSUITE_REQUIRE_SIGNIN } from '$app/env/private';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import {
+  OPENSUITE_GATE_SECRET_FILE,
+  OPENSUITE_REQUIRE_SIGNIN,
+  OPENSUITE_WEB_API_TOKEN_FILE
+} from '$app/env/private';
 import { needsSession } from '#lib/portal/access.ts';
 import { allowMedia } from '#lib/portal/media.ts';
 import type { AppsPage } from '#lib/api/types.ts';
-import { requestApps } from '#lib/server/api.ts';
+import { requestApps, useWebToken } from '#lib/server/api.ts';
+import { cameThroughGate, readGateSecret } from '#lib/server/gate.ts';
 import { sessionToken } from '#lib/server/session.ts';
 
 const CSP = 'content-security-policy';
+// Asked by the container's own health check, which does not come through the gate.
+const HEALTH_PATH = '/healthz';
+
+let gateSecret: Buffer | null = null;
+
+export const init: ServerInit = () => {
+  gateSecret = readGateSecret(OPENSUITE_GATE_SECRET_FILE);
+  useWebToken(OPENSUITE_WEB_API_TOKEN_FILE);
+};
 
 async function apps(event: RequestEvent): Promise<AppsPage['groups'][number]['apps']> {
   try {
@@ -21,10 +35,13 @@ async function apps(event: RequestEvent): Promise<AppsPage['groups'][number]['ap
 }
 
 /**
- * Send a visitor without a session to sign in before any portal page. The API checks the session
+ * Behind a gate, refuse whatever did not come through it. Send a visitor without a session to sign in before any portal page. The API checks the session
  * itself; this only spares the visitor a page that could not load.
  */
 export const handle: Handle = async ({ event, resolve }) => {
+  if (event.url.pathname !== HEALTH_PATH && !cameThroughGate(event.request, gateSecret)) {
+    return new Response('Forbidden', { status: 403 });
+  }
   const required = OPENSUITE_REQUIRE_SIGNIN?.toLowerCase() !== 'false';
   const { pathname, search } = event.url;
   if (required && needsSession(pathname) && !sessionToken(event.cookies)) {

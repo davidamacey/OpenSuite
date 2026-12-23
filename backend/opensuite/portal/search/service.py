@@ -18,7 +18,6 @@ from redis.asyncio import Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
-from ...links import app_url
 from ...registry import AppEntry
 from ..embed import Embedder, load_embedder
 from ..errors import PortalError
@@ -132,11 +131,11 @@ class Apps:
         )
 
     def url(self, path: AppPath, host: str) -> str | None:
-        """The path on the visitor's host, or None when the app is not in the list."""
+        """The path inside its app, or None when the app is not in the list."""
         entry = next((e for e in self.entries if e.id == path.app_id), None)
         if entry is None:
             return None
-        return app_url(entry.host or host, entry.scheme, entry.port, path.path)
+        return entry.link_to(path.path, host)
 
     def open_url(self, asset: AssetRow, t: float | None, host: str) -> str | None:
         """Where the asset opens in its app."""

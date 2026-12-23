@@ -71,7 +71,9 @@ class Prober:
         return self._results.get(app_id, NEVER_CHECKED)
 
     def health_url(self, app: AppEntry) -> httpx.URL:
-        """Where the app is checked."""
+        """Where the app is checked: ``health_url``, else its port on the probe host."""
+        if app.health_url:
+            return httpx.URL(app.health_url)
         base = httpx.URL(
             scheme=app.scheme, host=self._settings.probe_host, port=app.health_port or app.port
         )

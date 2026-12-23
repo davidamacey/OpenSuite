@@ -218,7 +218,8 @@ class Tools:
         """
 
         async def work() -> str:
-            page = await self._read("/v1/apps", _Apps, {})
+            # The token too: behind a sign-in gate the app list is not open.
+            page = await self._read("/v1/apps", _Apps, {}, token=self.valves.token)
             apps = [app for group in page.groups for app in group.apps]
             wanted = _squash(name)
             found = [a for a in apps if wanted in _squash(a.id) or wanted in _squash(a.name)]

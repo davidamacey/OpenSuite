@@ -38,7 +38,12 @@ server, set `OPENSUITE_LLM_PROVIDER=openai` and point `OPENSUITE_LLM_URL` at a l
 The passphrase is stored as an Argon2 hash. Sessions are random tokens, stored hashed, in an
 `HttpOnly`, `SameSite=Strict` cookie. Sign-in attempts are limited.
 `OPENSUITE_REQUIRE_SIGNIN=false` removes the sign-in altogether; only do that on a network where
-everyone may see everything.
+everyone may see everything, or [behind a home gate](../getting-started/first-run.md#behind-the-home-gate)
+that signs people in before they reach the page. With `OPENSUITE_GATE_SECRET_FILE` the web server
+refuses requests that did not come through that gate, apart from its health check; its static files
+(program code and pictures, no data) are served to anyone who reaches it. The API then answers only
+the web server, which shows the `web_api_token` secret, and the Open WebUI tool, which shows its
+token and may only read; `/healthz` stays open.
 
 ## Credentials to the apps
 

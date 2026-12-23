@@ -409,3 +409,18 @@ async def test_without_a_model_no_vectors_are_compared() -> None:
 
     assert session.vector_queries() == []
     assert session.statements
+
+
+async def test_links_into_an_app_behind_a_gate_use_its_open_url() -> None:
+    photo = asset(producer="openprocessor", kind="photo")
+    adapter = FakeAdapter("openprocessor", account="reader")
+    entry = app_entry("openprocessor", 5284).model_copy(
+        update={"open_url": "https://photos.home.example.org/"}
+    )
+    apps = Apps(cast("Sequence[ProducerAdapter]", (adapter,)), (entry,))
+
+    context = await Library(MemoryReader(assets=[photo]), apps).context(
+        photo.public_id, t=0, span_s=60, host="nas.test"
+    )
+
+    assert context.open == "https://photos.home.example.org/reader/ext-1?t=0"

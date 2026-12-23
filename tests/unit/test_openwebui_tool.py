@@ -360,7 +360,7 @@ async def test_the_apps_are_listed_with_their_state_and_links(portal: respx.Mock
     ]
     request = route.calls.last.request
     assert request.headers["X-Forwarded-Host"] == "home.example"
-    assert "Authorization" not in request.headers
+    assert request.headers["Authorization"] == f"Bearer {TOKEN}"
 
 
 @pytest.mark.parametrize("name", ["open audio", "OpenAudio", "openaudio"])

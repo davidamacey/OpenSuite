@@ -4,19 +4,23 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
+from urllib.parse import urljoin
 
 import yaml
 from pydantic import (
+    AfterValidator,
+    AnyHttpUrl,
     BaseModel,
     ConfigDict,
     Field,
+    TypeAdapter,
     ValidationError,
     field_validator,
     model_validator,
 )
 
-from .links import is_host_name
+from .links import app_url, is_host_name
 
 OWNER_FILE = "apps.yaml"
 EXAMPLE_FILE = "apps.example.yaml"
@@ -36,6 +40,20 @@ Icon = Literal[
 ]
 _SLUG = r"^[a-z0-9][a-z0-9_-]{0,39}$"
 _PATH = r"^/[^\s]*$"
+_URL = TypeAdapter(AnyHttpUrl)
+
+
+def _web_address(value: str) -> str:
+    """A whole http or https address without credentials, or empty for unset."""
+    if not value:
+        return value
+    url = _URL.validate_python(value)
+    if url.username or url.password:
+        raise ValueError("must not hold a user name or password")
+    return str(url)
+
+
+WebAddress = Annotated[str, AfterValidator(_web_address)]
 
 
 class RegistryError(ValueError):
@@ -54,7 +72,8 @@ class Group(BaseModel):
 class AppEntry(BaseModel):
     """One app.
 
-    ``host`` is normally empty. A host name belongs only in the owner's git-ignored file.
+    ``host``, ``open_url`` and ``health_url`` are normally empty. A host name belongs only in the
+    owner's git-ignored file.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -72,6 +91,8 @@ class AppEntry(BaseModel):
     health_port: int | None = Field(default=None, ge=1, le=65535)
     tls_verify: bool = True
     expected: bool = True
+    open_url: WebAddress = ""
+    health_url: WebAddress = ""
 
     @field_validator("host")
     @classmethod
@@ -79,6 +100,16 @@ class AppEntry(BaseModel):
         if value and not is_host_name(value):
             raise ValueError("must be a host name or address alone, without scheme, port or path")
         return value
+
+    def link(self, visitor: str) -> str:
+        """Where Open goes: ``open_url``, else this port on the host the visitor used."""
+        return self.open_url or app_url(self.host or visitor, self.scheme, self.port, self.path)
+
+    def link_to(self, path: str, visitor: str) -> str:
+        """A page inside the app, on the same origin as its Open link."""
+        if self.open_url:
+            return urljoin(self.open_url, path)
+        return app_url(self.host or visitor, self.scheme, self.port, path)
 
 
 class Registry(BaseModel):

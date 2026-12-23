@@ -59,9 +59,14 @@
         {link.name}
       </a>
     {/each}
-    <form method="POST" action="/signin?/signout" onsubmit={signOut}>
-      <button class="chip">Sign out</button>
-    </form>
+    {#if page.data.signOutUrl}
+      <!-- Behind a gate the session is the gate's, so signing out happens there. -->
+      <a class="chip" href={page.data.signOutUrl} rel="external">Sign out</a>
+    {:else}
+      <form method="POST" action="/signin?/signout" onsubmit={signOut}>
+        <button class="chip">Sign out</button>
+      </form>
+    {/if}
   {/if}
 </nav>
 

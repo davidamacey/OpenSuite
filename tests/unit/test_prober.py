@@ -33,6 +33,17 @@ def make(
 
 
 @respx.mock
+async def test_health_url_is_checked_instead_of_the_probe_host(
+    clients: tuple[httpx.AsyncClient, httpx.AsyncClient],
+) -> None:
+    route = respx.get("http://app-web:8080/health").respond(200)
+    app = entry(health_url="http://app-web:8080/health", health="/other", health_port=9)
+    result = await make(clients, app).probe(app)
+    assert result.status is Status.UP
+    assert route.called
+
+
+@respx.mock
 @pytest.mark.parametrize(
     ("code", "expected", "status"),
     [

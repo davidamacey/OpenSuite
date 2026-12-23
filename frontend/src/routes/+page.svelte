@@ -35,6 +35,9 @@
 <Backdrop period={now ? periodOf(now) : null} />
 
 <header>
+  {#if data.signOutUrl}
+    <a class="signout" href={data.signOutUrl} rel="external">Sign out</a>
+  {/if}
   <p class="suite">{title}</p>
   <h1>{now ? greeting(now) : 'Welcome home'}</h1>
   <p class="time">{now ? clockTime(now) : ' '}</p>
@@ -78,6 +81,24 @@
     padding-top: clamp(2.5rem, 8vh, 5.5rem);
     text-align: center;
     text-shadow: 0 1px 12px rgb(0 0 0 / 45%);
+  }
+
+  .signout {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    background: var(--glass-strong);
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    backdrop-filter: blur(16px);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
   }
 
   .suite {

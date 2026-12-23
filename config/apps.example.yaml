@@ -10,6 +10,16 @@
 #   health            path that answers 2xx when the app works (health_port when not `port`)
 #   tls_verify        false for a self-signed certificate
 #   expected          false: shown as "Not installed", not "Down", while nothing answers
+#   open_url          whole address the browser opens, for an app reached by its own name, such as
+#                     behind a sign-in gate. Wins over host, port and path
+#   health_url        whole address the server checks instead of health on OPENSUITE_PROBE_HOST,
+#                     such as the app's container on a Docker network the api container is on
+#
+# Behind a home gate (docs: "Behind the home gate") open_url is required for every app: without it
+# the card links to plain HTTP on the gate's name, which the browser refuses. Copy this file to
+# apps.yaml, uncomment the lines below and put your domain for <domain>; leave out an app the gate
+# does not serve. Each health_url needs the api container on that app's network (Hearth's already
+# is); container names are those of each app's own compose file, so check yours.
 title: OpenSuite
 
 groups:
@@ -25,6 +35,8 @@ apps:
     description: Turn recordings into text, see who said what and read a short summary.
     port: 5173
     health: /health
+    # open_url: https://transcribe.home.<domain>/
+    # health_url: http://opentranscribe-frontend:8080/health
 
   - id: openaudio
     name: OpenAudio
@@ -34,6 +46,8 @@ apps:
     host: ""
     port: 5473
     health: /health
+    # open_url: https://audio.home.<domain>/
+    # health_url: http://openaudio-frontend:8080/health
 
   - id: openspeakers
     name: OpenSpeakers
@@ -42,6 +56,8 @@ apps:
     description: Make speech from text in different voices.
     port: 5200
     health: /health
+    # open_url: https://speakers.home.<domain>/
+    # health_url: http://open_speakers-frontend:8080/health
 
   - id: openprocessor
     name: OpenProcessor Cropwright
@@ -52,6 +68,8 @@ apps:
     tls_verify: false
     port: 5284
     health: /nginx-health
+    # open_url: https://photos.home.<domain>/
+    # health_url: http://cropwright:8080/nginx-health
 
   - id: opencutroom
     name: OpenCutRoom
@@ -61,6 +79,8 @@ apps:
     port: 5673
     health: /healthz
     expected: false
+    # open_url: https://cutroom.home.<domain>/
+    # health_url: http://opencutroom-app:5673/healthz
 
   - id: hearth
     name: Hearth
@@ -69,6 +89,8 @@ apps:
     description: The family AI chat. Ask questions, get help with homework and plans.
     port: 8010
     health: /health
+    # open_url: https://hearth.home.<domain>/
+    # health_url: http://hearth-webui:8080/health
 
   - id: ring-detector
     name: Ring Detector
@@ -77,6 +99,8 @@ apps:
     description: See who came to the door and when.
     port: 9554
     health: /api/health
+    # open_url: https://ring.home.<domain>/
+    # health_url: http://ringdetector-web-1:8080/api/health
 
   # The check asks the upload service; Open goes to the Phones page of the photo library,
   # which is where a phone is connected.
@@ -91,6 +115,8 @@ apps:
     path: /library/phones
     health_port: 4717
     health: /
+    # The check stays on the upload service, so there is no health_url.
+    # open_url: https://photos.home.<domain>/library/phones
 
   - id: opentranscribe-docs
     name: OpenTranscribe docs
@@ -99,6 +125,8 @@ apps:
     description: How to use OpenTranscribe.
     port: 5183
     health: /
+    # Not in the gate's own app list: add the name to the gate first.
+    # open_url: https://transcribe-docs.home.<domain>/
 
   - id: heimdall
     name: Heimdall
@@ -107,3 +135,5 @@ apps:
     description: The older page of bookmarks.
     port: 9000
     health: /health
+    # Not in the gate's own app list: add the name to the gate first.
+    # open_url: https://heimdall.home.<domain>/
