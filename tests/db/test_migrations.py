@@ -84,7 +84,7 @@ def test_an_empty_database_upgrades_to_head_with_the_producers(
     engine = create_engine(database, poolclass=NullPool)
     with engine.connect() as connection:
         keys = connection.execute(text("SELECT key FROM producer ORDER BY id")).scalars().all()
-    assert keys == ["opentranscribe", "openaudio", "openprocessor"]
+    assert keys == ["opentranscribe", "openaudio", "openprocessor", "ring-detector"]
 
 
 def test_downgrade_to_base_then_upgrade_again(config: Config, database: str) -> None:

@@ -45,6 +45,7 @@ SEARCH_EXPRESSION = (
     " || setweight(to_tsvector('english', text), 'B')"
 )
 
+_PRODUCER_KEYS = "'opentranscribe', 'openaudio', 'openprocessor', 'ring-detector'"
 _ASSET_KINDS = "'recording', 'audio', 'photo', 'video'"
 _TRACK_KINDS = (
     "'title', 'transcript', 'summary', 'event', 'emotion', 'label', 'caption', 'ocr', "
@@ -79,9 +80,7 @@ class Producer(Base):
     """One of the apps."""
 
     __tablename__ = "producer"
-    __table_args__ = (
-        CheckConstraint("key IN ('opentranscribe', 'openaudio', 'openprocessor')", name="key"),
-    )
+    __table_args__ = (CheckConstraint(f"key IN ({_PRODUCER_KEYS})", name="key"),)
 
     id: Mapped[int] = _small_key()
     key: Mapped[str] = mapped_column(unique=True)
