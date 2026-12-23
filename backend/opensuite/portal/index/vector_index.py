@@ -124,7 +124,7 @@ def _index(name: str, lists: int, threads: int) -> Index:
 
 
 def rows_statement() -> Select[int]:
-    """Rows in the index: an index-only scan of ``pk_item_embedding``."""
+    """Rows in the index: one count, hourly (about 0.1 s at 1 M)."""
     return select(func.count()).select_from(ItemEmbedding)
 
 
