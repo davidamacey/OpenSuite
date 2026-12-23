@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from limits.aio.storage import MemoryStorage
+from redis.asyncio import Redis
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
+from test_fusion import MemoryRedis
 
 from opensuite import main
 from opensuite.portal import routes
 from opensuite.portal.auth import Session
+from opensuite.portal.auth.limits import LoginLimits
+from opensuite.portal.auth.sessions import RedisSessions
+from opensuite.portal.auth.tool_token import HashedToolToken
 from opensuite.portal.errors import PortalError
 from opensuite.portal.schemas import (
     AskDelta,
@@ -343,3 +352,106 @@ def test_no_free_place_is_an_answer_and_not_a_stream(config_dir: Path) -> None:
     assert status == 429
     assert headers["retry-after"] == "5"
     assert '"busy"' in text
+
+
+def household_settings(**values: object) -> PortalSettings:
+    hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    return PortalSettings.model_validate(
+        {
+            "session_secret": "session-secret",
+            "household_passphrase_argon2": hasher.hash("open sesame"),
+            "tool_token_sha256": hashlib.sha256(b"tool-token").hexdigest(),
+        }
+        | values
+    )
+
+
+def real_sessions(redis: MemoryRedis, **values: object) -> RedisSessions:
+    return RedisSessions(cast(Redis, redis), household_settings(**values))
+
+
+async def test_a_session_lives_until_sign_out_and_only_its_hash_is_stored() -> None:
+    redis = MemoryRedis()
+    sessions = real_sessions(redis, session_max_age_s=600)
+
+    session = await sessions.login("open sesame")
+
+    assert session is not None
+    assert len(session.token) >= 32
+    assert await sessions.verify(session.token)
+    [(key, kept)] = redis.values.items()
+    assert session.token not in key + kept.decode()
+    assert redis.expiry[key] == 600
+    assert 590 < (session.expires_at - datetime.now(UTC)).total_seconds() <= 600
+    await sessions.logout(session.token)
+    assert not await sessions.verify(session.token)
+
+
+async def test_another_token_or_passphrase_opens_nothing() -> None:
+    redis = MemoryRedis()
+    sessions = real_sessions(redis)
+
+    assert await sessions.login("open says me") is None
+    assert redis.values == {}
+    assert not await sessions.verify("")
+    assert not await sessions.verify("guess")
+    assert not await sessions.verify("x" * 10_000)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        {"session_secret": None},
+        {"household_passphrase_argon2": None},
+        {"household_passphrase_argon2": "not-a-hash"},
+    ],
+)
+async def test_sign_in_without_its_secrets_is_not_ready(missing: dict[str, str | None]) -> None:
+    with pytest.raises(PortalError) as refused:
+        await real_sessions(MemoryRedis(), **missing).login("open sesame")
+
+    assert (refused.value.status, refused.value.code) == (503, "not_ready")
+
+
+@pytest.mark.parametrize(
+    ("configured", "token", "accepted"),
+    [(True, "tool-token", True), (True, "tool-toke", False), (False, "tool-token", False)],
+)
+def test_the_tool_token_is_compared_by_its_hash(
+    configured: bool, token: str, accepted: bool
+) -> None:
+    values = {} if configured else {"tool_token_sha256": None}
+
+    assert HashedToolToken(household_settings(**values)).verify(token) is accepted
+
+
+async def test_five_tries_a_minute_for_each_visitor() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    first = [await limits.hit("one") for _ in range(5)]
+    sixth = await limits.hit("one")
+
+    assert first == [None] * 5
+    assert sixth is not None
+    assert 1 <= sixth <= 60
+    assert await limits.hit("two") is None
+
+
+async def test_thirty_tries_an_hour_for_everyone_together() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    allowed = [await limits.hit(f"visitor-{n // 5}") for n in range(30)]
+    over = await limits.hit("someone-new")
+
+    assert allowed == [None] * 30
+    assert over is not None
+    assert 3500 < over <= 3600
+
+
+async def test_refused_tries_do_not_use_up_the_household_limit() -> None:
+    limits = LoginLimits(MemoryStorage())
+
+    for _ in range(100):
+        await limits.hit("noisy")
+
+    assert await limits.hit("quiet") is None
