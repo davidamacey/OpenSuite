@@ -15,6 +15,9 @@ other moments that matched follow under **Also matched**.
 - The model is told to answer only from those moments and to say when they do not answer. It is
   told that the page shows what it cites, so it points you to a picture by its number.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.
+- A question about the **latest**, **last**, **most recent**, **today**, **yesterday** or **this
+  week** also gets the newest matching moments, not only the best matching ones. If it names a
+  picture, photo or video, those are looked for among photos and videos. English only.
 - The model is told today's date and time, so it can read "yesterday" or "this week". Set
   `OPENSUITE_TIMEZONE` to your time zone, such as `America/New_York`; without it the time is UTC.
 - Each question stands on its own: there is no follow-up conversation yet.

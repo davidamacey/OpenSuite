@@ -21,12 +21,14 @@ from ..schemas import (
     AskFailed,
     AskIn,
     MomentOut,
+    SearchFilters,
 )
 from ..search.moments import Moment
 from ..search.service import Search
 from ..settings import PortalSettings
 from . import LlmClient, LlmRefusedError, LlmUnavailableError
 from .prompt import CitationFilter, block, messages
+from .recency import asks_for_newest, asks_for_pictures, subject
 
 log = logging.getLogger(__name__)
 
@@ -121,10 +123,32 @@ class Ask:
         # Said at answer time too: the indexed words may predate the household naming the place.
         return self._settings.ring_place.strip() if moment.asset.app == "ring-detector" else ""
 
+    async def _newest(self, q: str, filters: SearchFilters) -> list[Moment]:
+        """The newest moments the question is about; of anything, when none holds its words."""
+        if asks_for_pictures(q) and not filters.kind:
+            filters = filters.model_copy(update={"kind": ["photo", "video"]})
+        # Half of the places: the best matches keep the rest.
+        limit = (self._settings.ask_max_moments + 1) // 2
+        words = subject(q)
+        found = await self._search.newest(words, filters, limit)
+        if not found and words:
+            found = await self._search.newest("", filters, limit)
+        return found
+
+    async def _moments(self, q: str, filters: SearchFilters) -> list[Moment]:
+        found, _ = await self._search.find(q, filters)
+        if asks_for_newest(q):
+            # An asset the search also found is shown at its best matching place.
+            best: dict[int, Moment] = {}
+            for moment in found:
+                best.setdefault(moment.asset.id, moment)
+            newest = [best.get(m.asset.id, m) for m in await self._newest(q, filters)]
+            found = newest + [m for m in found if m not in newest]
+        return found[: self._settings.ask_max_moments]
+
     async def _events(self, question: AskIn, host: str) -> AsyncIterator[AskEvent]:
         q = question.q.replace("\0", "")
-        found, _ = await self._search.find(q, question.filters)
-        moments = found[: self._settings.ask_max_moments]
+        moments = await self._moments(q, question.filters)
         shown = await self._search.describe(q, moments, host)
         yield AskCitations(moments=shown)
         if not moments:

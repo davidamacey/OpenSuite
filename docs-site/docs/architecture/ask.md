@@ -4,7 +4,9 @@ sidebar_position: 5
 
 # Ask pipeline
 
-1. Run the search with the question and keep the top `OPENSUITE_ASK_MAX_MOMENTS` moments.
+1. Run the search with the question and keep the top `OPENSUITE_ASK_MAX_MOMENTS` moments. A question
+   about the latest, or about a day or week just past, gives up to half of them to the newest assets
+   that hold any one of its words (the newest of all when none does).
 2. Read 30 seconds around each, in one query, and cut each block to a fixed length.
 3. Send today's date and time (`OPENSUITE_TIMEZONE`) and the numbered blocks to the model, in the user
    message so that the system prompt stays the same, with instructions to answer only from them, to cite each claim

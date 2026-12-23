@@ -265,6 +265,12 @@ class Search:
         )
         return build(fused, gap_s=self._settings.merge_gap_s), partial
 
+    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Moment]:
+        """A moment of each of the newest assets that hold one of ``words``, newest first."""
+        found = [Hit.indexed(c) for c in await self._reader.newest(words, filters, limit)]
+        # Fusing the one list scores by rank, so the moments keep the order of time.
+        return build(fuse(found, k=self._settings.rrf_k), gap_s=self._settings.merge_gap_s)
+
     async def describe(self, q: str, moments: Sequence[Moment], host: str) -> list[MomentOut]:
         """The wire form of the moments that are shown, with their snippets."""
         ids = [m.snippet_item for m in moments if m.snippet_item is not None]

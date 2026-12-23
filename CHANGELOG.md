@@ -19,6 +19,8 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- A question to Ask about the latest, today, yesterday or this week gets the newest matching
+  moments, not only the best matching ones.
 - Every ring moment given to Ask names the place (`OPENSUITE_RING_PLACE`), and so does the note on a
   visit.
 - Ask's model is told that the page shows what it cites, so it no longer says it cannot show images.

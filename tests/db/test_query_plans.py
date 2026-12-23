@@ -108,6 +108,22 @@ def test_a_common_word_is_ranked_within_its_newest_matches(engine: Engine) -> No
     assert set(ids) <= window
 
 
+@pytest.mark.parametrize("words", [COMMON, ""])
+def test_the_newest_matches_are_read_in_time_order(engine: Engine, words: str) -> None:
+    nodes = explain(engine, reader.newest_statement(words, ANY, 6))
+
+    assert_served_by(nodes, "ix_asset_captured_at_id")
+    assert_served_by(nodes, "ix_item_asset_id_start_s")
+
+
+def test_the_newest_matches_of_a_rare_word_read_no_table_whole(engine: Engine) -> None:
+    nodes = explain(engine, reader.newest_statement(RARE, ANY, 6))
+
+    # The planner may start from the words or from the newest assets; items are never scanned.
+    scanned = {n.get("Relation Name") for n in nodes if n["Node Type"].endswith("Seq Scan")}
+    assert not scanned & {"item", "item_embedding"}
+
+
 def test_filtered_words_are_found_through_the_gin_index(engine: Engine) -> None:
     nodes = explain(engine, reader.lexical_statement(RARE, SearchFilters(app="openaudio"), 200))
 

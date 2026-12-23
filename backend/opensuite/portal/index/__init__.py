@@ -207,6 +207,13 @@ class IndexReader(Protocol):
         """The items whose vectors are closest, closest first."""
         ...
 
+    async def newest(self, words: str, filters: SearchFilters, limit: int) -> list[Candidate]:
+        """One item of each of the newest assets that hold one of ``words``, newest first.
+
+        No words: the newest assets.
+        """
+        ...
+
     async def by_external_ids(
         self, producer: ProducerKey, external_ids: Sequence[str], filters: SearchFilters
     ) -> dict[str, AssetRow]:

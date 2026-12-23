@@ -141,6 +141,68 @@ async def test_the_model_is_told_the_time_on_the_household_clock() -> None:
     assert "| Sun 2026-03-01 07:00 |" in sent  # captured 12:00 UTC
 
 
+def cited_assets(got: list[AskEvent]) -> list[int]:
+    assert got[0].type == "citations"
+    return [moment.asset.id.int for moment in got[0].moments]
+
+
+def a_week_of_moments(*newest: int) -> MemoryReader:
+    """Words match assets 1 to 6, best first; ``newest`` are the latest by time."""
+    found = [candidate(n, asset(n), 10) for n in range(1, 7)]
+    recent = [candidate(100 + n, asset(n), 10) for n in newest]
+    reader = MemoryReader(lexical=found)
+    reader.recent = recent
+    return reader
+
+
+async def test_a_question_about_the_latest_gets_the_newest_first() -> None:
+    reader = a_week_of_moments(9, 5)
+
+    got = await events(ask_service(reader, FakeLlm("ok"), ask_max_moments=4), "latest at the cabin")
+
+    assert cited_assets(got) == [9, 5, 1, 2]
+    assert reader.recent_asked == [("at the cabin", [])]
+
+
+async def test_half_the_places_stay_with_the_best_matches() -> None:
+    reader = a_week_of_moments(9, 8, 7)
+
+    got = await events(ask_service(reader, FakeLlm("ok"), ask_max_moments=4), "latest kettle")
+
+    assert cited_assets(got) == [9, 8, 1, 2]
+
+
+async def test_the_latest_picture_is_looked_for_among_photos_and_videos() -> None:
+    reader = a_week_of_moments(9)
+
+    await events(ask_service(reader, FakeLlm("ok")), "latest picture of the cabin")
+
+    assert reader.recent_asked == [("of the cabin", ["photo", "video"])]
+
+
+async def test_with_no_newest_match_the_newest_of_anything_is_given() -> None:
+    class Unmatched(MemoryReader):
+        async def newest(self, words: str, filters: SearchFilters, limit: int) -> Any:
+            self.recent_asked.append((words, list(filters.kind)))
+            return [] if words else [candidate(1, asset(3), 10)]
+
+    reader = Unmatched()
+
+    got = await events(ask_service(reader, FakeLlm("ok")), "who visited yesterday")
+
+    assert cited_assets(got) == [3]
+    assert [words for words, _ in reader.recent_asked] == ["who visited", ""]
+
+
+async def test_other_questions_keep_the_order_of_the_search() -> None:
+    reader = a_week_of_moments(9)
+
+    got = await events(ask_service(reader, FakeLlm("ok"), ask_max_moments=2))
+
+    assert cited_assets(got) == [1, 2]
+    assert reader.recent_asked == []
+
+
 async def test_with_nothing_found_the_model_is_not_asked() -> None:
     llm = FakeLlm("made up")
 
