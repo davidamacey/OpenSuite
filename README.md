@@ -30,6 +30,14 @@ The background follows the visitor's clock:
 [evening](docs/screenshots/home-1440.png),
 [night](docs/screenshots/home-1440-night.png).
 
+Search and Ask (sample data from the browser tests):
+
+![Search results with filters](docs/screenshots/portal-results-1440.png)
+
+| An answer with its sources, on a phone | A moment's preview |
+| --- | --- |
+| ![Ask on a phone](docs/screenshots/portal-ask-430.png) | ![Preview](docs/screenshots/portal-preview-1440.png) |
+
 ## Run it
 
 Needs Docker with Compose, Python 3.12, `curl` and `git`, and a Docker network shared with the apps.

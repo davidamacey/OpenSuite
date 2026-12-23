@@ -15,3 +15,5 @@ The front page lists the apps in groups, with a status and an **Open** button. I
 The background follows your own clock: morning, day, evening and night.
 
 The list of apps is [yours to change](../getting-started/configuration.md#the-list-of-apps).
+
+![Home on a desktop in the evening](../../../docs/screenshots/home-1440.png)

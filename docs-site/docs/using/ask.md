@@ -17,3 +17,9 @@ the moment it comes from. The moments are listed under the answer as cards.
 
 The model server is started and stopped elsewhere (on a Hearth server, from Hearth), never by
 OpenSuite. While it is off, Ask still shows the moments that match and says so.
+
+![An answer on a phone, with its numbered sources](../../../docs/screenshots/portal-ask-430.png)
+
+When the model is resting, the moments that match still show:
+
+![Ask while the model is resting](../../../docs/screenshots/portal-ask-resting-1440.png)

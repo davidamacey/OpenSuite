@@ -14,3 +14,5 @@ typed, so they work from the phone as well, as long as each app also listens on 
 
 The connection is plain HTTP inside your home network. Do not forward the port to the internet; use
 a VPN to reach it from outside.
+
+![The Status page on a phone](../../../docs/screenshots/portal-status-430.png)

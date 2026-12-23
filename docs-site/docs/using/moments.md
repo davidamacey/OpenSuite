@@ -17,3 +17,5 @@ sidebar_position: 4
 second. That app may ask you to sign in with your own account.
 
 Nearby hits in one file are merged into one moment.
+
+![A recording's preview at the matching line](../../../docs/screenshots/portal-preview-1440.png)

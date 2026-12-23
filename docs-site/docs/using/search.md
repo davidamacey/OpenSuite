@@ -24,3 +24,5 @@ The index is searched by words and by meaning, so a different wording often find
 meaning search is tuned for English.
 
 See [moments](moments.md) for the preview.
+
+![Results for a search, with filters](../../../docs/screenshots/portal-results-1440.png)
