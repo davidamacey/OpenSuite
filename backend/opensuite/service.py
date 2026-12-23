@@ -27,7 +27,7 @@ def _app_out(app: AppEntry, prober: Prober, hostname: str) -> AppOut:
         status=result.status,
         status_label=STATUS_LABELS[result.status],
         checked_at=result.checked_at,
-        url=app_url(hostname, app.scheme, app.port, app.path) if installed else None,
+        url=app_url(app.host or hostname, app.scheme, app.port, app.path) if installed else None,
     )
 
 

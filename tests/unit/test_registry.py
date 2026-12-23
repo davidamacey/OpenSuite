@@ -70,3 +70,15 @@ def test_an_unreadable_file_is_refused(tmp_path: Path, content: str) -> None:
 def test_a_missing_file_is_refused(tmp_path: Path) -> None:
     with pytest.raises(RegistryError, match=r"apps\.example\.yaml"):
         load_registry(tmp_path)
+
+
+@pytest.mark.parametrize("host", ["", "nas.example.org", "[fd00::1]", "kitchen-pc"])
+def test_a_host_override_is_a_bare_host(host: str) -> None:
+    registry = Registry.model_validate(registry_data(app_entry(host=host)))
+    assert registry.apps[0].host == host
+
+
+@pytest.mark.parametrize("host", ["nas:5473", "http://nas", "nas/path", "a b", "fd00::1"])
+def test_a_host_override_with_anything_else_is_refused(host: str) -> None:
+    with pytest.raises(ValueError, match="host name or address alone"):
+        Registry.model_validate(registry_data(app_entry(host=host)))

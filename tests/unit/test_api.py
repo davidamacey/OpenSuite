@@ -78,7 +78,12 @@ def test_links_use_the_forwarded_host(client: TestClient) -> None:
 
 
 def test_links_use_the_host_header_without_a_proxy(client: TestClient) -> None:
-    assert cards(client, host="kitchen-pc:5574")["broken"]["url"] == "http://kitchen-pc:1002/"
+    assert cards(client, host="kitchen-pc:5574")["good"]["url"] == "http://kitchen-pc:1001/"
+
+
+def test_a_host_set_on_an_app_wins_over_the_visitor(client: TestClient) -> None:
+    found = cards(client, host="kitchen-pc:5573")
+    assert found["broken"]["url"] == "http://nas.example.org:1002/"
 
 
 def test_a_host_that_is_not_a_host_is_refused(client: TestClient) -> None:

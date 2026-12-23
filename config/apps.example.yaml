@@ -4,6 +4,9 @@
 #
 # Per app:
 #   port, path        where the Open button goes (scheme: https for apps that serve TLS)
+#   host              empty: Open uses the address the visitor typed. Set it (in apps.yaml only)
+#                     for an app that answers only to certain names, such as OpenAudio's
+#                     ALLOWED_HOSTS
 #   health            path that answers 2xx when the app works (health_port when not `port`)
 #   tls_verify        false for a self-signed certificate
 #   expected          false: shown as "Not installed", not "Down", while nothing answers
@@ -28,6 +31,7 @@ apps:
     group: media_ai
     icon: audio
     description: Browse the audio library and add notes to what you hear.
+    host: ""
     port: 5473
     health: /health
 

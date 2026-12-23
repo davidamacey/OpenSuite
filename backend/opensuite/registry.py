@@ -7,7 +7,16 @@ from pathlib import Path
 from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+
+from .links import is_host_name
 
 OWNER_FILE = "apps.yaml"
 EXAMPLE_FILE = "apps.example.yaml"
@@ -43,7 +52,10 @@ class Group(BaseModel):
 
 
 class AppEntry(BaseModel):
-    """One app. Only ports and paths: host names never belong in the registry."""
+    """One app.
+
+    ``host`` is normally empty. A host name belongs only in the owner's git-ignored file.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -53,12 +65,20 @@ class AppEntry(BaseModel):
     description: str = Field(min_length=1, max_length=160)
     icon: Icon
     scheme: Literal["http", "https"] = "http"
+    host: str = ""
     port: int = Field(ge=1, le=65535)
     path: str = Field(default="/", pattern=_PATH)
     health: str = Field(default="/", pattern=_PATH)
     health_port: int | None = Field(default=None, ge=1, le=65535)
     tls_verify: bool = True
     expected: bool = True
+
+    @field_validator("host")
+    @classmethod
+    def _check_host(cls, value: str) -> str:
+        if value and not is_host_name(value):
+            raise ValueError("must be a host name or address alone, without scheme, port or path")
+        return value
 
 
 class Registry(BaseModel):

@@ -22,6 +22,11 @@ def visitor_hostname(host_header: str) -> str | None:
     return match.group("name") if match else None
 
 
+def is_host_name(value: str) -> bool:
+    """Whether the value is a host name or address alone, with no port, scheme or path."""
+    return visitor_hostname(value) == value
+
+
 def app_url(hostname: str, scheme: str, port: int, path: str) -> str:
     """The link to an app on the same host as the page."""
     return f"{scheme}://{hostname}:{port}{path}"

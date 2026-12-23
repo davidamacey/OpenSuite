@@ -27,7 +27,7 @@ def registry_data(*apps: dict[str, object]) -> dict[str, object]:
 def config_dir(tmp_path: Path) -> Path:
     data = registry_data(
         app_entry("good", port=1001, health="/health"),
-        app_entry("broken", port=1002),
+        app_entry("broken", port=1002, host="nas.example.org"),
         app_entry("later", port=1003, expected=False),
         app_entry("secure", port=1004, scheme="https", path="/library/phones"),
     )
