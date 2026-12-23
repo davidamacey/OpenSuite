@@ -53,6 +53,8 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - A moment without a picture now has a compact card with no empty picture frame.
+- With sign-in turned off (`OPENSUITE_REQUIRE_SIGNIN=false`), the pages no longer show a "Sign out"
+  button. The link to a gate's sign-out page stays.
 
 ## [0.1.0] - 2026-12-23
 
