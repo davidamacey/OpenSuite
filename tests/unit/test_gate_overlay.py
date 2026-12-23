@@ -33,9 +33,10 @@ def test_the_web_page_is_published_on_loopback_only() -> None:
 
 
 def test_only_the_web_page_joins_the_gates_network() -> None:
+    """One network per app: on a shared one, service names such as ``web`` leak between apps."""
     data = overlay()
-    assert data["networks"]["gate"] == {"name": "homelab_gate", "external": True}
-    assert "gate" in data["services"]["web"]["networks"]
+    assert data["networks"]["gate"] == {"name": "gate_opensuite", "external": True}
+    assert set(data["services"]["web"]["networks"]) == {"default", "gate"}
     assert "gate" not in data["services"]["api"]["networks"]
 
 
@@ -60,7 +61,7 @@ def test_nobody_is_asked_to_sign_in_twice() -> None:
 
 
 def test_the_web_page_reaches_its_own_api_by_a_name_no_other_project_has() -> None:
-    """Other projects on the gate's network may have a service called ``api`` too."""
+    """A bare ``api`` could be any project's service on a network the web page joins."""
     services = overlay()["services"]
     assert services["web"]["environment"]["OPENSUITE_API_URL"] == "http://opensuite-api:8000"
     assert "opensuite-api" in services["api"]["networks"]["default"]["aliases"]

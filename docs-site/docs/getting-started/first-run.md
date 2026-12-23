@@ -106,7 +106,8 @@ Optional. A home sign-in gate is a reverse proxy in front of all the household's
 signs in once, and every app has its own name, such as `https://suite.home.<domain>`. OpenSuite does
 not include one. `docker-compose.gate.yaml` expects a gate that:
 
-- has created the Docker network `homelab_gate` (start the gate before OpenSuite);
+- has created the Docker network `gate_opensuite` for OpenSuite alone, one network per app, and
+  joined it (start the gate before OpenSuite);
 - sends `suite.home.<domain>` to the container `opensuite-web-1:3000` on that network, only after a
   sign-in;
 - adds the header `X-Gate-Secret` with a secret of its own for OpenSuite to each of those requests;
@@ -131,7 +132,7 @@ With published images, list `docker-compose.prod.yml` in `COMPOSE_FILE` too, and
 The overlay publishes the web page on `127.0.0.1` only, so `OPENSUITE_BIND` and `ORIGIN` from `.env`
 no longer apply. It sets `ORIGIN` to the gate's name, switches the household passphrase off, shows a
 **Sign out** link to the gate's sign-out page and puts the web container (not the API) on
-`homelab_gate`.
+`gate_opensuite`.
 
 The web page then answers `403` to any request without the gate's secret, apart from its health
 check, so nothing that reaches it without passing the gate is served. The secret file holds at least
@@ -157,9 +158,10 @@ container name against that app's own compose file ([the fields](configuration.m
 - **Every app needs an `open_url`.** The gate tells the browser to use HTTPS for
   `suite.home.<domain>` on every port, so the plain-HTTP link a card gets without one does not open.
   Add an app the gate does not serve yet to the gate first, or leave it out of `apps.yaml`.
-- The API container checks the apps, and it is not on `homelab_gate`. A `health_url` works only for
-  an app that shares a network with `api`, or that publishes a health port the API can reach (such as
-  one on `OPENSUITE_PROBE_HOST`). The API is on Hearth's network already; add other apps' networks
+- The API container checks the apps, and it is on no gate network, so it cannot reach another app
+  that way. A `health_url` must be reachable from OpenSuite's own networks, or be the app's published
+  host port (such as one on `OPENSUITE_PROBE_HOST`; a port published on `127.0.0.1` only cannot be
+  reached from a container). The API is on Hearth's network already; add other apps' own networks
   under `api.networks` in `docker-compose.override.yaml`. An app it cannot reach shows **Down**.
 - An app that accepts only certain host names must accept its container name, or the check of its
   `health_url` fails.
