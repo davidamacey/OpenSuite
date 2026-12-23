@@ -229,6 +229,8 @@ class ItemEmbedding(Base):
             "embedding",
             postgresql_using="vchordrq",
             postgresql_ops={"embedding": "vector_cosine_ops"},
+            # Migration 0002: the error bound within which candidates are reranked.
+            postgresql_with={"epsilon": 1.4},
         ),
     )
 

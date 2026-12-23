@@ -98,6 +98,17 @@ def test_downgrade_to_base_then_upgrade_again(config: Config, database: str) -> 
     assert version == scripts().get_current_head()
 
 
+def test_the_vector_index_keeps_its_search_width(config: Config, database: str) -> None:
+    command.upgrade(config, "head")
+
+    engine = create_engine(database, poolclass=NullPool)
+    with engine.connect() as connection:
+        options = connection.execute(
+            text("SELECT reloptions FROM pg_class WHERE relname = 'ix_item_embedding_embedding'")
+        ).scalar_one()
+    assert options == ["epsilon=1.4"]
+
+
 def test_there_is_exactly_one_head() -> None:
     heads = scripts().get_heads()
 
