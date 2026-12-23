@@ -727,6 +727,7 @@ class Account:
         self.closed = True
 
 
+@pytest.mark.usefixtures("fake_redis")
 def test_every_account_gets_its_own_pass_and_one_broken_producer_blocks_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

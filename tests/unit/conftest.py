@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from opensuite.portal.sync import tasks
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -33,3 +35,23 @@ def config_dir(tmp_path: Path) -> Path:
     )
     (tmp_path / "apps.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     return tmp_path
+
+
+class FakeRedis:
+    """The two Redis calls the sync tasks make outside their locks."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, bytes] = {}
+
+    def set(self, key: str, value: object) -> None:
+        self.values[key] = str(value).encode()
+
+    def get(self, key: str) -> bytes | None:
+        return self.values.get(key)
+
+
+@pytest.fixture
+def fake_redis(monkeypatch: pytest.MonkeyPatch) -> FakeRedis:
+    fake = FakeRedis()
+    monkeypatch.setattr(tasks, "_redis", lambda: fake)
+    return fake

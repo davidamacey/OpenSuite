@@ -233,17 +233,11 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     healthcheck:
-      # The scheduler rewrites its schedule file every few minutes while it ticks.
-      test:
-        - CMD
-        - python
-        - -c
-        - >-
-          import glob,os,time;
-          assert time.time()-max(map(os.path.getmtime,glob.glob('/tmp/celerybeat-schedule*')))<900
+      # Each scheduled pass stamps Redis; the first comes one sync interval after the start.
+      test: ["CMD", "python", "-m", "opensuite.portal.sync.beat_health"]
       interval: 60s
       timeout: 10s
-      start_period: 60s
+      start_period: 300s
       start_interval: 5s
       retries: 3
     mem_limit: 512m

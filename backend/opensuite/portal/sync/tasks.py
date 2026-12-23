@@ -74,6 +74,8 @@ LEASE_TTL_S = TIME_LIMIT_S + 60  # frees a source whose worker was killed
 RUNS_KEPT_DAYS = 30
 STATEMENT_TIMEOUT_MS = 60_000
 EMBED_LOCK = "opensuite:embed-lock"
+# Stamped by each scheduled pass; the scheduler container's health check reads it (beat_health).
+BEAT_HEARTBEAT = "opensuite:beat-heartbeat"
 REDIS_TIMEOUT_S = 5
 
 log = logging.getLogger(__name__)
@@ -423,6 +425,7 @@ def _embed_lock() -> Lock:
 @app.task(name=SCHEDULE_TASK)
 def schedule_sync() -> None:
     """Queue one pass per account of every enabled producer."""
+    _redis().set(BEAT_HEARTBEAT, int(time.time()))
     for producer in settings.enabled_producers:
         try:
             accounts = asyncio.run(_accounts(producer))
