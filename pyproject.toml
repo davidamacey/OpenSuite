@@ -27,13 +27,17 @@ plugins = ["pydantic.mypy"]
 exclude_dirs = ["tests", "scripts/guards", ".venv", "frontend/node_modules"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit"]
-pythonpath = ["backend"]
+testpaths = ["tests/unit", "tests/contract"]
+# "." for the fake producers: tests.fakes.<app>.
+pythonpath = ["backend", "."]
 addopts = "--strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 timeout = 60
-markers = ["e2e: needs the running compose stacks and a browser"]
+markers = [
+    "db: needs a PostgreSQL with VectorChord (MIGRATION_TEST_URL)",
+    "e2e: needs the running compose stacks and a browser",
+]
 
 [tool.ruff.lint.isort]
 known-first-party = ["opensuite", "conftest"]
