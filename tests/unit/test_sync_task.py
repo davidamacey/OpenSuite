@@ -33,6 +33,7 @@ from opensuite.portal.producers.models import (
     GroupRef,
     PersonDoc,
     ProducerKey,
+    RemovedRef,
 )
 from opensuite.portal.settings import PortalSettings
 from opensuite.portal.sync import EMBED_QUEUE, SYNC_QUEUE, tasks
@@ -53,7 +54,7 @@ class FakeAdapter:
 
     def __init__(
         self,
-        listed: Sequence[AssetRef | GroupRef | FoldedRef] = (),
+        listed: Sequence[AssetRef | GroupRef | FoldedRef | RemovedRef] = (),
         *,
         failures: Mapping[str, Exception] | None = None,
         enumeration_error: Exception | None = None,
@@ -68,7 +69,7 @@ class FakeAdapter:
 
     async def enumerate(
         self, known_groups: Mapping[str, int]
-    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef]:
+    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef | RemovedRef]:
         self.known_groups = dict(known_groups)
         for entry in self.listed:
             yield entry
@@ -99,7 +100,7 @@ class FakeWriter:
     saved: list[str] = field(default_factory=list)
     finished: list[PassResult] = field(default_factory=list)
     deletes: list[tuple[set[str], set[str]]] = field(default_factory=list)
-    folded: list[set[str]] = field(default_factory=list)
+    accounted: list[set[str]] = field(default_factory=list)
     fingerprint_reads: list[int] = field(default_factory=list)
     people_batches: list[int] = field(default_factory=list)
     vectors: list[tuple[str, str, int, list[tuple[int, list[float]]]]] = field(default_factory=list)
@@ -139,9 +140,9 @@ class FakeWriter:
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
-        folded: Collection[str] = (),
+        accounted: Collection[str] = (),
     ) -> int:
-        self.folded.append(set(folded))
+        self.accounted.append(set(accounted))
         self.deletes.append((set(seen), set(skipped_groups)))
         if self.guard:
             raise DeleteGuardError
@@ -263,7 +264,19 @@ async def test_what_is_folded_into_a_saved_asset_is_deleted_as_folded() -> None:
     await run(FakeAdapter(listed), writer)
 
     assert writer.deletes == [({"visit"}, set())]
-    assert writer.folded == [{"event"}]
+    assert writer.accounted == [{"event"}]
+
+
+async def test_what_the_producer_removed_is_deleted_without_counting_against_the_guard() -> None:
+    listed: list[AssetRef | RemovedRef] = [ref("kept"), RemovedRef(external_id="narrowed")]
+    writer = FakeWriter()
+
+    result = await run(FakeAdapter(listed), writer)
+
+    assert writer.deletes == [({"kept"}, set())]
+    assert writer.accounted == [{"narrowed"}]
+    assert result is not None
+    assert result.seen == 1
 
 
 async def test_what_is_folded_into_an_asset_that_could_not_be_read_is_kept() -> None:
@@ -279,7 +292,7 @@ async def test_what_is_folded_into_an_asset_that_could_not_be_read_is_kept() -> 
         await run(FakeAdapter(listed, failures={"broken": ProducerShapeError("bad")}), writer)
 
     assert writer.deletes == [({"broken", "visit", "kept"}, set())]
-    assert writer.folded == [{"gone"}]
+    assert writer.accounted == [{"gone"}]
 
 
 @pytest.mark.parametrize(

@@ -21,6 +21,7 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, make_url, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 
 from opensuite.portal.db.models import Base
@@ -84,7 +85,43 @@ def test_an_empty_database_upgrades_to_head_with_the_producers(
     engine = create_engine(database, poolclass=NullPool)
     with engine.connect() as connection:
         keys = connection.execute(text("SELECT key FROM producer ORDER BY id")).scalars().all()
-    assert keys == ["opentranscribe", "openaudio", "openprocessor", "ring-detector"]
+    assert keys == ["opentranscribe", "openaudio", "openprocessor", "ring-detector", "openpapers"]
+
+
+@pytest.mark.parametrize(
+    ("region", "allowed"),
+    [
+        ("NULL", True),
+        ("'{0,0.5,1,1}'", True),
+        ("'{}'", False),
+        ("'{0,0,1}'", False),
+        ("'{0,0,1.5,1}'", False),
+        ("'{0,NULL,1,1}'", False),
+        ("'{{0,0},{1,1}}'", False),
+    ],
+)
+def test_a_region_is_four_numbers_of_the_page(
+    config: Config, database: str, region: str, allowed: bool
+) -> None:
+    command.upgrade(config, "head")
+
+    engine = create_engine(database, poolclass=NullPool)
+    insert = text(
+        "WITH s AS (INSERT INTO source (producer_id, account) "
+        "SELECT id, 'house' FROM producer WHERE key = 'openpapers' RETURNING id), "
+        "a AS (INSERT INTO asset (source_id, external_id, kind, fingerprint) "
+        "SELECT id, 'd', 'document', '1' FROM s RETURNING id), "
+        "t AS (INSERT INTO track (asset_id, kind, fingerprint) "
+        "SELECT id, 'text', 'f' FROM a RETURNING id, asset_id) "
+        "INSERT INTO item (track_id, asset_id, kind, page, region) "
+        f"SELECT id, asset_id, 'text', 1, CAST({region} AS real[]) FROM t"
+    )
+    with engine.connect() as connection:
+        if allowed:
+            assert connection.execute(insert).rowcount == 1
+        else:
+            with pytest.raises(IntegrityError, match="ck_item_region"):
+                connection.execute(insert)
 
 
 def test_downgrade_to_base_then_upgrade_again(config: Config, database: str) -> None:

@@ -45,7 +45,14 @@ from ..producers.base import (
     ProducerShapeError,
     ProducerUnavailable,
 )
-from ..producers.models import AssetRef, FoldedRef, GroupRef, PersonDoc, ProducerKey
+from ..producers.models import (
+    AssetRef,
+    FoldedRef,
+    GroupRef,
+    PersonDoc,
+    ProducerKey,
+    RemovedRef,
+)
 from ..producers.registry import build_adapters
 from ..settings import PortalSettings
 from .backoff import BACKOFF_BASE_S
@@ -105,6 +112,7 @@ class _Pass:
     fetched: set[str] = field(default_factory=set)
     failed: set[str] = field(default_factory=set)  # listed, but not saved as it now is
     folded: list[FoldedRef] = field(default_factory=list)
+    removed: set[str] = field(default_factory=set)  # the producer says these are gone
     groups: dict[str, int] = field(default_factory=dict)
     skipped_groups: set[str] = field(default_factory=set)
     held_groups: set[str] = field(default_factory=set)  # an asset in them is still to be fetched
@@ -207,6 +215,9 @@ async def _sync_listing(state: _Pass, known_groups: Mapping[str, int]) -> None:
         if isinstance(entry, FoldedRef):
             state.folded.append(entry)
             continue
+        if isinstance(entry, RemovedRef):
+            state.removed.add(entry.external_id)
+            continue
         state.seen.add(entry.external_id)
         page.append(entry)
         if len(page) == PAGE_SIZE:
@@ -235,11 +246,12 @@ async def _sync(state: _Pass, known_groups: Mapping[str, int], settings: PortalS
         return  # the listing may be incomplete: nothing can be called deleted
     # What is folded into an asset that was not saved stays until that asset says it.
     kept = {f.external_id for f in state.folded if state.failed.intersection(f.into)}
+    gone = {f.external_id for f in state.folded} - kept
     try:
         state.deleted = await state.writer.delete_unseen(
             state.source_id,
             seen=state.seen | kept,
-            folded={f.external_id for f in state.folded} - kept,
+            accounted=gone | state.removed,
             skipped_groups=state.skipped_groups,
             max_fraction=settings.sync_max_delete_fraction,
         )

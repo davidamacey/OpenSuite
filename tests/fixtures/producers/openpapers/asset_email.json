@@ -1,0 +1,36 @@
+{
+  "provenance": {
+    "producer": "OpenPapers commit 184a36e, tests/fixtures/suite/asset_email.json (its own API on synthetic documents).",
+    "schema": "contracts/suite-feed.schema.json#/$defs/FeedAsset"
+  },
+  "body": {
+    "external_id": "00000000-0000-7000-8000-000000000012",
+    "kind": "document",
+    "title": "Letter from the plumber",
+    "captured_at": null,
+    "link": {
+      "page_path": "/d/00000000-0000-7000-8000-000000000012"
+    },
+    "content_sha256": "f80105efab6d863fd8fc243d269094469e2277e8f12e5a0a9f401e88494f7b4b",
+    "tracks": [
+      {
+        "kind": "email",
+        "model": "engine-r1",
+        "items": [
+          {
+            "text": "From: the plumber",
+            "label": null,
+            "page": 1,
+            "region": [
+              0.1,
+              0.2,
+              0.9,
+              0.25
+            ],
+            "origin": "model"
+          }
+        ]
+      }
+    ]
+  }
+}

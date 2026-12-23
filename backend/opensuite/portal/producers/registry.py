@@ -14,6 +14,7 @@ ADAPTER_FACTORIES: dict[ProducerKey, str] = {
     "openaudio": f"{_PACKAGE}.openaudio:create_adapters",
     "openprocessor": f"{_PACKAGE}.openprocessor:create_adapters",
     "ring-detector": f"{_PACKAGE}.ring:create_adapters",
+    "openpapers": f"{_PACKAGE}.openpapers:create_adapters",
 }
 
 

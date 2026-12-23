@@ -23,6 +23,7 @@ from .models import (
     MediaLink,
     PersonDoc,
     ProducerKey,
+    RemovedRef,
     Thumbnail,
 )
 
@@ -67,8 +68,10 @@ class ProducerAdapter(Protocol):
 
     def enumerate(
         self, known_groups: Mapping[str, int]
-    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef]:
+    ) -> AsyncIterator[AssetRef | GroupRef | FoldedRef | RemovedRef]:
         """Every live asset.
+
+        An adapter whose producer lists its removals also yields a :class:`RemovedRef` for each.
 
         An adapter whose enumeration has groups yields one :class:`GroupRef` per group, and may
         skip a group whose count equals the one in ``known_groups`` (empty for a full pass).

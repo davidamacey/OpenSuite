@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, ValidationError
 MAX_BYTES = 2 * 1024 * 1024
 MAX_QUERY_CHARS = 200
 CONNECT_TIMEOUT_S = 3.0
-KINDS = ("said", "sound", "photo", "video", "face", "text")
+KINDS = ("said", "sound", "photo", "video", "face", "text", "doc")
 APPS = {
     "opentranscribe": "OpenTranscribe",
     "openaudio": "OpenAudio",

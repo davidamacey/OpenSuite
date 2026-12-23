@@ -41,7 +41,7 @@ x-backend: &backend
   extra_hosts: ["host.docker.internal:host-gateway"]
   # A missing source is an error, never an empty folder created by Docker. The secrets come as one
   # folder because some are optional and their names vary (ot_password, op_key_<slug>, oa_token,
-  # ring_read_token, llm_api_key): a compose `secrets:` entry for a missing file would stop `up`.
+  # ring_read_token, papers_token, llm_api_key): a compose `secrets:` entry for a missing file would stop `up`.
   volumes:
     - ./config:/config:ro
     - type: bind

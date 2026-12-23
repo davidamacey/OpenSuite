@@ -66,6 +66,7 @@ CHIPS: dict[SearchKind, tuple[tuple[ItemKind, ...] | None, tuple[AssetKind, ...]
     "video": (None, ("video",)),
     "face": (("face",), None),
     "text": (("ocr",), None),
+    "doc": (None, ("document",)),
 }
 
 _ASSET_COLUMNS = (

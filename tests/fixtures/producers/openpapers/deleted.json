@@ -1,0 +1,15 @@
+{
+  "provenance": {
+    "producer": "OpenPapers commit 184a36e, tests/fixtures/suite/deleted.json (its own API on synthetic documents).",
+    "schema": "contracts/suite-feed.schema.json#/$defs/DeletedPage"
+  },
+  "body": {
+    "items": [
+      {
+        "external_id": "00000000-0000-7000-8000-000000000013",
+        "updated_at": "2026-01-05T09:30:00Z"
+      }
+    ],
+    "next_cursor": null
+  }
+}

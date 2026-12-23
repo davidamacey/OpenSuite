@@ -300,7 +300,7 @@ async def test_folded_assets_are_deleted_without_tripping_the_guard(
         seen={"e0"},
         skipped_groups=(),
         max_fraction=0.2,
-        folded={f"e{n}" for n in range(1, 10)},
+        accounted={f"e{n}" for n in range(1, 10)},
     )
 
     assert deleted == 9

@@ -1,0 +1,17 @@
+{
+  "provenance": {
+    "producer": "OpenPapers commit 184a36e, tests/fixtures/suite/assets.json (its own API on synthetic documents).",
+    "schema": "contracts/suite-feed.schema.json#/$defs/FeedPage"
+  },
+  "body": {
+    "items": [
+      {
+        "external_id": "00000000-0000-7000-8000-000000000011",
+        "kind": "document",
+        "fingerprint": "4",
+        "updated_at": "2026-01-03T09:30:00Z"
+      }
+    ],
+    "next_cursor": "GBZ00xg2pxx8AUJ5e0WGQXsiZiI6ImFzc2V0cyIsImlkIjoiMDAwMDAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDExIiwidiI6IjIwMjYtMDEtMDNUMDk6MzA6MDArMDA6MDAifQ"
+  }
+}

@@ -96,11 +96,12 @@ class IndexWriter(Protocol):
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
-        folded: Collection[str] = (),
+        accounted: Collection[str] = (),
     ) -> int:
         """Delete what a complete enumeration did not list.
 
-        ``folded``: those of them that now are part of another asset; the guard passes them over.
+        ``accounted``: those of them whose going is known (they are now part of another asset, or
+        the producer says it removed them); the guard passes them over.
 
         Raises:
             DeleteGuardError: that would be more than ``max_fraction`` of the source's assets.

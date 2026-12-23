@@ -21,16 +21,16 @@ _SOUNDS = ("audio", "recording")
 def _reason(hit: Hit) -> Reason:
     sounds = hit.asset.kind in _SOUNDS
     match hit.kind:
-        case None:
+        case None | "caption":
             return "sound" if sounds else "object"
         case "transcript":
             return "said"
         case "event" | "emotion":
             return "sound"
-        case "caption":
-            return "sound" if sounds else "object"
         case "ocr":
             return "text"
+        case "text" | "table" | "email":
+            return "doc"
         case other:
             return other
 

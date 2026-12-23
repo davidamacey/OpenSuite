@@ -11,11 +11,23 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-ProducerKey = Literal["opentranscribe", "openaudio", "openprocessor", "ring-detector"]
-AssetKind = Literal["recording", "audio", "photo", "video"]
+ProducerKey = Literal["opentranscribe", "openaudio", "openprocessor", "ring-detector", "openpapers"]
+AssetKind = Literal["recording", "audio", "photo", "video", "document"]
 TrackKind = Literal[
-    "transcript", "summary", "event", "emotion", "label", "caption", "ocr", "object", "face"
+    "transcript",
+    "summary",
+    "event",
+    "emotion",
+    "label",
+    "caption",
+    "ocr",
+    "object",
+    "face",
+    "text",
+    "table",
+    "email",
 ]
+MAX_PAGE = 32_767  # item.page is a smallint
 Origin = Literal["model", "edited", "human"]
 THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
 
@@ -59,8 +71,22 @@ class FoldedRef(_Model):
     into: tuple[str, ...] = Field(min_length=1)
 
 
+class RemovedRef(_Model):
+    """A record the producer says it removed, or no longer lets out.
+
+    Its stored asset goes with the other unlisted ones, and is not counted as a lost one: the
+    delete guard is against a listing that is wrong, not against what the producer names.
+    """
+
+    external_id: str = Field(min_length=1, max_length=200)
+
+
 class ItemDoc(_Model):
-    """One searchable thing in an asset. Untimed items have neither start nor end."""
+    """One searchable thing in an asset. Untimed items have neither start nor end.
+
+    A passage of a document has its ``page`` (from 1) and may have its ``region`` on that page:
+    left, top, right, bottom, each from 0 to 1.
+    """
 
     start_s: float | None = Field(default=None, ge=0)
     end_s: float | None = Field(default=None, ge=0)
@@ -70,6 +96,21 @@ class ItemDoc(_Model):
     person_external_id: str | None = None
     confidence: float | None = None
     origin: Origin = "model"
+    page: int | None = Field(default=None, ge=1, le=MAX_PAGE)
+    region: tuple[float, float, float, float] | None = None
+
+    @model_validator(mode="after")
+    def _check_place(self) -> Self:
+        if self.region is None:
+            return self
+        if self.page is None:
+            raise ValueError("a region needs its page")
+        left, top, right, bottom = self.region
+        if not all(0 <= value <= 1 for value in self.region):
+            raise ValueError("region values are from 0 to 1")
+        if right < left or bottom < top:
+            raise ValueError("region ends before it starts")
+        return self
 
     @model_validator(mode="after")
     def _check_times(self) -> Self:

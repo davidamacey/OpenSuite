@@ -15,6 +15,7 @@
 #   oa_token         optional: OpenAudio has no sign-in today. Add it only when that app issues a
 #                    read token: while it is set, previews in the browser are off.
 #   ring_read_token  the ring detector's READ_TOKEN, which only reads
+#   papers_token     OpenPapers' feed token (make_service_token.py create opensuite, scope suite:feed)
 #   llm_api_key      the Anthropic API key that Ask answers with (or a local model server's key)
 set -euo pipefail
 
@@ -62,12 +63,12 @@ else
 fi
 
 shopt -s nullglob
-for path in "$secrets"/{ot_password,oa_token,ring_read_token,llm_api_key} "$secrets"/op_key_*; do
+for path in "$secrets"/{ot_password,oa_token,ring_read_token,papers_token,llm_api_key} "$secrets"/op_key_*; do
     [[ -f "$path" ]] || continue
     chmod 600 "$path"
     echo "found   ${path#"$root"/} (yours)"
 done
-for name in ot_password oa_token ring_read_token llm_api_key; do
+for name in ot_password oa_token ring_read_token papers_token llm_api_key; do
     [[ -f "$secrets/$name" ]] || echo "absent  ${secrets#"$root"/}/$name (yours to add, if you need it)"
 done
 

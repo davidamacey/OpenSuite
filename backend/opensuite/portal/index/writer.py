@@ -341,14 +341,25 @@ def _item_row(kind: str, item: ItemDoc, person: tuple[int, str] | None) -> dict[
         "person_id": person[0] if person else None,
         "confidence": item.confidence,
         "origin": item.origin,
+        "page": item.page,
+        "region": list(item.region) if item.region else None,
     }
+
+
+def _item_content(item: ItemDoc) -> dict[str, Any]:
+    """What a track's fingerprint hashes. A place only counts when there is one, so tracks
+    saved before documents existed keep their fingerprints and are not indexed again."""
+    content = item.model_dump()
+    if item.page is None and item.region is None:
+        del content["page"], content["region"]
+    return content
 
 
 def _track(kind: str, items: Sequence[ItemDoc], people: dict[str, tuple[int, str]]) -> _Track:
     found = [people.get(item.person_external_id or "") for item in items]
     # What the producer said and who it resolved to; a rename alone replaces nothing.
     content = sorted(
-        json.dumps([item.model_dump(), person[0] if person else None], sort_keys=True)
+        json.dumps([_item_content(item), person[0] if person else None], sort_keys=True)
         for item, person in zip(items, found, strict=True)
     )
     return _Track(
@@ -593,12 +604,13 @@ class PostgresIndexWriter:
         seen: Collection[str],
         skipped_groups: Collection[str],
         max_fraction: float,
-        folded: Collection[str] = (),
+        accounted: Collection[str] = (),
     ) -> int:
         """Delete what a complete enumeration did not list.
 
-        ``folded`` assets are part of another one now: nothing of theirs is lost, so the guard
-        leaves them out of both sides of its share.
+        ``accounted`` assets are part of another one now, or the producer says it removed them:
+        nothing of theirs is lost by mistake, so the guard leaves them out of both sides of its
+        share.
 
         Raises:
             DeleteGuardError: that would be more than ``max_fraction`` of the source's assets
@@ -609,7 +621,7 @@ class PostgresIndexWriter:
             found = await session.execute(doomed_statement(source_id, seen, skipped_groups))
             unseen = found.all()
         doomed = [asset_id for asset_id, _ in unseen]
-        lost = sum(external_id not in folded for _, external_id in unseen)
+        lost = sum(external_id not in accounted for _, external_id in unseen)
         held = total - (len(doomed) - lost)
         if trips_delete_guard(lost, held, max_fraction=max_fraction, floor=self.delete_floor):
             raise DeleteGuardError(f"{lost} of {held} assets are no longer listed")

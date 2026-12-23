@@ -36,6 +36,7 @@ def test_defaults_match_the_plan() -> None:
         "openaudio",
         "openprocessor",
         "ring-detector",
+        "openpapers",
     )
     assert settings.sync_max_delete_fraction == 0.2
     assert settings.db_password is None

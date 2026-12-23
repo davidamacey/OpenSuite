@@ -6,6 +6,15 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- OpenPapers is a fifth producer: the documents the whole family may see are indexed from its suite
+  feed (secret `papers_token`, `OPENSUITE_PAPERS_URL`), each passage with its page and its place on
+  the page. Search and Ask find them under the new **Documents** chip (`kind=doc`), and **Open** goes
+  to the document in OpenPapers' viewer. Documents that are deleted or stop being shared leave the
+  index without counting against the delete guard. Migration `0004_openpapers_producer` is expand
+  only; items saved before it keep their fingerprints and are not indexed again.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added
