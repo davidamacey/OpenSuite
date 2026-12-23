@@ -124,3 +124,10 @@ def test_the_answer_speaks_of_recordings_and_photos_not_of_blocks() -> None:
     # Live, 2026-12-23: Claude Haiku answered "The labels in blocks [1]-[4] list meow".
     assert "cannot see the blocks" in SYSTEM_PROMPT
     assert PROMPT_VERSION >= 2
+
+
+def test_the_model_knows_the_page_shows_what_it_cites() -> None:
+    # Live, 2026-12-23: the answer about a camera began "I can't show images".
+    assert "shows the pictures, clips and recordings of the moments you cite" in SYSTEM_PROMPT
+    assert "Never say you cannot show images" in SYSTEM_PROMPT
+    assert PROMPT_VERSION >= 3

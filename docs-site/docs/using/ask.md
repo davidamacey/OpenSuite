@@ -12,7 +12,8 @@ Under the answer, the moments it cites come first, in the order it names them, e
 where there is one, the app, the title, and the date and time. Tap a card to open the moment. The
 other moments that matched follow under **Also matched**.
 
-- The model is told to answer only from those moments and to say when they do not answer.
+- The model is told to answer only from those moments and to say when they do not answer. It is
+  told that the page shows what it cites, so it points you to a picture by its number.
 - Check the cited moment before you rely on an answer. A model can misread what it was given.
 - Each question stands on its own: there is no follow-up conversation yet.
 - Two questions can be answered at once. A third is asked to wait.
