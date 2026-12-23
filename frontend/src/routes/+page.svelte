@@ -121,14 +121,19 @@
     --tint: var(--docs);
   }
 
+  /* A small pane of the same glass: headings scroll across bright parts of the painting. */
   h2 {
-    margin: 0 0 1rem 0.25rem;
+    width: fit-content;
+    margin: 0 0 1rem;
+    padding: 0.3rem 0.85rem;
+    background: var(--glass);
+    border-radius: 999px;
+    backdrop-filter: blur(14px);
     color: var(--soft);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    text-shadow: 0 1px 8px rgb(0 0 0 / 50%);
   }
 
   .grid {

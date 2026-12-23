@@ -69,7 +69,7 @@
   }
 
   .evening {
-    --dim: 0.5;
+    --dim: 0.4;
     --photo: url('/backgrounds/evening.webp');
     --fallback:
       radial-gradient(70% 45% at 72% 68%, #ffb066 0%, transparent 68%),
@@ -78,7 +78,7 @@
   }
 
   .night {
-    --dim: 0.42;
+    --dim: 0.3;
     --photo: url('/backgrounds/night.webp');
     --fallback:
       radial-gradient(30% 22% at 80% 14%, #9db4e8 0%, transparent 70%),
