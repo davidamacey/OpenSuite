@@ -54,9 +54,12 @@ Each app has its own page, because each needs something different:
 - [OpenTranscribe](../apps/opentranscribe.md): a reader account that people share recordings with.
 - [OpenProcessor](../apps/openprocessor.md): a read-only key per library, made by its owner.
 - [OpenAudio](../apps/openaudio.md): nothing today, but read its security note.
+- [Ring Detector](../apps/ring-detector.md): copy the ring detector's read token into
+  `secrets/ring_read_token`.
 
 Leave an app out with `OPENSUITE_ENABLED_PRODUCERS`. OpenTranscribe is also left out while no
-`OPENSUITE_OT_USERNAME` is set, and OpenProcessor while no library is listed.
+`OPENSUITE_OT_USERNAME` is set, OpenProcessor while no library is listed, and Ring Detector while
+`secrets/ring_read_token` is missing.
 
 ### No password at home
 
