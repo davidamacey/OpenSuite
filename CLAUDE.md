@@ -5,6 +5,9 @@ Open link. This repo will be public: no LAN addresses, host names, e-mails or cr
 tracked file (`scripts/hooks/public_repo_scan.py` checks). The owner's values live in the
 git-ignored `.env` and `config/apps.yaml`.
 
+Open work after the 0.1.0 release is listed in `docs/design/handoff_2026-12-23.md`; read it
+first.
+
 ## Layout
 
 | Path | What |
