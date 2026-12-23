@@ -261,6 +261,18 @@ async def test_a_live_hit_finds_what_has_no_text() -> None:
     assert page.partial == []
 
 
+async def test_a_snippet_with_no_words_falls_back_to_the_title() -> None:
+    class Wordless(MemoryReader):
+        async def snippets(self, q: str, item_ids: Sequence[int]) -> dict[int, Snippet]:
+            return {item: Snippet("") for item in item_ids}
+
+    reader = Wordless(lexical=[candidate(1, asset(title="Garden"), kind="event")])
+
+    page = await search_service(reader).search(SearchParams(q="bark"), host="nas.test")
+
+    assert [m.snippet for m in page.moments] == ["Garden"]
+
+
 async def test_a_slow_or_failing_producer_is_named_and_the_rest_answers() -> None:
     owner = asset()
     reader = MemoryReader(lexical=[candidate(1, owner)])

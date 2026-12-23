@@ -255,7 +255,9 @@ class Search:
         out = []
         for moment in moments:
             asset = moment.asset
-            snippet = snippets.get(moment.snippet_item or 0) or Snippet(asset.title)
+            snippet = snippets.get(moment.snippet_item or 0)
+            if snippet is None or not snippet.text:
+                snippet = Snippet(asset.title)
             start = moment.start_s if moment.timed else None
             out.append(
                 MomentOut(

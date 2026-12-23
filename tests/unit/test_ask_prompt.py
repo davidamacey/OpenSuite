@@ -55,6 +55,12 @@ def test_a_block_names_its_number_app_title_date_time_and_speaker() -> None:
     assert spoken == "12:34 Ann: the kettle is boiling"
 
 
+def test_an_item_with_only_a_label_is_given_by_its_label() -> None:
+    bark = ItemRow(UUID(int=3), "event", 755.0, 757.0, "", "dog bark", None)
+
+    assert block(1, moment(), [bark]).splitlines()[1] == "12:35 dog bark"
+
+
 def test_a_long_block_is_cut_and_keeps_the_lines_of_the_moment() -> None:
     before = [line(724 + n, f"filler {n} " + "x" * 80) for n in range(20)]
     heart = line(754, "the important words")

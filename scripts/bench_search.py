@@ -66,18 +66,22 @@ INSERT INTO track (asset_id, kind, fingerprint)
 SELECT a.id, kind, 'f' FROM asset a CROSS JOIN unnest(ARRAY['transcript', 'event', 'face']) AS kind
 """
 # Words are skewed (cube of a uniform number), so some are common and most are rare. The
-# references to n in the subqueries make them run again for every row.
+# reference to n in the lateral subquery makes it run again for every row. As the writer stores
+# them: only spoken lines have text, events and faces carry their words in the label.
 _ITEMS = """
-INSERT INTO item (track_id, asset_id, kind, start_s, end_s, text, speaker)
+INSERT INTO item (track_id, asset_id, kind, start_s, end_s, text, label, speaker)
 SELECT t.id, t.asset_id, t.kind, n.slot * 6, n.slot * 6 + 5,
-       (SELECT string_agg('w' || floor(power(random(), 3) * :vocabulary)::int, ' ')
-        FROM generate_series(1, :words + 0 * n.i)),
+       CASE WHEN t.kind = 'transcript' THEN w.words ELSE '' END,
+       CASE WHEN t.kind <> 'transcript' THEN w.words END,
        'Speaker ' || (n.i % 7)
 FROM (SELECT i, 1 + (i - 1) / :per_asset AS asset_number, (i - 1) % :per_asset AS slot
       FROM generate_series(1, :items) AS i) AS n
 JOIN track t ON t.asset_id = n.asset_number
   AND t.kind = CASE WHEN n.slot < 16 THEN 'transcript' WHEN n.slot < 19 THEN 'event'
                     ELSE 'face' END
+CROSS JOIN LATERAL (
+  SELECT string_agg('w' || floor(power(random(), 3) * :vocabulary)::int, ' ') AS words
+  FROM generate_series(1, :words + 0 * n.i)) AS w
 """
 _VECTORS = """
 INSERT INTO item_embedding (item_id, model_id, embedding)

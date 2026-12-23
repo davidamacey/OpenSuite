@@ -25,7 +25,8 @@ pytestmark = pytest.mark.db
 
 ANY = SearchFilters()
 
-# Two assets: a recording with three lines and a photo with a face.
+# Two assets: a recording with three lines and a sound event, and a photo with a face. Events
+# and faces carry only a label, as the writer stores them.
 ROWS = """
 INSERT INTO source (producer_id, account, asset_count, item_count)
 SELECT id, 'reader', 1, 3 FROM producer WHERE key IN ('opentranscribe', 'openprocessor');
@@ -41,12 +42,16 @@ SELECT s.id, CASE p.key WHEN 'opentranscribe' THEN 'talk' ELSE 'photo' END,
 FROM source s JOIN producer p ON p.id = s.producer_id;
 INSERT INTO track (asset_id, kind, fingerprint)
 SELECT id, CASE kind WHEN 'photo' THEN 'face' ELSE 'transcript' END, 'f' FROM asset;
+INSERT INTO track (asset_id, kind, fingerprint)
+SELECT id, 'event', 'f' FROM asset WHERE kind = 'recording';
+INSERT INTO item (track_id, asset_id, kind, start_s, end_s, label)
+SELECT t.id, t.asset_id, 'event', 600, 604, 'glass breaking' FROM track t WHERE t.kind = 'event';
 INSERT INTO item (track_id, asset_id, kind, start_s, end_s, text, speaker)
 SELECT t.id, t.asset_id, t.kind, line.start_s, line.start_s + 4, line.text, 'Bo'
 FROM track t CROSS JOIN (VALUES (0, 'the kettle is boiling'), (30, 'walk the dog later'),
                                 (500, 'good night')) AS line(start_s, text)
 WHERE t.kind = 'transcript';
-INSERT INTO item (track_id, asset_id, kind, text, person_id)
+INSERT INTO item (track_id, asset_id, kind, label, person_id)
 SELECT t.id, t.asset_id, 'face', 'Ann', (SELECT id FROM person) FROM track t WHERE t.kind = 'face';
 INSERT INTO embed_model (name, revision, dim) VALUES ('synthetic', '0', 384);
 INSERT INTO item_embedding (item_id, model_id, embedding)
@@ -129,6 +134,17 @@ async def test_a_snippet_marks_the_matched_word(reader: SqlIndexReader) -> None:
 
     [(start, end)] = snippet.marks
     assert (snippet.text, snippet.text[start:end]) == ("walk the dog later", "dog")
+
+
+async def test_an_item_with_only_a_label_has_its_snippet_from_the_label(
+    reader: SqlIndexReader,
+) -> None:
+    [found] = await reader.lexical("glass", ANY, 10)
+
+    snippet = (await reader.snippets("glass", [found.item_id]))[found.item_id]
+
+    [(start, end)] = snippet.marks
+    assert (snippet.text, snippet.text[start:end]) == ("glass breaking", "glass")
 
 
 async def test_each_window_gets_its_own_lines(reader: SqlIndexReader) -> None:
