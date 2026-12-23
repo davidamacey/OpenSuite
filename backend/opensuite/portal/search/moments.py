@@ -166,7 +166,6 @@ def facets(moments: Sequence[Moment]) -> FacetsOut:
         kind=_facet(chip for m in moments for chip in m.chips),
         app=_facet(m.asset.producer for m in moments),
         year=_facet(str(m.asset.captured_at.year) for m in moments if m.asset.captured_at),
-        speaker=_facet(
-            name for m in moments for name in {h.speaker or h.person for h in m.hits} if name
-        ),
+        # Only speakers: the chip narrows with the speaker filter, which a face's name never meets.
+        speaker=_facet(name for m in moments for name in {h.speaker for h in m.hits} if name),
     )

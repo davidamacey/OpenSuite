@@ -100,4 +100,5 @@ def test_facets_count_the_moments_that_have_each_value() -> None:
     assert counts(found.kind) == {"said": 2, "face": 1, "photo": 1}
     assert counts(found.app) == {"opentranscribe": 2, "openprocessor": 1}
     assert counts(found.year) == {"2026": 2}
-    assert counts(found.speaker) == {"Ann": 2, "Bo": 1}
+    # A face's person is not a speaker: the speaker filter would find nothing for that name.
+    assert counts(found.speaker) == {"Ann": 2}
