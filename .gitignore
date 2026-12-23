@@ -1,0 +1,16 @@
+.venv/
+.tmp/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+frontend/build/
+frontend/.svelte-kit/
+
+# The owner's own settings: host addresses and the real app list never go in the repo.
+.env
+config/apps.yaml
+
+test-results/

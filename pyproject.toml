@@ -1,0 +1,39 @@
+[project]
+name = "opensuite"
+version = "0.1.0"
+description = "One home page for every self-hosted app on a home server"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["scripts/guards"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PL", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["backend/opensuite", "tests"]
+mypy_path = "backend"
+plugins = ["pydantic.mypy"]
+
+[tool.bandit]
+exclude_dirs = ["tests", "scripts/guards", ".venv", "frontend/node_modules"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["backend"]
+addopts = "--strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+timeout = 60
+markers = ["e2e: needs the running compose stacks and a browser"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["opensuite", "conftest"]
