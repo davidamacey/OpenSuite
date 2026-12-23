@@ -1,0 +1,331 @@
+"""The writer repository on a real PostgreSQL 18 with VectorChord (the db tier).
+
+Needs ``MIGRATION_TEST_URL``, as the migration tests do, whose database fixtures it shares.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import pytest
+import test_migrations
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from opensuite.portal.db.session import session_factory
+from opensuite.portal.index import DeleteGuardError, PassResult, writer
+from opensuite.portal.producers.models import (
+    AssetDoc,
+    AssetRef,
+    ItemDoc,
+    PersonDoc,
+    TrackDoc,
+)
+
+pytestmark = [pytest.mark.db, pytest.mark.timeout(300)]
+
+SEEDED_SOURCES = 10
+SEEDED_ASSETS = 20_000
+ITEMS_PER_ASSET = 10
+
+# The migration tests' fixtures: a fresh database each, and its Alembic config.
+database = test_migrations.database
+config = test_migrations.config
+
+
+@pytest.fixture
+async def engine(config: Config, database: str) -> AsyncIterator[AsyncEngine]:
+    command.upgrade(config, "head")
+    made = create_async_engine(database, poolclass=NullPool)
+    yield made
+    await made.dispose()
+
+
+@pytest.fixture
+def index(engine: AsyncEngine) -> writer.PostgresIndexWriter:
+    return writer.PostgresIndexWriter(session_factory(engine))
+
+
+async def rows(engine: AsyncEngine, sql: str) -> list[Any]:
+    async with engine.connect() as connection:
+        return list((await connection.execute(text(sql))).all())
+
+
+def ref(external_id: str, fingerprint: str = "1", group: str = "") -> AssetRef:
+    return AssetRef(external_id=external_id, kind="audio", fingerprint=fingerprint, group=group)
+
+
+def doc(external_id: str, *tracks: TrackDoc, title: str = "A title") -> AssetDoc:
+    return AssetDoc(external_id=external_id, kind="audio", title=title, tracks=tracks)
+
+
+def track(kind: str, *texts: str, person: str | None = None) -> TrackDoc:
+    return TrackDoc(
+        kind=kind,
+        items=tuple(
+            ItemDoc(start_s=n, end_s=n + 1, text=t, person_external_id=person)
+            for n, t in enumerate(texts)
+        ),
+    )
+
+
+async def source(index: writer.PostgresIndexWriter, account: str = "") -> int:
+    return (await index.ensure_source("openaudio", account)).source_id
+
+
+# --- sources, lease and runs ------------------------------------------------------------------
+
+
+async def test_a_known_source_uses_no_further_identity_values(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    first = await source(index)
+    for _ in range(3):
+        assert await source(index) == first
+
+    assert await source(index, "other") == first + 1  # smallint: nothing may be wasted
+
+
+async def test_a_lease_is_exclusive_until_it_ends(index: writer.PostgresIndexWriter) -> None:
+    source_id = await source(index)
+
+    assert await index.take_lease(source_id, "a", 60)
+    assert not await index.take_lease(source_id, "b", 60)
+    await index.finish_pass(source_id, "a", PassResult(datetime.now(UTC)), backoff_cap_s=900)
+    assert await index.take_lease(source_id, "b", 60)
+
+
+async def test_failures_close_the_source_for_a_growing_time(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    waits = []
+    for _ in range(2):
+        async with engine.begin() as connection:
+            await connection.execute(text("UPDATE source SET next_attempt_at = NULL"))
+        assert await index.take_lease(source_id, "a", 60)
+        failed = PassResult(datetime.now(UTC), error_code="unavailable")
+        await index.finish_pass(source_id, "a", failed, backoff_cap_s=900)
+        ((failures, wait),) = await rows(
+            engine,
+            "SELECT failures, extract(epoch FROM next_attempt_at - now()) FROM source",
+        )
+        waits.append((failures, round(float(wait) / 10) * 10))
+
+    assert waits == [(1, 60), (2, 120)]
+    assert not await index.take_lease(source_id, "a", 60)
+    statuses = await rows(engine, "SELECT status, error_code FROM sync_run")
+    assert statuses == [("failed", "unavailable")] * 2
+
+
+async def test_a_successful_full_pass_stores_the_groups(index: writer.PostgresIndexWriter) -> None:
+    source_id = await source(index)
+    started = datetime.now(UTC)
+    assert await index.take_lease(source_id, "a", 60)
+
+    result = PassResult(started, full=True, groups={"2026": 4})
+    await index.finish_pass(source_id, "a", result, backoff_cap_s=900)
+
+    cursor = await index.ensure_source("openaudio", "")
+    assert cursor.groups == {"2026": 4}
+    assert cursor.last_full_at == started
+
+
+async def test_old_runs_are_deleted(index: writer.PostgresIndexWriter, engine: AsyncEngine) -> None:
+    source_id = await source(index)
+    for age in (40, 1):
+        await index.finish_pass(
+            source_id, "a", PassResult(datetime.now(UTC) - timedelta(days=age)), backoff_cap_s=900
+        )
+
+    assert await index.prune_runs(30) == 1
+    assert len(await rows(engine, "SELECT 1 FROM sync_run")) == 1
+
+
+# --- assets, tracks and items -------------------------------------------------------------------
+
+
+async def test_saving_an_asset_writes_its_title_item_and_counts(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+
+    await index.save_asset(source_id, ref("a"), doc("a", track("transcript", "one\x00", "two")))
+
+    items = await rows(engine, "SELECT kind, text FROM item ORDER BY kind, text")
+    assert items == [("title", "A title"), ("transcript", "one"), ("transcript", "two")]
+    assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(1, 3)]
+    assert await index.fingerprints(source_id, ["a", "b"]) == {"a": "1"}
+
+
+async def test_only_a_changed_track_is_replaced(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    first = doc("a", track("transcript", "one"), track("caption", "old", "older"))
+    await index.save_asset(source_id, ref("a"), first)
+    before: dict[str, UUID] = dict(await rows(engine, "SELECT text, public_id FROM item"))
+
+    await index.save_asset(
+        source_id, ref("a", "2"), doc("a", track("transcript", "one"), track("caption", "new"))
+    )
+
+    after = dict(await rows(engine, "SELECT text, public_id FROM item"))
+    assert set(after) == {"A title", "one", "new"}
+    assert after["one"] == before["one"]
+    assert after["A title"] == before["A title"]
+    assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(1, 3)]
+
+
+async def test_a_renamed_person_relabels_their_items_and_marks_them(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Ann")])
+    await index.save_asset(source_id, ref("a"), doc("a", track("face", "", person="p1")))
+    async with engine.begin() as connection:
+        await connection.execute(text("UPDATE item SET needs_embedding = false"))
+
+    assert await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Ann")]) == 0
+    assert await index.upsert_people(source_id, [PersonDoc(external_id="p1", name="Anne")]) == 1
+
+    items = await rows(engine, "SELECT speaker, needs_embedding FROM item WHERE kind = 'face'")
+    assert items == [("Anne", True)]
+
+
+async def test_the_stalest_assets_come_back_as_references(
+    index: writer.PostgresIndexWriter,
+) -> None:
+    source_id = await source(index)
+    for external_id in ("a", "b", "c"):
+        await index.save_asset(source_id, ref(external_id, "f", "2026"), doc(external_id))
+
+    assert await index.stalest(source_id, 2) == [ref("a", "f", "2026"), ref("b", "f", "2026")]
+
+
+async def test_unseen_assets_are_deleted_but_not_those_of_skipped_groups(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    for external_id, group in (("a", ""), ("b", ""), ("c", "2025")):
+        await index.save_asset(source_id, ref(external_id, group=group), doc(external_id))
+
+    deleted = await index.delete_unseen(
+        source_id, seen={"a"}, skipped_groups={"2025"}, max_fraction=0.5
+    )
+
+    assert deleted == 1
+    assert await rows(engine, "SELECT external_id FROM asset ORDER BY id") == [("a",), ("c",)]
+    assert await rows(engine, "SELECT asset_count, item_count FROM source") == [(2, 2)]
+
+
+async def test_the_delete_guard_deletes_nothing(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    for external_id in ("a", "b", "c", "d"):
+        await index.save_asset(source_id, ref(external_id), doc(external_id))
+
+    with pytest.raises(DeleteGuardError):
+        await index.delete_unseen(source_id, seen={"a"}, skipped_groups=(), max_fraction=0.2)
+
+    assert len(await rows(engine, "SELECT 1 FROM asset")) == 4
+
+
+# --- embeddings -------------------------------------------------------------------------------
+
+
+async def test_vectors_clear_the_mark_and_survive_a_vanished_item(
+    index: writer.PostgresIndexWriter, engine: AsyncEngine
+) -> None:
+    source_id = await source(index)
+    await index.save_asset(source_id, ref("a"), doc("a", track("transcript", "hello")))
+    pending = await index.pending_embeddings(10)
+    assert sorted(p.text for p in pending) == ["A title", "hello"]
+
+    vectors = [(p.item_id, [1.0] + [0.0] * 383) for p in pending]
+    for _ in range(2):
+        await index.save_embeddings(
+            model="m", revision="r", dim=384, vectors=[*vectors, (10**12, vectors[0][1])]
+        )
+
+    assert await index.pending_embeddings(10) == []
+    assert len(await rows(engine, "SELECT 1 FROM item_embedding")) == 2
+    assert await rows(engine, "SELECT last_value FROM embed_model_id_seq") == [(1,)]
+
+
+# --- query plans --------------------------------------------------------------------------------
+
+SEED = f"""
+INSERT INTO source (producer_id, account)
+SELECT 1, 's' || n FROM generate_series(1, {SEEDED_SOURCES}) n;
+INSERT INTO person (source_id, external_id, name)
+SELECT (SELECT min(id) FROM source), 'p' || n, 'name' FROM generate_series(1, 2000) n;
+INSERT INTO asset (source_id, external_id, kind, fingerprint, synced_at)
+SELECT (SELECT min(id) FROM source) + n % {SEEDED_SOURCES}, 'e' || n, 'audio', '1',
+       now() - make_interval(secs => n)
+FROM generate_series(1, {SEEDED_ASSETS}) n;
+INSERT INTO track (asset_id, kind, fingerprint) SELECT id, 'transcript', '1' FROM asset;
+INSERT INTO item (track_id, asset_id, kind, start_s, end_s, text, person_id, needs_embedding)
+SELECT t.id, t.asset_id, 'transcript', n, n + 1, 'words ' || t.id || ' ' || n,
+       CASE WHEN n = 1 AND t.id % 10 = 0
+            THEN (SELECT min(id) FROM person) + t.id % 2000 END,
+       t.id % 200 = 0
+FROM track t, generate_series(1, {ITEMS_PER_ASSET}) n;
+ANALYZE source, person, asset, track, item;
+"""
+
+LARGE_TABLES = {"asset", "item", "item_embedding"}
+
+
+def nodes(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    return [plan] + [node for child in plan.get("Plans", []) for node in nodes(child)]
+
+
+async def explain(engine: AsyncEngine, statement: Any) -> list[dict[str, Any]]:
+    compiled = statement.compile(dialect=engine.dialect)
+    async with engine.connect() as connection:
+        result = await connection.exec_driver_sql(
+            f"EXPLAIN (FORMAT JSON) {compiled}", compiled.construct_params()
+        )
+        return nodes(result.scalar_one()[0]["Plan"])
+
+
+async def test_each_query_names_its_index_and_scans_no_large_table(engine: AsyncEngine) -> None:
+    async with engine.begin() as connection:
+        for seed in SEED.split(";"):
+            if seed.strip():
+                await connection.exec_driver_sql(seed.replace("%", "%%"))
+    ((source_id, person_external),) = await rows(
+        engine, "SELECT min(source_id), min(external_id) FROM person"
+    )
+    ((asset_id,),) = await rows(engine, "SELECT min(id) FROM asset")
+    expected = {
+        "uq_asset_source_id_external_id": writer.fingerprints_statement(source_id, ["e10", "e20"]),
+        "ix_asset_source_id_synced_at": writer.stalest_statement(source_id, 25),
+        "ix_item_needs_embedding": writer.pending_statement(256),
+        "ix_item_asset_id_start_s": writer.item_count_statement([asset_id, asset_id + 1]),
+        "ix_item_person_id": writer.relabel_statement(source_id, [person_external]),
+    }
+    whole_source = [
+        writer.doomed_statement(source_id, ["e10"], []),
+        writer.asset_count_statement(source_id),
+    ]
+
+    for name, statement in expected.items():
+        plan = await explain(engine, statement)
+        assert name in {node.get("Index Name") for node in plan}, f"{name}: {plan}"
+        assert_no_large_seq_scan(plan)
+    for statement in whole_source:
+        assert_no_large_seq_scan(await explain(engine, statement))
+
+
+def assert_no_large_seq_scan(plan: list[dict[str, Any]]) -> None:
+    scanned = {n.get("Relation Name") for n in plan if n["Node Type"] == "Seq Scan"}
+    assert not scanned & LARGE_TABLES, plan
