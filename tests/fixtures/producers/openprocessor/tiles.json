@@ -1,0 +1,92 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_moment.py::MomentTile, by bucket (GET L/timeline/photos answers MomentPhotos: next_cursor, total, total_capped, total_unknown, bucket, photos)"
+  },
+  "body": {
+    "2026-06": [
+      {
+        "image_id": "000000000000000000000000000000a1",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000a1/thumbnail",
+        "taken_local": "2026-06-14T18:22:05",
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "photo",
+        "analysis_words": null,
+        "duration_s": null,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": null
+      },
+      {
+        "image_id": "000000000000000000000000000000a2",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000a2/thumbnail",
+        "taken_local": "2026-06-02T09:00:00",
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "photo",
+        "analysis_words": null,
+        "duration_s": null,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": null
+      },
+      {
+        "image_id": "000000000000000000000000000000b1",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000b1/thumbnail",
+        "taken_local": "2026-06-01T20:00:00",
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "video",
+        "analysis_words": null,
+        "duration_s": 95.5,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": null
+      }
+    ],
+    "undated": [
+      {
+        "image_id": "000000000000000000000000000000c1",
+        "aspect": 1.5,
+        "thumbhash": "YtgJVZCDh4ePiIh3eFiHiYRwCYh3",
+        "thumbnail_url": "/curation/projects/family/images/000000000000000000000000000000c1/thumbnail",
+        "taken_local": null,
+        "favourite": false,
+        "pick": "none",
+        "badges": [],
+        "alt": "A photo",
+        "stack_size": null,
+        "motion_url": null,
+        "panorama": null,
+        "media_kind": "photo",
+        "analysis_words": null,
+        "duration_s": null,
+        "duration_words": null,
+        "preview_url": null,
+        "moment": null
+      }
+    ]
+  }
+}

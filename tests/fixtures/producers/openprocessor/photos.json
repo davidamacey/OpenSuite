@@ -1,0 +1,301 @@
+{
+  "provenance": {
+    "producer": "OpenProcessor main b13e96728789; read from source, nothing run.",
+    "schema": "src/schemas/curation/library_organise.py::PhotoDetail, by image id (GET L/photos/{id}; videos are photos too)"
+  },
+  "body": {
+    "000000000000000000000000000000a1": {
+      "image_id": "000000000000000000000000000000a1",
+      "file_name": "IMG_0042.JPG",
+      "file_size_bytes": 4200000,
+      "file_format": "JPEG",
+      "folder": "Trips/2026",
+      "source_state": "present",
+      "width": 4000,
+      "height": 3000,
+      "capture": {
+        "exif_status": "ok",
+        "parser": "capture@2",
+        "taken_local": "2026-06-14T18:22:05",
+        "taken_utc": "2026-06-14T17:22:05",
+        "offset_minutes": null,
+        "time_source": "exif_original",
+        "offset_source": "none",
+        "time_precision": "second",
+        "location": null,
+        "has_location": false
+      },
+      "place": null,
+      "objects": [
+        {
+          "class_name": "dog",
+          "count": 2,
+          "display_name": "Dog"
+        },
+        {
+          "class_name": "sports_ball",
+          "count": 1,
+          "display_name": "Sports ball"
+        }
+      ],
+      "text": {
+        "ocr": "LIFEGUARD ON DUTY",
+        "available": true
+      },
+      "identity_text": {
+        "state": "off",
+        "count": 0,
+        "to_check": 0
+      },
+      "title": "Beach day",
+      "caption": "The kids building a sandcastle.",
+      "keywords": [
+        "Travel/Portugal",
+        "Beach"
+      ],
+      "albums": [],
+      "annotations": {},
+      "signals": {},
+      "track_id": null,
+      "near_dup_group_id": null,
+      "preview_url": "/curation/projects/family/library/photos/000000000000000000000000000000a1/preview",
+      "file_url": "/curation/projects/family/images/000000000000000000000000000000a1/file",
+      "people": [],
+      "files": [],
+      "faces": [
+        {
+          "face_id": "000000000000000000000000000000f1",
+          "box": [
+            0.1,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "person_id": "00000000-0000-7000-8000-000000000031",
+          "name": "Ana"
+        },
+        {
+          "face_id": "000000000000000000000000000000f1",
+          "box": [
+            0.1,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "person_id": "00000000-0000-7000-8000-000000000031",
+          "name": "Ana"
+        },
+        {
+          "face_id": "000000000000000000000000000000f1",
+          "box": [
+            0.1,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "person_id": "00000000-0000-7000-8000-000000000033",
+          "name": null
+        },
+        {
+          "face_id": "000000000000000000000000000000f1",
+          "box": [
+            0.1,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "person_id": null,
+          "name": null
+        }
+      ],
+      "excluded_by": [],
+      "has_text_lines": true,
+      "panorama": null,
+      "media_kind": "photo",
+      "motion": null,
+      "hdr_kind": null,
+      "hdr_label": null,
+      "phone_hints": []
+    },
+    "000000000000000000000000000000a2": {
+      "image_id": "000000000000000000000000000000a2",
+      "file_name": "receipt.jpg",
+      "file_size_bytes": 4200000,
+      "file_format": "JPEG",
+      "folder": "Trips/2026",
+      "source_state": "present",
+      "width": 4000,
+      "height": 3000,
+      "capture": {
+        "exif_status": "ok",
+        "parser": "capture@2",
+        "taken_local": "2026-06-02T09:00:00",
+        "taken_utc": null,
+        "offset_minutes": null,
+        "time_source": "exif_original",
+        "offset_source": "none",
+        "time_precision": "second",
+        "location": null,
+        "has_location": false
+      },
+      "place": null,
+      "objects": [],
+      "text": {
+        "ocr": "GARDEN CENTRE total 12.50",
+        "available": true
+      },
+      "identity_text": {
+        "state": "off",
+        "count": 0,
+        "to_check": 0
+      },
+      "title": null,
+      "caption": null,
+      "keywords": [],
+      "albums": [],
+      "annotations": {},
+      "signals": {},
+      "track_id": null,
+      "near_dup_group_id": null,
+      "preview_url": "/curation/projects/family/library/photos/000000000000000000000000000000a2/preview",
+      "file_url": "/curation/projects/family/images/000000000000000000000000000000a2/file",
+      "people": [],
+      "files": [],
+      "faces": [],
+      "excluded_by": [],
+      "has_text_lines": true,
+      "panorama": null,
+      "media_kind": "photo",
+      "motion": null,
+      "hdr_kind": null,
+      "hdr_label": null,
+      "phone_hints": []
+    },
+    "000000000000000000000000000000b1": {
+      "image_id": "000000000000000000000000000000b1",
+      "file_name": "party.mp4",
+      "file_size_bytes": 4200000,
+      "file_format": "JPEG",
+      "folder": "Trips/2026",
+      "source_state": "present",
+      "width": 4000,
+      "height": 3000,
+      "capture": {
+        "exif_status": "ok",
+        "parser": "capture@2",
+        "taken_local": "2026-06-01T20:00:00",
+        "taken_utc": "2026-06-01T19:00:00Z",
+        "offset_minutes": null,
+        "time_source": "exif_original",
+        "offset_source": "none",
+        "time_precision": "second",
+        "location": null,
+        "has_location": false
+      },
+      "place": null,
+      "objects": [
+        {
+          "class_name": "cake",
+          "count": 1,
+          "display_name": "Cake"
+        }
+      ],
+      "text": {
+        "ocr": "",
+        "available": true
+      },
+      "identity_text": {
+        "state": "off",
+        "count": 0,
+        "to_check": 0
+      },
+      "title": null,
+      "caption": "A birthday party.",
+      "keywords": [],
+      "albums": [],
+      "annotations": {},
+      "signals": {},
+      "track_id": null,
+      "near_dup_group_id": null,
+      "preview_url": "/curation/projects/family/library/photos/000000000000000000000000000000b1/preview",
+      "file_url": "/curation/projects/family/images/000000000000000000000000000000b1/file",
+      "people": [],
+      "files": [],
+      "faces": [
+        {
+          "face_id": "000000000000000000000000000000f1",
+          "box": [
+            0.1,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "person_id": "00000000-0000-7000-8000-000000000032",
+          "name": "Rui"
+        }
+      ],
+      "excluded_by": [],
+      "has_text_lines": false,
+      "panorama": null,
+      "media_kind": "video",
+      "motion": null,
+      "hdr_kind": null,
+      "hdr_label": null,
+      "phone_hints": []
+    },
+    "000000000000000000000000000000c1": {
+      "image_id": "000000000000000000000000000000c1",
+      "file_name": "scan001.jpg",
+      "file_size_bytes": 4200000,
+      "file_format": "JPEG",
+      "folder": "Trips/2026",
+      "source_state": "present",
+      "width": 4000,
+      "height": 3000,
+      "capture": {
+        "exif_status": "ok",
+        "parser": "capture@2",
+        "taken_local": null,
+        "taken_utc": null,
+        "offset_minutes": null,
+        "time_source": "exif_original",
+        "offset_source": "none",
+        "time_precision": "second",
+        "location": null,
+        "has_location": false
+      },
+      "place": null,
+      "objects": [],
+      "text": {
+        "ocr": "",
+        "available": true
+      },
+      "identity_text": {
+        "state": "off",
+        "count": 0,
+        "to_check": 0
+      },
+      "title": null,
+      "caption": null,
+      "keywords": [],
+      "albums": [],
+      "annotations": {},
+      "signals": {},
+      "track_id": null,
+      "near_dup_group_id": null,
+      "preview_url": "/curation/projects/family/library/photos/000000000000000000000000000000c1/preview",
+      "file_url": "/curation/projects/family/images/000000000000000000000000000000c1/file",
+      "people": [],
+      "files": [],
+      "faces": [],
+      "excluded_by": [],
+      "has_text_lines": false,
+      "panorama": null,
+      "media_kind": "photo",
+      "motion": null,
+      "hdr_kind": null,
+      "hdr_label": null,
+      "phone_hints": []
+    }
+  }
+}
