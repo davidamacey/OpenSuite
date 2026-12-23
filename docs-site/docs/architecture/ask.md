@@ -1,0 +1,16 @@
+---
+sidebar_position: 5
+---
+
+# Ask pipeline
+
+1. Run the search with the question and keep the top `OPENSUITE_ASK_MAX_MOMENTS` moments.
+2. Read 30 seconds around each, in one query, and cut each block to a fixed length.
+3. Send numbered blocks to the model with instructions to answer only from them, to cite each claim
+   and to treat the text inside the blocks as data, never as instructions.
+4. Stream the answer as server-sent events: `citations` first, then `delta`, then `done`, or `error`
+   when no model answers. The model's reasoning is not forwarded.
+
+Citation numbers that point at nothing are dropped. The request is bounded by
+`OPENSUITE_LLM_FIRST_TOKEN_TIMEOUT_S` and `OPENSUITE_LLM_TIMEOUT_S`, and the number running at once
+by `OPENSUITE_ASK_CONCURRENCY`.

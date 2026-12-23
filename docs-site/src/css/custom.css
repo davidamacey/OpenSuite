@@ -1,0 +1,23 @@
+/* Dark first, one accent colour. */
+:root {
+  --ifm-color-primary: #0071e3;
+  --ifm-color-primary-dark: #0064cc;
+  --ifm-color-primary-darker: #005ebf;
+  --ifm-color-primary-darkest: #004d9e;
+  --ifm-color-primary-light: #1a7ee6;
+  --ifm-color-primary-lighter: #3390ea;
+  --ifm-color-primary-lightest: #66aef0;
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #4aa3ff;
+  --ifm-color-primary-dark: #2a93ff;
+  --ifm-color-primary-darker: #1a8bff;
+  --ifm-color-primary-darkest: #0070df;
+  --ifm-color-primary-light: #6ab3ff;
+  --ifm-color-primary-lighter: #7abbff;
+  --ifm-color-primary-lightest: #aad3ff;
+  --ifm-background-color: #09090b;
+  --ifm-background-surface-color: #18181b;
+}
