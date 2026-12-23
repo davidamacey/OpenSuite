@@ -11,6 +11,9 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from .portal.resources import portal_resources
+from .portal.routes import router as portal_router
+from .portal.settings import PortalSettings
 from .prober import Prober
 from .registry import load_registry
 from .routes import router
@@ -37,9 +40,12 @@ def _log_stopped(task: asyncio.Task[None]) -> None:
         logging.getLogger(__name__).error("the probe loop stopped", exc_info=task.exception())
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, portal_settings: PortalSettings | None = None
+) -> FastAPI:
     """Build the application. The registry is read at start and a bad one stops the start."""
     settings = settings or Settings()
+    portal_settings = portal_settings or PortalSettings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -47,9 +53,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Apps with a self-signed certificate (``tls_verify: false``) need their own client: the
         # check only asks whether something answers and sends nothing.
         async with (
+            portal_resources(portal_settings) as portal,
             _client(settings, verify=True) as client,
             _client(settings, verify=False) as unverified,
         ):
+            app.state.portal = portal
             prober = Prober(registry.apps, settings, client, unverified)
             task = asyncio.create_task(prober.run(), name="probe-loop")
             task.add_done_callback(_log_stopped)
@@ -69,4 +77,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     app = FastAPI(title="OpenSuite Home", version="0.1.0", lifespan=lifespan)
     app.include_router(router)
+    app.include_router(portal_router)
     return app

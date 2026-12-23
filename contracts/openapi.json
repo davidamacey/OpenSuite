@@ -104,6 +104,359 @@
         "title": "AppsOut",
         "type": "object"
       },
+      "AskCitations": {
+        "description": "First event: the moments the answer may cite, numbered from 1 in this order.",
+        "properties": {
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/MomentOut"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "type": {
+            "const": "citations",
+            "default": "citations",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "moments"
+        ],
+        "title": "AskCitations",
+        "type": "object"
+      },
+      "AskDelta": {
+        "description": "A piece of the answer.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "delta",
+            "default": "delta",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AskDelta",
+        "type": "object"
+      },
+      "AskDone": {
+        "description": "The answer is complete; ``cited`` are the citation numbers it used.",
+        "properties": {
+          "cited": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cited"
+        ],
+        "title": "AskDone",
+        "type": "object"
+      },
+      "AskFailed": {
+        "description": "The answer cannot be written; the citations still stand.",
+        "properties": {
+          "code": {
+            "enum": [
+              "bad_filter",
+              "bad_request",
+              "busy",
+              "cursor_invalid",
+              "index_unavailable",
+              "llm_unavailable",
+              "not_found",
+              "not_ready",
+              "rate_limited",
+              "signin_failed",
+              "signin_required"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "AskFailed",
+        "type": "object"
+      },
+      "AskIn": {
+        "description": "A question for the archive.",
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilters"
+          },
+          "q": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "AskIn",
+        "type": "object"
+      },
+      "AssetOut": {
+        "description": "An indexed recording, sound, photo or video.",
+        "properties": {
+          "app": {
+            "enum": [
+              "opentranscribe",
+              "openaudio",
+              "openprocessor"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captured At"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "recording",
+              "audio",
+              "photo",
+              "video"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "app",
+          "kind",
+          "title",
+          "duration_s",
+          "captured_at"
+        ],
+        "title": "AssetOut",
+        "type": "object"
+      },
+      "ContextItemOut": {
+        "description": "One line around the moment.",
+        "properties": {
+          "end_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End S"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "transcript",
+                  "summary",
+                  "event",
+                  "emotion",
+                  "label",
+                  "caption",
+                  "ocr",
+                  "object",
+                  "face"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "title",
+                "type": "string"
+              }
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "start_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start S"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "start_s",
+          "end_s",
+          "text",
+          "label",
+          "speaker"
+        ],
+        "title": "ContextItemOut",
+        "type": "object"
+      },
+      "ContextOut": {
+        "description": "An asset around one time.",
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/AssetOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContextItemOut"
+            },
+            "maxItems": 100,
+            "title": "Items",
+            "type": "array"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          }
+        },
+        "required": [
+          "asset",
+          "items",
+          "media",
+          "open"
+        ],
+        "title": "ContextOut",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "description": "A refused request.",
+        "properties": {
+          "code": {
+            "enum": [
+              "bad_filter",
+              "bad_request",
+              "busy",
+              "cursor_invalid",
+              "index_unavailable",
+              "llm_unavailable",
+              "not_found",
+              "not_ready",
+              "rate_limited",
+              "signin_failed",
+              "signin_required"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
       "ErrorOut": {
         "description": "A refused request.",
         "properties": {
@@ -116,6 +469,66 @@
           "detail"
         ],
         "title": "ErrorOut",
+        "type": "object"
+      },
+      "FacetOut": {
+        "description": "One value of a facet and how many of the top results have it.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "FacetOut",
+        "type": "object"
+      },
+      "FacetsOut": {
+        "description": "Counted over the fused candidates, not over the whole index.",
+        "properties": {
+          "app": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOut"
+            },
+            "title": "App",
+            "type": "array"
+          },
+          "kind": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOut"
+            },
+            "title": "Kind",
+            "type": "array"
+          },
+          "speaker": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOut"
+            },
+            "title": "Speaker",
+            "type": "array"
+          },
+          "year": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOut"
+            },
+            "title": "Year",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "app",
+          "year",
+          "speaker"
+        ],
+        "title": "FacetsOut",
         "type": "object"
       },
       "GroupOut": {
@@ -172,6 +585,409 @@
         "title": "HealthOut",
         "type": "object"
       },
+      "MediaOut": {
+        "description": "What the preview plays or shows; ``url`` is None when only Open works.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "audio",
+              "video",
+              "image"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ],
+        "title": "MediaOut",
+        "type": "object"
+      },
+      "MomentOut": {
+        "description": "A place in an asset that matched.\n\n``marks`` are the matched character ranges of ``snippet``. ``open`` is None when the app is\nnot in the app list.",
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/AssetOut"
+          },
+          "end_s": {
+            "title": "End S",
+            "type": "number"
+          },
+          "has_thumbnail": {
+            "title": "Has Thumbnail",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "marks": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person"
+          },
+          "reasons": {
+            "items": {
+              "enum": [
+                "said",
+                "summary",
+                "sound",
+                "label",
+                "face",
+                "object",
+                "text",
+                "title"
+              ],
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "start_s": {
+            "title": "Start S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "asset",
+          "start_s",
+          "end_s",
+          "snippet",
+          "marks",
+          "reasons",
+          "speaker",
+          "person",
+          "has_thumbnail",
+          "open"
+        ],
+        "title": "MomentOut",
+        "type": "object"
+      },
+      "SearchFilters": {
+        "description": "What narrows a search or a question.",
+        "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "enum": [
+                  "opentranscribe",
+                  "openaudio",
+                  "openprocessor"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "kind": {
+            "items": {
+              "enum": [
+                "said",
+                "sound",
+                "photo",
+                "video",
+                "face",
+                "text"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Kind",
+            "type": "array"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "title": "SearchFilters",
+        "type": "object"
+      },
+      "SearchOut": {
+        "description": "One page of moments. ``partial`` names the producers whose live search did not answer.",
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/FacetsOut"
+          },
+          "index_age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Age S"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/MomentOut"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "partial": {
+            "items": {
+              "enum": [
+                "opentranscribe",
+                "openaudio",
+                "openprocessor"
+              ],
+              "type": "string"
+            },
+            "title": "Partial",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moments",
+          "facets",
+          "partial",
+          "next_cursor",
+          "index_age_s"
+        ],
+        "title": "SearchOut",
+        "type": "object"
+      },
+      "SessionIn": {
+        "description": "Sign in with the household passphrase.",
+        "properties": {
+          "passphrase": {
+            "format": "password",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Passphrase",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "passphrase"
+        ],
+        "title": "SessionIn",
+        "type": "object"
+      },
+      "SessionOut": {
+        "description": "A signed-in session; the web keeps the token in its cookie.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SourceStatusOut": {
+        "description": "The synchronisation of one account.",
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "app": {
+            "enum": [
+              "opentranscribe",
+              "openaudio",
+              "openprocessor"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "asset_count": {
+            "title": "Asset Count",
+            "type": "integer"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt At"
+          },
+          "state": {
+            "enum": [
+              "never",
+              "ok",
+              "backing_off",
+              "auth_failed",
+              "delete_guard"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "name",
+          "account",
+          "state",
+          "last_success_at",
+          "last_attempt_at",
+          "next_attempt_at",
+          "asset_count",
+          "item_count"
+        ],
+        "title": "SourceStatusOut",
+        "type": "object"
+      },
       "Status": {
         "description": "What the last check of an app found.",
         "enum": [
@@ -183,6 +999,23 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "StatusOut": {
+        "description": "The state of the index.",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceStatusOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "StatusOut",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -345,6 +1178,671 @@
           }
         },
         "summary": "Get Apps"
+      }
+    },
+    "/v1/ask": {
+      "post": {
+        "description": "Answer a question from the archive, with numbered citations, as server-sent events.",
+        "operationId": "ask_v1_ask_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "host",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Host",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-host",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Host"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AskCitations"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AskDelta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AskDone"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AskFailed"
+                    }
+                  ],
+                  "title": "Response 200 Ask V1 Ask Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ask"
+      }
+    },
+    "/v1/assets/{asset}/context": {
+      "get": {
+        "description": "An asset's lines around one time, and how to play or open it.",
+        "operationId": "asset_context_v1_assets__asset__context_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "t",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "T",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "span",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "title": "Span",
+              "type": "number"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "host",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Host",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-host",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Asset Context"
+      }
+    },
+    "/v1/assets/{asset}/thumbnail": {
+      "get": {
+        "description": "A small picture, fetched from the app that has it.",
+        "operationId": "asset_thumbnail_v1_assets__asset__thumbnail_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Asset Thumbnail"
+      }
+    },
+    "/v1/index/status": {
+      "get": {
+        "description": "Each account's last synchronisation.",
+        "operationId": "index_status_v1_index_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Index Status"
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "description": "Moments that match, across the apps.",
+        "operationId": "search_v1_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "said",
+                  "sound",
+                  "photo",
+                  "video",
+                  "face",
+                  "text"
+                ],
+                "type": "string"
+              },
+              "maxItems": 6,
+              "title": "Kind",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "opentranscribe",
+                    "openaudio",
+                    "openprocessor"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "speaker",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Speaker"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "host",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Host",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-host",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Search"
+      }
+    },
+    "/v1/session": {
+      "delete": {
+        "description": "End the session.",
+        "operationId": "sign_out_v1_session_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Sign Out"
+      },
+      "post": {
+        "description": "Exchange the household passphrase for a session token.",
+        "operationId": "sign_in_v1_session_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-forwarded-for",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-For"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Sign In"
       }
     }
   }
