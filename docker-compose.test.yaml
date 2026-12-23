@@ -1,0 +1,73 @@
+# PostgreSQL and Redis for the database tests and the search benchmark (scripts/db_stack.sh).
+# Loopback only, data in memory, a password that protects nothing: never point it at real data.
+name: opensuite-test
+
+x-service: &service
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  postgres:
+    <<: *service
+    build: ./docker/postgres
+    image: opensuite-postgres:dev
+    # The memory settings of docker-compose.yaml, so the query plans and the benchmark match it;
+    # durability is off because the data is thrown away.
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vchord
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - maintenance_work_mem=2GB
+      - -c
+      - fsync=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - synchronous_commit=off
+    environment:
+      POSTGRES_USER: opensuite
+      POSTGRES_PASSWORD: opensuite-test
+      POSTGRES_DB: opensuite_test
+    ports: ["127.0.0.1:5575:5432"]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    # One million items with vectors and indexes fit; tmpfs pages count against mem_limit.
+    tmpfs: ["/tmp", "/var/run/postgresql", "/var/lib/postgresql:size=24g"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "opensuite", "-d", "opensuite_test"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+      retries: 5
+    shm_size: 2g
+    mem_limit: 32g
+    cpus: 8
+    pids_limit: 512
+
+  redis:
+    <<: *service
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:5576:6379"]
+    tmpfs: [/tmp, /data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+      retries: 5
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
