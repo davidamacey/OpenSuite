@@ -1,4 +1,5 @@
-# The same hooks as a developer's machine on all files (both stages), then the tests and the build.
+# The same hooks as a developer's machine on all files (both stages), the tests and the web build;
+# then, each in its own job, the database tier, the images, the compose files and the npm audit.
 # Actions are pinned by full commit SHA with the tag in a comment.
 # The browser tests are not run here: they need the apps' stacks (scripts/e2e.sh).
 name: ci
