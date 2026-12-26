@@ -120,8 +120,12 @@ def test_open_url_wins_over_host_port_and_path() -> None:
     assert app.link_to("/files/1?t=3", "nas") == "https://photos.example.org/files/1?t=3"
 
 
-def test_the_example_sets_no_gate_address() -> None:
-    apps = load_registry(ROOT / "config").apps
+def test_the_example_sets_no_gate_address(tmp_path: Path) -> None:
+    # A copy of the example alone: the owner's apps.yaml beside it would win and may set them.
+    (tmp_path / "apps.yaml").write_text(
+        (ROOT / "config" / "apps.example.yaml").read_text("utf-8"), "utf-8"
+    )
+    apps = load_registry(tmp_path).apps
     assert [a.id for a in apps if a.open_url or a.health_url] == []
 
 

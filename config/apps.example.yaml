@@ -83,6 +83,18 @@ apps:
     # open_url: https://cutroom.home.<domain>/
     # health_url: http://opencutroom-app:5673/healthz
 
+  - id: openupscale
+    name: OpenUpscale
+    group: media_ai
+    icon: photos
+    description: Make old TV shows and home videos sharper, and judge the models side by side.
+    port: 5480
+    health: /health
+    expected: false
+    # OpenUpscale has no sign-in yet: it listens on the server only until APP_BIND or a gate says otherwise.
+    # health_url: http://openupscale-frontend:8080/health
+    # open_url: https://upscale.home.<domain>/
+
   - id: hearth
     name: Hearth
     group: house
