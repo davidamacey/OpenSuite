@@ -245,7 +245,7 @@ export interface components {
              * Icon
              * @enum {string}
              */
-            icon: "transcript" | "audio" | "voice" | "photos" | "scissors" | "video" | "chat" | "doorbell" | "phone" | "book" | "grid";
+            icon: "transcript" | "audio" | "voice" | "photos" | "scissors" | "music" | "video" | "chat" | "doorbell" | "phone" | "book" | "grid";
             /** Id */
             id: string;
             /** Name */

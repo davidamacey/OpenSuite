@@ -95,6 +95,17 @@ apps:
     # health_url: http://openupscale-frontend:8080/health
     # open_url: https://upscale.home.<domain>/
 
+  - id: opensoundroom
+    name: OpenSoundRoom
+    group: media_ai
+    icon: music
+    description: Make music and sound effects with local AI, for videos and stories.
+    port: 5773
+    health: /healthz
+    expected: false
+    # open_url: https://sound.home.<domain>/
+    # health_url: http://opensoundroom-web:3000/healthz
+
   - id: hearth
     name: Hearth
     group: house

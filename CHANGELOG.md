@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- OpenSoundRoom on the Home page (Media and AI, port 5773, not expected until it is installed), with a music icon.
+
 - OpenPapers is a fifth producer: the documents the whole family may see are indexed from its suite
   feed (secret `papers_token`, `OPENSUITE_PAPERS_URL`), each passage with its page and its place on
   the page. Search and Ask find them under the new **Documents** chip (`kind=doc`), and **Open** goes

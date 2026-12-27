@@ -8,6 +8,7 @@
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import MessageCircle from '@lucide/svelte/icons/message-circle';
   import Mic from '@lucide/svelte/icons/mic';
+  import Music from '@lucide/svelte/icons/music';
   import Scissors from '@lucide/svelte/icons/scissors';
   import Smartphone from '@lucide/svelte/icons/smartphone';
   import type { IconName } from '#lib/api/types.ts';
@@ -20,6 +21,7 @@
     chat: MessageCircle,
     doorbell: BellRing,
     grid: LayoutGrid,
+    music: Music,
     phone: Smartphone,
     photos: Images,
     scissors: Scissors,

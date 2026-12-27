@@ -31,6 +31,7 @@ Icon = Literal[
     "voice",
     "photos",
     "scissors",
+    "music",
     "video",
     "chat",
     "doorbell",
