@@ -14,6 +14,7 @@ first.
 | --- | --- |
 | `backend/opensuite/` | FastAPI API: `registry` (YAML), `prober` (health checks), `links`, `service`, `routes` |
 | `frontend/` | SvelteKit 3 + Svelte 5, adapter-node; `src/routes/v1/apps` passes the API on to the browser |
+| `platform/` | The suite's optional shared database server (`suite-db.sh`, its own compose project) |
 | `config/apps.example.yaml` | The committed app list: ports and paths only |
 | `contracts/openapi.json` | Generated contract; `frontend/src/lib/api/schema.d.ts` is generated from it |
 | `tests/unit/` | Offline tests (`.venv/bin/pytest`) |
