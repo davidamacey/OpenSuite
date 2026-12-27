@@ -91,7 +91,7 @@ apps:
     port: 5480
     health: /health
     expected: false
-    # OpenUpscale has no sign-in yet: it listens on the server only until APP_BIND or a gate says otherwise.
+    # OpenUpscale has no sign-in: anyone on the home network who opens it can use it.
     # health_url: http://openupscale-frontend:8080/health
     # open_url: https://upscale.home.<domain>/
 
