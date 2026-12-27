@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import get_args
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from opensuite.portal.ask.prompt import (
+    _APP_NAMES,
     BLOCK_CHARS,
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -18,7 +20,7 @@ from opensuite.portal.ask.prompt import (
     messages,
 )
 from opensuite.portal.index import ItemRow
-from opensuite.portal.producers.models import CameraDoc
+from opensuite.portal.producers.models import CameraDoc, ProducerKey
 from opensuite.portal.schemas import AssetOut, MomentOut
 
 # 03:05 UTC on the 24th is still the evening of the 23rd in New York.
@@ -184,3 +186,33 @@ def test_the_camera_list_comes_before_the_blocks_and_may_not_be_described() -> N
     assert user.content.index("Cameras: one") < user.content.index("[1] a block")
     assert "never say what is in them" in SYSTEM_PROMPT
     assert PROMPT_VERSION >= 4
+
+
+def test_every_producer_has_a_name_for_the_model() -> None:
+    assert set(_APP_NAMES) == set(get_args(ProducerKey))
+
+
+def test_a_passage_of_a_document_makes_a_block_without_a_clock() -> None:
+    paper = moment(0.0, title="Annual report").model_copy(
+        update={
+            "asset": AssetOut(
+                id=UUID(int=3),
+                app="openpapers",
+                kind="document",
+                title="Annual report",
+                duration_s=None,
+                captured_at=datetime(2005, 9, 30, tzinfo=UTC),
+            )
+        }
+    )
+    passage = ItemRow(UUID(int=4), "text", None, None, "the staff concurs", None, None)
+
+    header, text = block(1, paper, [passage]).splitlines()
+
+    assert header.startswith("[1] OpenPapers | Annual report")
+    assert "at 0:00" not in header
+    assert text == "the staff concurs"
+
+
+def test_the_rules_speak_of_documents_too() -> None:
+    assert "documents" in SYSTEM_PROMPT.splitlines()[0]

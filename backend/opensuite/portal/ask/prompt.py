@@ -7,14 +7,14 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, tzinfo
 
 from ..index import ItemRow
-from ..producers.models import CameraDoc
+from ..producers.models import CameraDoc, ProducerKey
 from ..schemas import MomentOut
 from . import Message
 
 # Bump when the rules or the block layout change.
-PROMPT_VERSION = 4
+PROMPT_VERSION = 5
 SYSTEM_PROMPT = (
-    "You answer questions about a family's recordings, sounds, photos and videos.\n"
+    "You answer questions about a family's recordings, sounds, photos, videos and documents.\n"
     "Use only the numbered blocks in the message. Cite every claim with the "
     "number of its block, like [2].\n"
     "When the blocks do not answer the question, say so plainly and do not guess.\n"
@@ -34,12 +34,15 @@ SYSTEM_PROMPT = (
 )
 BLOCK_CHARS = 600
 _HEADER_FIELD_CHARS = 80
-_APP_NAMES = {
+_APP_NAMES: dict[ProducerKey, str] = {
     "opentranscribe": "OpenTranscribe",
     "openaudio": "OpenAudio",
     "openprocessor": "OpenProcessor",
     "ring-detector": "Ring Detector",
+    "openpapers": "OpenPapers",
 }
+# A place in time means nothing in a document.
+_TIMELESS = frozenset({"document"})
 _CITATION = re.compile(r"\[\s*(\d{1,3}(?:\s*,\s*\d{1,3})*)\s*\]")
 # The end of a piece that may still grow into a citation.
 _OPEN_BRACKET = re.compile(r"\[[\d,\s]{0,32}$")
@@ -63,7 +66,8 @@ def _header(number: int, moment: MomentOut, place: str, zone: tzinfo) -> str:
         fields.append(f"place: {_one_line(place, _HEADER_FIELD_CHARS)}")
     if asset.captured_at:
         fields.append(f"{asset.captured_at.astimezone(zone):%a %Y-%m-%d %H:%M}")
-    fields.append(f"at {_clock(moment.start_s)}")
+    if asset.kind not in _TIMELESS:
+        fields.append(f"at {_clock(moment.start_s)}")
     who = moment.speaker or moment.person
     if who:
         fields.append(_one_line(who, _HEADER_FIELD_CHARS))

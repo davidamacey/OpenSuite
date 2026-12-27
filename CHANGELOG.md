@@ -6,6 +6,10 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ask failed before its first word when the moments found held an OpenPapers document: the model's block header had no name for it. Every producer now has one (tested), a document's block carries no time, and the rules name documents (prompt version 5).
+
 ### Added
 
 - OpenSoundRoom on the Home page (Media and AI, port 5773, not expected until it is installed), with a music icon.
