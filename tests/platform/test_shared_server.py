@@ -221,6 +221,30 @@ def test_check_fails_on_a_breach_and_passes_without_it(server: Server) -> None:
     assert "FAIL" not in server.ok("check")
 
 
+# A closer match than the built-in operator for the catalog's `name` columns, so a superuser's
+# session with `public` on its search path would run it.
+LOOKALIKE = """
+CREATE FUNCTION public.name_cat(name, text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+    IF (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
+        RAISE EXCEPTION 'an app''s function ran as the superuser';
+    END IF;
+    RETURN $1::text OPERATOR(pg_catalog.||) $2;
+END $$;
+CREATE OPERATOR public.|| (LEFTARG = name, RIGHTARG = text, FUNCTION = public.name_cat);
+"""
+
+
+def test_an_apps_lookalike_operator_never_runs_as_the_superuser(server: Server) -> None:
+    planted = server.login("openpapers", "openpapers", LOOKALIKE)
+    assert planted.returncode == 0, planted.stderr
+    try:
+        assert "FAIL" not in server.ok("check")
+    finally:
+        server.admin("DROP OPERATOR public.|| (name, text);", "openpapers")
+        server.admin("DROP FUNCTION public.name_cat(name, text);", "openpapers")
+
+
 def test_no_port_is_published_and_the_database_network_is_internal(server: Server) -> None:
     ports = docker("port", server.container)
     assert ports.returncode == 0

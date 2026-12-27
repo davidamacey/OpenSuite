@@ -74,11 +74,13 @@ require_running() {
     [[ -n "$id" ]] || die "the shared server is not running: platform/suite-db.sh up"
 }
 
-# SQL from standard input, as the superuser over the container's own socket: database, then psql arguments.
+# SQL from standard input, as the superuser over the container's own socket: database, then psql arguments. Nothing an
+# app can create is on the search path, or its functions and operators would run as the superuser where they match
+# better than the built-in ones.
 super_sql() {
     local database="$1"
     shift
-    timeout 600 "${compose[@]}" exec -T suite-postgres \
+    timeout 600 "${compose[@]}" exec -T -e 'PGOPTIONS=-c search_path=pg_catalog' suite-postgres \
         psql -X -q -At -v ON_ERROR_STOP=1 -U postgres -d "$database" "$@" -f -
 }
 
@@ -242,7 +244,7 @@ GRANT CONNECT, TEMPORARY ON DATABASE :"name" TO :"name";
 SQL
     # Only the superuser can install these; the app's own migrations then find them there.
     for name in "${extensions[@]}"; do
-        super_sql "$app" -v ext="$name" <<< 'SET client_min_messages = warning; CREATE EXTENSION IF NOT EXISTS :"ext" CASCADE;'
+        super_sql "$app" -v ext="$name" <<< 'SET client_min_messages = warning; CREATE EXTENSION IF NOT EXISTS :"ext" WITH SCHEMA public CASCADE;'
     done
 
     echo "provisioned $app: role and database $app, $connections connections, extensions: ${extensions[*]:-none}"
