@@ -17,6 +17,8 @@ All notable changes to this project are written here. The format follows
   published port. `platform/suite-db.sh provision <app>` gives an app its own database and role,
   which can reach no other; `check` tests that, and the versions. Nothing changes for an install
   that does not use it. It has no backup job yet.
+- `platform/gpu-lease/`: the tool that lets apps share GPUs by short leases, now with a public
+  home. It needs `GPU_LEASE_DIR`; there is no built-in folder.
 - OpenSoundRoom on the Home page (Media and AI, port 5773, not expected until it is installed), with a music icon.
 
 - OpenPapers is a fifth producer: the documents the whole family may see are indexed from its suite

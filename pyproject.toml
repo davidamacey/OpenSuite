@@ -18,8 +18,8 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PL", "PT"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["backend/opensuite", "scripts", "tests"]
-mypy_path = "backend:.:scripts/guards:tests/unit:tests/e2e:tests/db"
+files = ["backend/opensuite", "platform/gpu-lease", "scripts", "tests"]
+mypy_path = "backend:.:platform/gpu-lease:scripts/guards:tests/unit:tests/e2e:tests/db"
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
@@ -27,7 +27,7 @@ plugins = ["pydantic.mypy"]
 exclude_dirs = ["tests", ".venv", "frontend/node_modules"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/contract"]
+testpaths = ["tests/unit", "tests/contract", "platform/gpu-lease"]
 # "." for the fake producers: tests.fakes.<app>.
 pythonpath = ["backend", "."]
 addopts = "--strict-markers"

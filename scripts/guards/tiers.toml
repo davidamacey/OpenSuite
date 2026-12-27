@@ -5,14 +5,14 @@
 
 [tier.unit]
 description = "Offline tests of the API, the registry, the probes and the repo's own scripts."
-runs = ".venv/bin/pytest tests/unit tests/contract"
+runs = ".venv/bin/pytest tests/unit tests/contract platform/gpu-lease"
 needs = []
-paths = ["tests/unit/**"]
+paths = ["tests/unit/**", "platform/gpu-lease/test_gpu_lease.py"]
 markers = []
 
 [tier.contract]
 description = "Each producer adapter against a fake of its producer, and the HTTP error mapping."
-runs = ".venv/bin/pytest tests/unit tests/contract"
+runs = ".venv/bin/pytest tests/unit tests/contract platform/gpu-lease"
 needs = []
 paths = ["tests/contract/**", "tests/fakes/**"]
 markers = []

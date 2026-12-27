@@ -169,7 +169,7 @@ repos:
       - id: bandit
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
-        exclude: ^(tests|scripts/guards)/
+        exclude: ^(tests|scripts/guards|platform/gpu-lease)/
       # The guards are built on running git and ruff, with fixed argument lists and no shell: the
       # three subprocess notices are skipped there and every other check runs.
       - id: bandit
@@ -178,6 +178,15 @@ repos:
         args: [-c, pyproject.toml, --skip, "B404,B603,B607"]
         additional_dependencies: ["bandit[toml]"]
         files: ^scripts/guards/
+      # The GPU lease tool runs nvidia-smi with a fixed argument list and no shell, and makes its state folder
+      # group-writable on purpose, so that apps running as other users share it: those notices are skipped for
+      # this one file and every other check runs.
+      - id: bandit
+        alias: bandit-gpu-lease
+        name: bandit (gpu-lease)
+        args: [-c, pyproject.toml, --skip, "B404,B603,B103"]
+        additional_dependencies: ["bandit[toml]"]
+        files: ^platform/gpu-lease/gpu_lease\.py$
 
 
   - repo: https://github.com/shellcheck-py/shellcheck-py

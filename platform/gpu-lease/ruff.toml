@@ -1,0 +1,8 @@
+# The project's rules, with two exceptions this tool's use asks for.
+extend = "../../pyproject.toml"
+
+[lint.per-file-ignores]
+# Apps import this module and call acquire() with these positional arguments: the signature is its interface.
+"gpu_lease.py" = ["PLR0913", "PLR0917"]
+# The tests run with `python3 -I` on a host that has no pytest: they are unittest on purpose.
+"test_gpu_lease.py" = ["PT009", "PT027", "PLR2004"]
