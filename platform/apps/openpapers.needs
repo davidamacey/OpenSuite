@@ -1,0 +1,6 @@
+# What OpenPapers needs from the shared server. An app that ships its own file passes it with --needs.
+postgres=18
+connections=40
+extension=vector 0.8.7
+extension=vchord 1.5.0
+extension=pg_textsearch 1.6.1

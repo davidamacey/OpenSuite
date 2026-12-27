@@ -1,0 +1,13 @@
+# What the shared server's image holds (platform/postgres/Dockerfile). `suite-db.sh provision` refuses an app that needs
+# more, and `suite-db.sh check` compares this with the running server. Only the extensions listed here may be installed
+# on the shared server; dblink, postgres_fdw and file_fdw stay off the list, as they reach beyond a database.
+postgres=18
+vector=0.8.7
+vchord=1.5.0
+pg_textsearch=1.6.1
+pg_trgm=1.6
+uuid-ossp=1.1
+btree_gin=1.3
+unaccent=1.1
+fuzzystrmatch=1.2
+pg_stat_statements=1.12

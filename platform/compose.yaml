@@ -1,0 +1,66 @@
+name: opensuite-platform
+
+# The suite's shared PostgreSQL server, for installs that opt in: one database and one role per app. A compose project
+# of its own, so updating an app never restarts the database. Use it through platform/suite-db.sh, which makes the two
+# networks and the superuser's password file first. Settings: platform/.env (platform/.env.example).
+
+services:
+  suite-postgres:
+    build: ./postgres
+    image: opensuite-postgres:18
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/run/postgresql]
+    cap_drop: [ALL]
+    # The entrypoint starts as root to own the data folder, then runs the server as `postgres`.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vchord,pg_textsearch,pg_stat_statements,auto_explain
+      - -c
+      - shared_buffers=${PLATFORM_SHARED_BUFFERS:-4GB}
+      - -c
+      - effective_cache_size=${PLATFORM_EFFECTIVE_CACHE_SIZE:-12GB}
+      - -c
+      - maintenance_work_mem=${PLATFORM_MAINTENANCE_WORK_MEM:-1GB}
+      - -c
+      - max_connections=${PLATFORM_MAX_CONNECTIONS:-400}
+    environment:
+      # The superuser is the platform's own. No app is given its password.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/superuser_password
+    secrets: [superuser_password]
+    volumes: [pgdata:/var/lib/postgresql]
+    # No published port: apps reach it on the internal network, tools go through `docker compose exec`.
+    networks: [suite-db]
+    healthcheck:
+      # Over TCP: the server that only initialises a new data folder listens on the socket alone.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+      retries: 5
+    stop_grace_period: 60s
+    shm_size: ${PLATFORM_SHM_SIZE:-2g}
+    mem_limit: ${PLATFORM_MEMORY_LIMIT:-16g}
+    cpus: ${PLATFORM_CPUS:-4}
+    pids_limit: 1024
+
+networks:
+  # Both are made by `suite-db.sh up` and outlive this project: apps name them as external.
+  suite-db:
+    external: true
+    name: ${SUITE_DB_NETWORK:-suite-db}
+
+volumes:
+  pgdata: {}
+
+secrets:
+  superuser_password:
+    file: ${PLATFORM_SECRETS_DIR:-./secrets}/superuser_password

@@ -8,6 +8,7 @@ sidebar_position: 2
 | --- | --- | --- |
 | Unit and contract | nothing | `.venv/bin/pytest` |
 | Database, query plans | Docker | `scripts/wave.sh db` |
+| Shared database server | Docker | `scripts/wave.sh platform` |
 | Browser | Docker, Chromium, the embedding weights | `scripts/e2e.sh` |
 | Images | Docker, Trivy | `scripts/wave.sh images` |
 

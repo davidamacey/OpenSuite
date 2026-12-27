@@ -1,0 +1,3 @@
+# What OpenUpscale needs from the shared server. An app that ships its own file passes it with --needs.
+postgres=18
+connections=40

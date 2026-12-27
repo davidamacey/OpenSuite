@@ -75,15 +75,7 @@ jobs:
         service: [postgres, api, web]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install Trivy (the archive checked against its release checksum)
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
-            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
-          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" \
-            | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/bin"
-          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/bin" trivy
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/install-trivy
       - name: Build
         run: docker compose --env-file /dev/null build "${{ matrix.service }}"
       - name: Scan
@@ -112,6 +104,26 @@ jobs:
           eval "$(scripts/db_stack.sh env)"
           .venv/bin/pytest tests/db -v -m db
 
+  # The shared database server (platform/): the isolation test on a real one, then the Trivy gate on the image
+  # that test built.
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the project tools
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+      - name: Shared server tests
+        run: .venv/bin/pytest tests/platform -v -m platform
+      - uses: ./.github/actions/install-trivy
+      - name: Scan
+        run: scripts/release/trivy_gate.sh --allowlist platform/trivy-allowlist.txt image opensuite-postgres:18
+
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -128,6 +140,7 @@ jobs:
             docker-compose.yaml:docker-compose.prod.yml \
             docker-compose.yaml:docker-compose.e2e.yaml \
             docker-compose.test.yaml \
+            platform/compose.yaml \
             tests/e2e/compose.yaml; do
             echo "$files"
             COMPOSE_FILE="$files" docker compose --env-file /dev/null config -q

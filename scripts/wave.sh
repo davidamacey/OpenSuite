@@ -5,6 +5,7 @@
 #   scripts/wave.sh hooks    every hook on all files, commit and push stages
 #   scripts/wave.sh unit     unit and contract tests
 #   scripts/wave.sh db       database tests, query plans and the search benchmark
+#   scripts/wave.sh platform the shared database server: isolation, provision and check
 #   scripts/wave.sh images   build the images and pass them through the Trivy gate
 #   scripts/wave.sh e2e      browser tests with fake producers and a fake model
 #   scripts/wave.sh live     start the real stack and compare the producers' answers (needs secrets)
@@ -21,7 +22,7 @@ step_hooks() {
 }
 
 step_unit() {
-    timeout 900 .venv/bin/pytest tests/unit tests/contract -v
+    timeout 900 .venv/bin/pytest tests/unit tests/contract platform/gpu-lease -v
     (cd frontend && timeout 600 npm test)
 }
 
@@ -35,16 +36,24 @@ step_db() (
         nice -n 19 .venv/bin/python scripts/bench_search.py --items 1000000
 )
 
+step_platform() {
+    timeout 3600 .venv/bin/pytest tests/platform -v -m platform
+}
+
 # Returns 3 when the build failed, 1 when an image did not pass the gate.
 step_images() {
     local image status=0
     timeout 3600 docker compose build || return 3
+    timeout 3600 docker compose --env-file /dev/null -f platform/compose.yaml build || return 3
     # Other projects scan on this host too: an in-memory scan cache does not wait for their lock.
     export TRIVY_CACHE_BACKEND="${TRIVY_CACHE_BACKEND:-memory}"
     for image in opensuite-api:dev opensuite-web:dev opensuite-postgres:dev; do
         echo "== $image"
         timeout 900 scripts/release/trivy_gate.sh image "$image" || status=1
     done
+    echo "== opensuite-postgres:18"
+    timeout 900 scripts/release/trivy_gate.sh --allowlist platform/trivy-allowlist.txt \
+        image opensuite-postgres:18 || status=1
     return "$status"
 }
 
@@ -63,13 +72,13 @@ step_live() {
 }
 
 case "${1:-}" in
-    hooks | unit | db | images | e2e | live)
+    hooks | unit | db | platform | images | e2e | live)
         "step_$1"
         ;;
     all)
         failed=()
         unset OPENSUITE_E2E_PREBUILT
-        for name in hooks unit db images e2e; do
+        for name in hooks unit db platform images e2e; do
             echo "=== wave: $name"
             # A child process, so that `set -e` still stops a step at its first failure.
             status=0
@@ -88,7 +97,7 @@ case "${1:-}" in
         echo "wave: every step passed"
         ;;
     *)
-        echo "usage: scripts/wave.sh hooks|unit|db|images|e2e|live|all" >&2
+        echo "usage: scripts/wave.sh hooks|unit|db|platform|images|e2e|live|all" >&2
         exit 2
         ;;
 esac

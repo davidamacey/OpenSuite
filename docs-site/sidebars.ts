@@ -29,6 +29,7 @@ const sidebars: SidebarsConfig = {
     category('Hearth', ['hearth/open-webui-tool']),
     category('Operations', [
       'operations/backup-restore',
+      'operations/shared-database',
       'operations/monitoring',
       'operations/gpu-and-cpu',
       'operations/troubleshooting',

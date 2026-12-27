@@ -5,14 +5,14 @@
 
 [tier.unit]
 description = "Offline tests of the API, the registry, the probes and the repo's own scripts."
-runs = ".venv/bin/pytest tests/unit tests/contract"
+runs = ".venv/bin/pytest tests/unit tests/contract platform/gpu-lease"
 needs = []
-paths = ["tests/unit/**"]
+paths = ["tests/unit/**", "platform/gpu-lease/test_gpu_lease.py"]
 markers = []
 
 [tier.contract]
 description = "Each producer adapter against a fake of its producer, and the HTTP error mapping."
-runs = ".venv/bin/pytest tests/unit tests/contract"
+runs = ".venv/bin/pytest tests/unit tests/contract platform/gpu-lease"
 needs = []
 paths = ["tests/contract/**", "tests/fakes/**"]
 markers = []
@@ -23,6 +23,13 @@ runs = ".venv/bin/pytest tests/db -v -m db"
 needs = ["docker"]
 paths = ["tests/db/**"]
 markers = ["db"]
+
+[tier.platform]
+description = "The shared database server for real: isolation between apps, provision and check."
+runs = ".venv/bin/pytest tests/platform -v -m platform"
+needs = ["docker"]
+paths = ["tests/platform/**"]
+markers = ["platform"]
 
 [tier.e2e]
 description = "The page in a real browser against the running containers."
