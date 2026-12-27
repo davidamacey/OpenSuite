@@ -16,7 +16,11 @@ All notable changes to this project are written here. The format follows
   (`platform/`): PostgreSQL 18 with VectorChord and pg_textsearch, its own compose project with no
   published port. `platform/suite-db.sh provision <app>` gives an app its own database and role,
   which can reach no other; `check` tests that, and the versions. Nothing changes for an install
-  that does not use it. It has no backup job yet.
+  that does not use it.
+- Backups of the shared database server. With `PLATFORM_BACKUP_DIR` set (there is no default), a job
+  dumps every database each night, keeps 14 daily and 8 weekly sets and tests a restore each week.
+  `platform/suite-db.sh` has `dump`, `restore`, `backup`, `verify` and `status`. A restore goes into
+  a second database and replaces the live one only after its row counts match.
 - `platform/gpu-lease/`: the tool that lets apps share GPUs by short leases, now with a public
   home. It needs `GPU_LEASE_DIR`; there is no built-in folder.
 - OpenSoundRoom on the Home page (Media and AI, port 5773, not expected until it is installed), with a music icon.

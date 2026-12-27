@@ -7,12 +7,19 @@
 #       --needs FILE        what the app needs (default: platform/apps/<app>.needs)
 #       --locale NAME       locale of a database that is created now (default: the server's)
 #       --reset-password    make a new password; the app must then be given it again
-#   platform/suite-db.sh check               versions, isolation and connections; exit 1 on a problem
+#   platform/suite-db.sh check               versions, isolation, connections and backups; exit 1 on a problem
+#   platform/suite-db.sh dump <app> [DIR]    one database into DIR (default: <backup folder>/manual)
+#   platform/suite-db.sh restore <app> FILE  FILE into a second database, checked, then renamed to <app>
+#   platform/suite-db.sh backup              a backup set of every database now
+#   platform/suite-db.sh verify              restore the newest set into a throwaway server
+#   platform/suite-db.sh status              the last backup and restore test; exit 1 when one needs a person
 #
 # Settings: platform/.env (platform/.env.example). COMPOSE_PROJECT_NAME runs a second, separate server.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=platform/names.sh
+source "$here/names.sh"
 compose=(docker compose --project-directory "$here" -f "$here/compose.yaml")
 failures=0
 
@@ -22,7 +29,8 @@ die() {
 }
 
 usage() {
-    echo "usage: platform/suite-db.sh up | provision <app> [--needs FILE] [--locale NAME] [--reset-password] | check" >&2
+    echo "usage: platform/suite-db.sh up | check | backup | verify | status | dump <app> [DIR] | restore <app> FILE" >&2
+    echo "       platform/suite-db.sh provision <app> [--needs FILE] [--locale NAME] [--reset-password]" >&2
     exit 2
 }
 
@@ -39,6 +47,32 @@ load_settings() {
     [[ "$secrets_dir" == /* ]] || secrets_dir="$here/${secrets_dir#./}"
     db_network="$(setting SUITE_DB_NETWORK suite-db)"
     api_network="$(setting SUITE_API_NETWORK open-suite)"
+    # The backup job writes files as the user who runs this, under sudo too.
+    PLATFORM_BACKUP_USER="$(setting PLATFORM_BACKUP_USER "${SUDO_UID:-$(id -u)}:${SUDO_GID:-$(id -g)}")"
+    export PLATFORM_BACKUP_USER
+    backup_dir="$(setting PLATFORM_BACKUP_DIR "")"
+    if [[ -n "$backup_dir" ]]; then
+        [[ "$backup_dir" == /* ]] || die "PLATFORM_BACKUP_DIR takes a full path, not '$backup_dir'"
+        compose+=(-f "$here/compose.backup.yaml")
+    fi
+}
+
+require_backup_dir() {
+    [[ -n "$backup_dir" ]] || die "PLATFORM_BACKUP_DIR is not set: name the backup folder in platform/.env"
+    [[ -d "$backup_dir" ]] || die "the backup folder $backup_dir does not exist (is its disk mounted?)"
+    [[ "$PLATFORM_BACKUP_USER" != 0:* ]] || die "the backup job cannot run as root: set PLATFORM_BACKUP_USER=uid:gid"
+}
+
+# platform/backup.sh in a container of its own that is removed afterwards. Arguments of `docker compose run`
+# (mounts), then "--", then those of the script.
+backup_tool() {
+    local options=()
+    while [[ "$1" != -- ]]; do
+        options+=("$1")
+        shift
+    done
+    shift
+    timeout 86400 "${compose[@]}" --profile backup run --rm --no-deps -T "${options[@]}" suite-backup "$@"
 }
 
 # A random password in a file only its owner reads; written whole or not at all.
@@ -101,10 +135,6 @@ version_at_least() {
     [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" == "$2" ]]
 }
 
-valid_app_name() {
-    [[ "$1" =~ ^[a-z][a-z0-9_]{1,62}$ && ! "$1" =~ ^(pg_|template) && "$1" != postgres && "$1" != public ]]
-}
-
 # Reads an app's needs file into `connections` and `extensions`, and refuses what this server does not offer.
 # The file is parsed, never sourced: it may come from another repository.
 read_needs() {
@@ -149,6 +179,7 @@ read_needs() {
 cmd_up() {
     [[ $# -eq 0 ]] || usage
     load_settings
+    [[ -z "$backup_dir" ]] || require_backup_dir
     make_secrets_dir
     [[ -s "$secrets_dir/superuser_password" ]] || write_password "$secrets_dir/superuser_password"
     ensure_network "$db_network" true
@@ -157,6 +188,13 @@ cmd_up() {
     # PUBLIC may connect to any database by default, these two included.
     super_sql postgres <<< "REVOKE ALL ON DATABASE postgres, template1 FROM PUBLIC;"
     echo "the shared server is up: suite-postgres:5432 on network $db_network"
+    if [[ -n "$backup_dir" ]]; then
+        # Not waited for: the first backup of large databases takes a while.
+        timeout 600 "${compose[@]}" --profile backup up -d suite-backup
+        echo "the backup job writes to $backup_dir; see it with: platform/suite-db.sh status"
+    else
+        echo "warn  no backups: PLATFORM_BACKUP_DIR is not set"
+    fi
 }
 
 cmd_provision() {
@@ -355,6 +393,81 @@ SQL
     done <<< "$report"
 }
 
+check_backups() {
+    local report line kept
+    kept="$(super_sql postgres <<< "SELECT datname FROM pg_database WHERE NOT datallowconn AND datname ~ '_old_';")"
+    for line in $kept; do
+        echo "info  database $line is kept from a restore; drop it when you are sure"
+    done
+    if [[ -z "$backup_dir" ]]; then
+        echo "warn  no backups: PLATFORM_BACKUP_DIR is not set"
+    elif report="$(backup_tool -- status 2>&1)"; then
+        echo "ok    backups:"
+        echo "$report"
+    else
+        fail "backups need a look:"
+        echo "$report"
+    fi
+}
+
+cmd_backup() {
+    [[ $# -eq 0 ]] || usage
+    load_settings
+    require_backup_dir
+    require_running
+    backup_tool -- run
+}
+
+cmd_verify() {
+    [[ $# -eq 0 ]] || usage
+    load_settings
+    require_backup_dir
+    require_running
+    backup_tool -- verify
+}
+
+cmd_status() {
+    [[ $# -eq 0 ]] || usage
+    load_settings
+    require_backup_dir
+    backup_tool -- status
+}
+
+# A folder that `docker compose run -v` can mount: its full path, without a colon.
+mountable() {
+    local folder
+    folder="$(cd "$1" 2> /dev/null && pwd)" || die "no folder $1"
+    [[ "$folder" != *:* ]] || die "a folder with a colon in its path cannot be mounted: $folder"
+    printf '%s' "$folder"
+}
+
+cmd_dump() {
+    local folder
+    [[ $# -eq 1 || $# -eq 2 ]] || usage
+    load_settings
+    require_running
+    if [[ $# -eq 2 ]]; then
+        folder="$(mountable "$2")"
+        [[ "$PLATFORM_BACKUP_USER" != 0:* ]] || die "set PLATFORM_BACKUP_USER=uid:gid to dump as root"
+    else
+        require_backup_dir
+        (umask 077 && mkdir -p "$backup_dir/manual")
+        folder="$(mountable "$backup_dir/manual")"
+    fi
+    backup_tool -v "$folder:/out" -- dump "$1" /out
+    echo "in $folder"
+}
+
+cmd_restore() {
+    local folder
+    [[ $# -eq 2 ]] || usage
+    [[ -f "$2" ]] || die "no dump $2"
+    load_settings
+    require_running
+    folder="$(mountable "$(dirname "$2")")"
+    backup_tool -v "$folder:/in:ro" -- restore "$1" "/in/$(basename "$2")"
+}
+
 cmd_check() {
     [[ $# -eq 0 ]] || usage
     local apps=() databases=() name
@@ -372,12 +485,12 @@ cmd_check() {
         [[ -z "$name" ]] || check_app "$name" "${databases[@]}"
     done
     check_connections
-    echo "info  backups: the platform has no backup job yet; an app's own backup is not enough once it has joined"
+    check_backups
     ((failures == 0)) || die "check: $failures problem(s)"
 }
 
 case "${1:-}" in
-    up | provision | check)
+    up | provision | check | backup | verify | status | dump | restore)
         command="$1"
         shift
         "cmd_$command" "$@"

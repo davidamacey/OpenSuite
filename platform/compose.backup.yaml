@@ -1,0 +1,11 @@
+# The backup folder of the shared database server. suite-db.sh adds this file when PLATFORM_BACKUP_DIR is set; there is
+# no default. The folder must exist: a disk that is not mounted then stops the job and nothing is written under its
+# mount point.
+
+services:
+  suite-backup:
+    volumes:
+      - type: bind
+        source: ${PLATFORM_BACKUP_DIR:?set PLATFORM_BACKUP_DIR}
+        target: /backup
+        bind: { create_host_path: false }

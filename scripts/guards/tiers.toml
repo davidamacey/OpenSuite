@@ -25,7 +25,7 @@ paths = ["tests/db/**"]
 markers = ["db"]
 
 [tier.platform]
-description = "The shared database server for real: isolation between apps, provision and check."
+description = "The shared database server for real: isolation between apps, provision, check and backups."
 runs = ".venv/bin/pytest tests/platform -v -m platform"
 needs = ["docker"]
 paths = ["tests/platform/**"]

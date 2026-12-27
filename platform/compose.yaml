@@ -2,7 +2,8 @@ name: opensuite-platform
 
 # The suite's shared PostgreSQL server, for installs that opt in: one database and one role per app. A compose project
 # of its own, so updating an app never restarts the database. Use it through platform/suite-db.sh, which makes the two
-# networks and the superuser's password file first. Settings: platform/.env (platform/.env.example).
+# networks and the superuser's password file first. Settings: platform/.env (platform/.env.example). The backup job
+# (platform/backup.sh) starts only when a backup folder is set (platform/compose.backup.yaml).
 
 services:
   suite-postgres:
@@ -10,7 +11,7 @@ services:
     image: opensuite-postgres:18
     restart: unless-stopped
     read_only: true
-    tmpfs: [/tmp, /var/run/postgresql]
+    tmpfs: [/tmp]
     cap_drop: [ALL]
     # The entrypoint starts as root to own the data folder, then runs the server as `postgres`.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
@@ -35,7 +36,10 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/superuser_password
     secrets: [superuser_password]
-    volumes: [pgdata:/var/lib/postgresql]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # The server's unix socket, shared with the backup job: it needs no network and no password.
+      - pgsocket:/var/run/postgresql
     # No published port: apps reach it on the internal network, tools go through `docker compose exec`.
     networks: [suite-db]
     healthcheck:
@@ -52,6 +56,52 @@ services:
     cpus: ${PLATFORM_CPUS:-4}
     pids_limit: 1024
 
+  # Nightly dumps, retention and the weekly restore test; also runs `suite-db.sh dump` and `restore`.
+  suite-backup:
+    image: opensuite-postgres:18
+    pull_policy: never
+    profiles: [backup]
+    restart: unless-stopped
+    init: true
+    # The host user who runs suite-db.sh, so that the dumps are that user's own files.
+    user: "${PLATFORM_BACKUP_USER:-65534:65534}"
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    entrypoint: [bash, /opt/platform/backup.sh]
+    command: [loop]
+    environment:
+      PGHOST: /var/run/postgresql
+      TZ: ${PLATFORM_TIMEZONE:-UTC}
+      PLATFORM_BACKUP_TIME: ${PLATFORM_BACKUP_TIME:-03:00}
+      PLATFORM_BACKUP_KEEP_DAILY: ${PLATFORM_BACKUP_KEEP_DAILY:-14}
+      PLATFORM_BACKUP_KEEP_WEEKLY: ${PLATFORM_BACKUP_KEEP_WEEKLY:-8}
+    volumes:
+      - pgsocket:/var/run/postgresql
+      # The throwaway server of the restore test lives here while it runs: it needs the space of the databases.
+      - verify-scratch:/verify
+      - ./backup.sh:/opt/platform/backup.sh:ro
+      - ./names.sh:/opt/platform/names.sh:ro
+      - ./VERSIONS:/opt/platform/VERSIONS:ro
+    depends_on:
+      suite-postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "/opt/platform/backup.sh", "status"]
+      interval: 5m
+      timeout: 30s
+      start_period: 30m
+      start_interval: 5s
+    stop_grace_period: 30s
+    shm_size: 512m
+    mem_limit: ${PLATFORM_BACKUP_MEMORY_LIMIT:-4g}
+    cpus: ${PLATFORM_BACKUP_CPUS:-2}
+    pids_limit: 512
+
 networks:
   # Both are made by `suite-db.sh up` and outlive this project: apps name them as external.
   suite-db:
@@ -60,6 +110,8 @@ networks:
 
 volumes:
   pgdata: {}
+  pgsocket: {}
+  verify-scratch: {}
 
 secrets:
   superuser_password:

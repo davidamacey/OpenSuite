@@ -5,7 +5,7 @@
 #   scripts/wave.sh hooks    every hook on all files, commit and push stages
 #   scripts/wave.sh unit     unit and contract tests
 #   scripts/wave.sh db       database tests, query plans and the search benchmark
-#   scripts/wave.sh platform the shared database server: isolation, provision and check
+#   scripts/wave.sh platform the shared database server: isolation, provision, check and backups
 #   scripts/wave.sh images   build the images and pass them through the Trivy gate
 #   scripts/wave.sh e2e      browser tests with fake producers and a fake model
 #   scripts/wave.sh live     start the real stack and compare the producers' answers (needs secrets)

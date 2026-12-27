@@ -79,6 +79,9 @@ ADD --chmod=644 --checksum=sha256:ff70cf4336c579957368a71c6b6b66ee8954011deef2b3
 RUN sed -i "s/^#shared_preload_libraries = ''/shared_preload_libraries = 'vchord,pg_textsearch'/" \
         /usr/share/postgresql/postgresql.conf.sample \
     && grep -q "^shared_preload_libraries = 'vchord,pg_textsearch'" /usr/share/postgresql/postgresql.conf.sample
+# Scratch of the backup job's restore test (compose.yaml). It runs as the host's user, and a new named volume takes
+# the mode of the folder it covers.
+RUN install -d -m 1777 /verify
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="opensuite-platform-postgres" \
       org.opencontainers.image.description="PostgreSQL 18 with pgvector 0.8.7, VectorChord 1.5.0 and pg_textsearch 1.6.1" \
