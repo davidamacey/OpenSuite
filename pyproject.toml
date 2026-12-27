@@ -37,6 +37,7 @@ timeout = 60
 markers = [
     "db: needs a PostgreSQL with VectorChord (MIGRATION_TEST_URL)",
     "e2e: needs the running compose stacks and a browser",
+    "platform: starts a throwaway shared database server with Docker",
 ]
 
 [tool.ruff.lint.isort]

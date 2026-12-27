@@ -24,6 +24,13 @@ needs = ["docker"]
 paths = ["tests/db/**"]
 markers = ["db"]
 
+[tier.platform]
+description = "The shared database server for real: isolation between apps, provision and check."
+runs = ".venv/bin/pytest tests/platform -v -m platform"
+needs = ["docker"]
+paths = ["tests/platform/**"]
+markers = ["platform"]
+
 [tier.e2e]
 description = "The page in a real browser against the running containers."
 runs = "scripts/e2e.sh"

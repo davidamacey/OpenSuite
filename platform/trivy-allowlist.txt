@@ -1,0 +1,37 @@
+# Accepted findings of the shared database server's image (opensuite-postgres:18), one per line: `CVE-ID # reason`.
+# Apart from scripts/release/trivy-allowlist.txt, because the reasons differ on a server that several apps share.
+# Review at every release and delete a line when the fix ships.
+#
+# Accepted 2026-12-26: Debian 13 and PostgreSQL base-image packages with no fixed version. The server publishes no
+# port, is only on an internal network with its own clients, asks them for scram passwords (no GSSAPI), has a
+# read-only filesystem, drops all capabilities it does not start with and sets no-new-privileges.
+#
+# The libxml2 lines are a RESIDUAL RISK, not a finding that cannot be reached: any signed-in app role may hand XML to
+# SQL's XML functions, so an app that is broken into (a leaked password or an SQL injection) could try them against the
+# server process that holds every joined app's data.
+CVE-2026-6653 # libxml2 use-after-free on crafted XML: residual risk above; no app sends XML to the database
+CVE-2026-74860 # libxml2 Python bindings: not installed in the image
+CVE-2026-86138 # libxml2 parser heap overflow: residual risk above; no app sends XML to the database
+CVE-2026-86140 # libxml2 parser stack overflow: residual risk above; no app sends XML to the database
+CVE-2026-86142 # libxml2 xmlXPtrEval: residual risk above (XPointer through SQL XML functions)
+CVE-2026-86143 # libxml2 integer overflow in write callbacks: residual risk above
+CVE-2026-86144 # libxml2 parse flags: residual risk above; the internal network has no route outward
+CVE-2025-69720 # ncurses infocmp command: never run, the container has no terminal
+CVE-2026-119373 # libsqlite3 FTS5: nothing in the image opens a SQLite database
+CVE-2026-119374 # libsqlite3 FTS5 index: nothing in the image opens a SQLite database
+CVE-2026-119379 # libsqlite3 session changesets: nothing in the image opens a SQLite database
+CVE-2026-119586 # sqlite3 shell .recover: the shell is not in the image
+CVE-2026-154739 # libsqlite3 FTS5 queries: nothing in the image opens a SQLite database
+CVE-2026-154740 # libsqlite3 FTS5: nothing in the image opens a SQLite database
+CVE-2026-137717 # krb5 KDC stack exhaustion: no KDC runs
+CVE-2026-144713 # krb5 auth_to_local mapping: used only by GSSAPI sign-in, which is not configured
+CVE-2026-144715 # krb5 kadmind overflow: kadmind is not in the image
+CVE-2026-146838 # glibc CP1255/CP1258 wide-character conversion: the image uses no such locale
+CVE-2026-16742 # systemd-homed service: not in the image, only client libraries are
+CVE-2026-54369 # libacl symlink traversal: needs a privileged caller, and no user can gain privileges
+CVE-2026-76642 # util-linux mount hooks: needs setuid mount, which no-new-privileges blocks
+CVE-2026-78408 # util-linux nsenter: needs a privileged operator running nsenter; never run
+CVE-2026-78409 # util-linux X-mount.subdir: needs setuid mount and an fstab entry
+CVE-2026-78410 # util-linux bind mounts: needs setuid mount and an fstab entry
+CVE-2026-91094 # dpkg-source quilt unpacking: no source package is unpacked at run time
+CVE-2026-9538 # Perl Archive::Tar: the server unpacks no tar files with Perl
