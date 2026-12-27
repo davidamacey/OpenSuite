@@ -1,5 +1,5 @@
-"""The shared database server, for real: a throwaway compose project with its own name, networks,
-volume and password folder, removed at the end. Holds the isolation test of the shared platform."""
+"""The shared database server, for real, on a throwaway one (platform_server.py). Holds the
+isolation test of the shared platform."""
 
 from __future__ import annotations
 
@@ -8,135 +8,26 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "platform" / "suite-db.sh"
-IMAGE = "opensuite-postgres:18"
+from platform_server import ROOT, Server, docker, throwaway_server
 
 # The first run builds the image.
 pytestmark = [pytest.mark.platform, pytest.mark.timeout(1800)]
 
-SMALL = {
-    "PLATFORM_MEMORY_LIMIT": "2g",
-    "PLATFORM_SHARED_BUFFERS": "256MB",
-    "PLATFORM_EFFECTIVE_CACHE_SIZE": "768MB",
-    "PLATFORM_MAINTENANCE_WORK_MEM": "128MB",
-    "PLATFORM_MAX_CONNECTIONS": "200",
-    "PLATFORM_SHM_SIZE": "256m",
-    "PLATFORM_CPUS": "2",
-}
-
-
-def docker(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["docker", *args], input=stdin, capture_output=True, text=True, timeout=600, check=False
-    )
-
-
-@dataclass(frozen=True)
-class Server:
-    project: str
-    env: dict[str, str]
-    passwords: Path
-
-    @property
-    def container(self) -> str:
-        return f"{self.project}-suite-postgres-1"
-
-    @property
-    def client(self) -> str:
-        return f"{self.project}-client"
-
-    def run(self, *args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [str(SCRIPT), *args],
-            env=self.env,
-            capture_output=True,
-            text=True,
-            timeout=1500,
-            check=False,
-        )
-
-    def ok(self, *args: str) -> str:
-        done = self.run(*args)
-        assert done.returncode == 0, done.stdout + done.stderr
-        return done.stdout
-
-    def admin(self, statement: str, database: str = "postgres") -> str:
-        done = docker(
-            "exec", self.container, "psql", "-X", "-At", "-v", "ON_ERROR_STOP=1",
-            "-U", "postgres", "-d", database, "-c", statement,
-        )  # fmt: skip
-        assert done.returncode == 0, done.stderr
-        return done.stdout.strip()
-
-    def password(self, role: str) -> str:
-        return (self.passwords / f"{role}_db_password").read_text(encoding="utf-8").strip()
-
-    def session(self, role: str, database: str) -> list[str]:
-        """A psql in a second container: it reaches the server over the network, as an app does.
-        Its standard input is the password line, then SQL."""
-        return [
-            "docker", "exec", "-i", self.client, "sh", "-c",
-            'IFS= read -r PGPASSWORD; export PGPASSWORD; '
-            'exec psql -X -At -w -v ON_ERROR_STOP=1 -h suite-postgres -U "$1" -d "$2" -f -',
-            "sh", role, database,
-        ]  # fmt: skip
-
-    def login(
-        self, role: str, database: str, sql: str = "SELECT 1;", password: str | None = None
-    ) -> subprocess.CompletedProcess[str]:
-        secret = self.password(role) if password is None else password
-        return subprocess.run(
-            self.session(role, database),
-            input=f"{secret}\n{sql}\n",
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=False,
-        )
-
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Server]:
-    project = f"suitedbtest{os.getpid()}"
     folder = tmp_path_factory.mktemp("platform")
-    env = (
-        dict(os.environ)
-        | SMALL
-        | {
-            "COMPOSE_PROJECT_NAME": project,
-            "PLATFORM_SECRETS_DIR": str(folder / "pw"),
-            "SUITE_DB_NETWORK": f"{project}-db",
-            "SUITE_API_NETWORK": f"{project}-api",
-        }
-    )
-    server = Server(project, env, folder / "pw")
     limited = folder / "limited.needs"
     limited.write_text("postgres=18\nconnections=3\n", encoding="utf-8")
-    try:
-        server.ok("up")
-        started = docker(
-            "run", "-d", "--name", server.client, "--network", f"{project}-db",
-            "--user", "postgres", "--entrypoint", "sleep", IMAGE, "3600",
-        )  # fmt: skip
-        assert started.returncode == 0, started.stderr
+    with throwaway_server(folder, "shared") as server:
         for app in ("openpapers", "opensoundroom", "opensuite"):
             server.ok("provision", app)
         server.ok("provision", "limited", "--needs", str(limited))
         yield server
-    finally:
-        docker("rm", "-f", "-v", server.client)
-        subprocess.run(
-            ["docker", "compose", "--project-directory", str(ROOT / "platform"),
-             "-f", str(ROOT / "platform" / "compose.yaml"), "down", "-v", "--remove-orphans"],
-            env=env, capture_output=True, timeout=600, check=False,
-        )  # fmt: skip
-        docker("network", "rm", f"{project}-db", f"{project}-api")
 
 
 @pytest.mark.parametrize(

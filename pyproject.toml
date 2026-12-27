@@ -19,7 +19,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PL", "PT"]
 python_version = "3.12"
 strict = true
 files = ["backend/opensuite", "platform/gpu-lease", "scripts", "tests"]
-mypy_path = "backend:.:platform/gpu-lease:scripts/guards:tests/unit:tests/e2e:tests/db"
+mypy_path = "backend:.:platform/gpu-lease:scripts/guards:tests/unit:tests/e2e:tests/db:tests/platform"
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
@@ -41,4 +41,4 @@ markers = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["opensuite", "conftest"]
+known-first-party = ["opensuite", "conftest", "platform_server"]
