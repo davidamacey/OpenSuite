@@ -6,6 +6,11 @@
 # port, is only on an internal network with its own clients, asks them for scram passwords (no GSSAPI), has a
 # read-only filesystem, drops all capabilities it does not start with and sets no-new-privileges.
 #
+# Checked again 2026-12-27: none of these has a fix for Debian 13 (or 12), in its security or proposed updates, and the
+# pinned base is the newest pgvector:0.8.7-pg18-trixie. libxml2's fixes are in 2.15.4, which Debian ships only as the
+# package libxml2-16 (testing, unstable, trixie-backports): another library name (libxml2.so.16) than the one the
+# PostgreSQL 18 packages load (libxml2.so.2), so installing it would change nothing.
+#
 # The libxml2 lines are a RESIDUAL RISK, not a finding that cannot be reached: any signed-in app role may hand XML to
 # SQL's XML functions, so an app that is broken into (a leaked password or an SQL injection) could try them against the
 # server process that holds every joined app's data.
