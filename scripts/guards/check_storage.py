@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from _baseline import Spec, read_text, run, tracked
 
@@ -56,7 +57,7 @@ def line_kinds(rel: str, line: str, *, server_file: bool) -> list[str]:
     return kinds
 
 
-def scan(root: Path, cfg: dict):
+def scan(root: Path, cfg: dict[str, Any]) -> tuple[dict[str, dict[str, int]], list[str]]:
     found: dict[str, int] = {}
     broken: list[str] = []
     server_files = [re.compile(p) for p in cfg.get("storage", {}).get("server_files", [])]
