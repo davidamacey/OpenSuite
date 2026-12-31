@@ -80,6 +80,12 @@ repos:
         language: system
         pass_filenames: false
         files: \.(py|pyi|ts|tsx|js|jsx|mjs|svelte|rs|sh)$|^scripts/guards/baselines/suppressions\.txt$
+      - id: check-storage
+        name: No new fixed temp or server path, data fallback or left-over volume (standard 19)
+        entry: python3 -B scripts/guards/check_storage.py
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: check-test-skips
         name: Skipped and ignored tests only fall in number
         entry: python3 -B scripts/guards/check_test_skips.py

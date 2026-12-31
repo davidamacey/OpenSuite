@@ -1,0 +1,8 @@
+# key<TAB>value<TAB>reason. May only shrink: fix, then run the guard with --tighten.
+.env.example::server-path	1	adopted: existed when the guard landed; fix and run --tighten
+backend/opensuite/portal/settings.py::server-path	1	adopted: existed when the guard landed; fix and run --tighten
+docker-compose.yaml::data-fallback	1	adopted: existed when the guard landed; fix and run --tighten
+docker-compose.yaml::server-path	1	adopted: existed when the guard landed; fix and run --tighten
+pyproject.toml::pytest-temproot	1	adopted: existed when the guard landed; fix and run --tighten
+scripts/e2e.sh::server-path	1	adopted: existed when the guard landed; fix and run --tighten
+scripts/fetch_embed_model.sh::server-path	1	adopted: existed when the guard landed; fix and run --tighten
